@@ -1,0 +1,4 @@
+name: DungeonTrain
+version: '${version}'
+main: io.github.dbstjr3377.dungeontrain.DungeonTrainPlugin
+api-version: '26.3'
