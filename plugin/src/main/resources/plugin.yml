@@ -2,3 +2,14 @@ name: DungeonTrain
 version: '${version}'
 main: io.github.dbstjr3377.dungeontrain.DungeonTrainPlugin
 api-version: '26.3'
+
+commands:
+  dtitem:
+    description: 아트 확인용. item_model이 dungeontrain:<id>인 아이템을 받는다.
+    usage: /dtitem <id>
+    permission: dungeontrain.admin
+
+permissions:
+  dungeontrain.admin:
+    description: DungeonTrain 관리자 명령어
+    default: op
