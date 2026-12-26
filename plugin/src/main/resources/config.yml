@@ -32,8 +32,8 @@ rules:
   potion-chance: 8
   potion-seconds: 20
   # 보상 돈 = 기본 + 스테이지 × per-stage
-  room-money: 10
-  room-money-per-stage: 5
+  room-money: 40
+  room-money-per-stage: 15
   boss-money: 40
   boss-money-per-stage: 10
   chest-money: 30
@@ -42,8 +42,8 @@ rules:
   extra-money: 5
   extra-money-per-stage: 2
   extra-delay: 3
-  # 몬스터 방을 깼을 때 아이템 3개 중 1개를 고를 확률(%)
-  room-item-chance: 30
+  # 몬스터 방을 깨면 나오는 상자에 아이템이 2개 들어 있을 확률(%). 아니면 1개
+  room-extra-item-chance: 40
   # 보스를 깼을 때 음식 회복량(최대 체력의 %)
   boss-heal: 30
   # 보스 체력 배율 = 1 + (팀원 수 - 1) × 이 값

@@ -30,7 +30,7 @@ final class Rules {
     final double foodHeal;
     final double potionChance;
     final double potionSeconds;
-    final double roomItemChance;
+    final double roomExtraItemChance;
     final double bossHeal;
     final double bossHpPerMember;
     final int extraDelay;
@@ -68,7 +68,7 @@ final class Rules {
         foodHeal = c.getDouble("rules.food-heal") / 100;
         potionChance = c.getDouble("rules.potion-chance");
         potionSeconds = c.getDouble("rules.potion-seconds");
-        roomItemChance = c.getDouble("rules.room-item-chance");
+        roomExtraItemChance = c.getDouble("rules.room-extra-item-chance");
         bossHeal = c.getDouble("rules.boss-heal") / 100;
         bossHpPerMember = c.getDouble("rules.boss-hp-per-member");
         extraDelay = c.getInt("rules.extra-delay");

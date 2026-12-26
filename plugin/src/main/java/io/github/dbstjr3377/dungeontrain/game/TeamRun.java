@@ -157,7 +157,7 @@ final class TeamRun {
     }
 
     private void enter(int next) {
-        if (hasFeature(room)) Features.clear(area(room));
+        if (room > 0) Features.clear(area(room));
         room = next;
         switch (next) {
             case DINER_ROOM, RANDOM_ROOM -> openNext();
@@ -338,7 +338,7 @@ final class TeamRun {
     void end() {
         ended = true;
         removeMobs();
-        if (hasFeature(room)) Features.clear(area(room));
+        if (room > 0) Features.clear(area(room));
         if (hasFeature(room + 1)) Features.clear(area(room + 1));
         for (Member m : team.members) {
             if (m.fighter.dead) m.revive(rules.respawnHealth);
@@ -403,11 +403,9 @@ final class TeamRun {
         for (Member m : team.online()) m.fighter.addMoney(money);
     }
 
+    /** 몬스터 방을 깨면 가운데에 상자가 나온다. 한 사람이 한 번씩 연다. */
     private void giveRoomReward() {
-        giveMoney("room");
-        for (Member m : team.members)
-            if (Combat.chance(rules.roomItemChance))
-                m.offers.item("방 클리어 보상", () -> Rewards.random(m.fighter, stage, 3));
+        Features.place(Features.Kind.CHEST, area(room), new FeatureHost(room));
     }
 
     private void giveBossReward() {
@@ -459,6 +457,10 @@ final class TeamRun {
         @Override public int stage() { return stage; }
 
         @Override public List<Fighter> fighters() { return team.online().stream().map(m -> m.fighter).toList(); }
+
+        @Override public int chestMoney() { return rules.money("room", stage); }
+
+        @Override public int chestItems() { return Combat.chance(rules.roomExtraItemChance) ? 2 : 1; }
 
         @Override public void fight(int count, Runnable win) {
             if (!ended && room == at - 1 && phase == Phase.WALK) enter(at); // 문턱에서 눌렀을 때

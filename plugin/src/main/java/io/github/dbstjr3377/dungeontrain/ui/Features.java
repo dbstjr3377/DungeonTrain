@@ -68,6 +68,11 @@ public final class Features {
 
         List<Fighter> fighters();
 
+        /** 상자에서 나오는 돈과 아이템 개수. 열 때마다 부른다. */
+        int chestMoney();
+
+        int chestItems();
+
         /** 문을 닫고 이 방에서 몬스터 count마리와 싸우게 한다. 이기면 onWin. */
         void fight(int count, Runnable onWin);
     }
@@ -262,7 +267,7 @@ public final class Features {
             case REST -> "체력 회복 또는 아이템 강화";
             case SHOP -> "아이템 구매";
             case MYSTERY -> "무슨 일이 생길지 모른다";
-            case CHEST -> "아이템 3개 중 1개";
+            case CHEST -> "랜덤 아이템과 돈";
             case STATUE -> "4초 동안 옆에 서서 점령";
             case CURSED_CHEST -> "대가를 치르고 좋은 아이템";
             case DEVIL -> "최대 체력을 내고 원하는 아이템";
@@ -533,7 +538,8 @@ public final class Features {
     private static void chest(Station s, Fighter f) {
         s.visit(f).used = true;
         Icons.sound(f, Sound.BLOCK_CHEST_OPEN, 1);
-        Rewards.offer(f, "상자 - 하나를 고른다", Rewards.random(f, s.host.stage(), 3), () -> {});
+        Rewards.giveMoney(f, s.host.chestMoney());
+        Rewards.random(f, s.host.stage(), s.host.chestItems()).forEach(d -> Rewards.give(f, d));
     }
 
     private static void angel(Station s, Fighter f) {
