@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>DungeonTrain 아이템 도감</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="DungeonTrain 아이템 도감. 무기, 장신구, 증강을 카드로 보여주고 종류, 등급, 태그, 스탯, 검색어로 걸러서 비교하는 게임 아이템 사전. 강화 단계를 고르면 수치가 바뀐다. 회색 인벤토리 칸에 담긴 큐브 아이콘과 등급 색 카드.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#d9d9d7,#161616);--card:light-dark(#fff,#242424);--line:light-dark(#bdbdba,#3a3a3a);--soft:light-dark(#efefed,#2f2f2f);
+--ink:light-dark(#1c1c1c,#ededeb);--dim:light-dark(#5b5b58,#a5a5a1);--up:light-dark(#1d7a2c,#6fdc7c);--down:light-dark(#c0261c,#ff8076);
+--hit:light-dark(#ffe45c,#6a5800);--g:light-dark(#6a6a6a,#d5d5d5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.COMMON{--g:light-dark(#666,#e4e4e4)}.UNCOMMON{--g:light-dark(#1f8a2d,#62e36c)}.RARE{--g:light-dark(#0a7f9f,#5cdcff)}.LEGENDARY{--g:light-dark(#a86a00,#ffb52e)}
+.SILVER{--g:light-dark(#5f6b78,#c3ced9)}.GOLD{--g:light-dark(#a86a00,#ffb52e)}.PRISM{--g:light-dark(#b0329e,#ff86ee)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid light-dark(#1550ff,#8fb0ff);outline-offset:1px}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
+
+.top{background:#1d1d1d;color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding:14px max(20px,env(safe-area-inset-left))}
+h1{font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.find{flex:1 1 280px;max-width:620px;margin-left:auto}
+.find input{width:100%;height:44px;padding:0 14px;font-size:16px;background:#fff;color:#1c1c1c;border:0;border-radius:4px}
+
+.page{display:grid;grid-template-columns:296px minmax(0,1fr);align-items:start}
+aside{position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:16px 8px 28px 20px;display:grid;gap:18px;overscroll-behavior:contain}
+aside h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;min-height:28px;margin-bottom:6px}
+aside h2 button,aside h2 span{font-weight:400;font-size:13px}
+aside h2 span{color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip,.seg button,.flip{background:var(--card);border:1px solid var(--line);border-radius:4px;min-height:30px;padding:2px 9px;display:inline-flex;align-items:center;gap:6px}
+.chip i{font-style:normal;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.chip i+i{border-bottom:1px dashed}
+.chip.none{opacity:.45}
+.chip:hover,.seg button:hover,.flip:hover{border-color:var(--ink)}
+.page button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+[aria-pressed=true] i{color:inherit}
+.grade b{width:10px;height:10px;background:var(--g);box-shadow:0 0 0 1px #0004}
+.mode{margin-left:auto;background:none;border:0;padding:4px 0;color:var(--dim);text-decoration:underline;text-underline-offset:3px}
+label.only{display:flex;align-items:center;gap:8px;min-height:32px;margin-top:6px}
+label.only input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+.key{font-size:13px;color:var(--dim);margin-bottom:6px}.key i{font-style:normal;border-bottom:1px dashed}
+.close{display:none}
+
+main{padding:16px 20px 60px 12px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
+.seg{display:flex}
+.seg button{border-radius:0;margin-left:-1px;justify-content:center;min-height:36px}
+.seg button:first-of-type{border-radius:4px 0 0 4px;margin-left:0}.seg button:last-of-type{border-radius:0 4px 4px 0}
+.kinds button{padding-inline:14px;font-weight:700;font-size:15px}
+.kinds i{font-style:normal;font-weight:400;font-size:13px;opacity:.75}
+.lv{align-items:center}.lv span,.sort span{margin-right:8px;color:var(--dim)}
+.lv button{min-width:36px;padding:2px 4px;font-variant-numeric:tabular-nums}
+.sort{display:flex;align-items:center;gap:5px;margin-left:auto}
+select{height:36px;border:1px solid var(--line);border-radius:4px;background:var(--card);padding:0 8px}
+.flip{min-height:36px}
+.picked{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:52px;padding-block:10px}
+.picked output{font-size:18px;font-weight:800;margin-right:8px}
+.picked output small{font-size:14px;font-weight:400;color:var(--dim)}
+.picked .chip::after{content:"×";font-size:16px;line-height:1}
+.reset{background:none;border:0;min-height:30px;padding:2px 8px;text-decoration:underline;text-underline-offset:3px}
+
+section+section{margin-top:26px}
+section>h2{font-size:17px;font-weight:800;margin-bottom:8px;color:var(--g,var(--ink))}
+section>h2 small{font-size:14px;font-weight:400;color:var(--dim)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px}
+.card{background:var(--card);border:1px solid color-mix(in srgb,var(--g) 38%,var(--line));border-radius:5px;overflow:hidden;display:flex;flex-direction:column;gap:9px;padding-bottom:9px}
+.card>*{margin-inline:11px}
+.card header{margin:0;padding:8px 11px 8px 8px;background:color-mix(in srgb,var(--g) 15%,var(--card));display:flex;gap:10px;align-items:center}
+.slot{flex:none;width:52px;height:52px;padding:3px;background:#8b8b8b;border:2px solid;border-color:#373737 #fff #fff #373737}
+.slot svg{display:block;width:100%;height:100%;stroke-width:1;stroke-linejoin:round}
+h3{font-size:17px;line-height:1.25;font-weight:800;color:var(--g)}
+header p{color:var(--dim);font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:0 10px;margin-block:-4px}
+.tags button{background:none;border:0;padding:4px 0;color:light-dark(#00707c,#58c7cf)}
+.tags button:hover,.stats button:hover{text-decoration:underline}
+.tags .on{font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.gear{display:grid;grid-template-columns:1fr 76px;gap:10px;align-items:center}
+.gear dl{display:grid;gap:1px}
+.gear dl div,.stats li{display:flex;justify-content:space-between;align-items:center;gap:10px}
+dt{color:var(--dim)}dd,.stats b{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.gear .main{font-size:16px}
+.reach{width:76px;height:76px;background:var(--soft);border-radius:4px}
+.elem::before{content:"";display:inline-block;width:9px;height:9px;margin-right:5px;background:var(--e)}
+.BURN{--e:#ff7a26}.POISON{--e:#6bbf2f}.BLEED{--e:#c7284a}.SHOCK{--e:#e8c200}.CHILL{--e:#4bb9ec}
+.stats{border-block:1px solid var(--line);padding-block:4px}
+.stats button{background:none;border:0;padding:1px 0;text-align:left}
+.stats b{color:var(--up)}.stats .neg{color:var(--down)}
+.stats .on{background:var(--hit);margin-inline:-6px;padding-inline:6px;border-radius:3px}
+.stats .on b{color:inherit}
+.desc{white-space:pre-line}
+mark{background:var(--hit);color:inherit;border-radius:2px;padding-inline:1px}
+.said{display:flex;flex-wrap:wrap;gap:5px}
+.said span{border:1px dashed var(--dim);border-radius:4px;padding:1px 7px;font-size:13px}
+.skill{background:var(--soft);border-radius:4px;padding:7px 9px}
+.skill b{display:flex;justify-content:space-between;gap:8px}.skill b span{font-weight:400;color:var(--dim)}
+.foot{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;color:var(--dim);font-size:13px}
+.foot code{font-family:ui-monospace,Consolas,Menlo,monospace}
+.empty{background:var(--card);border-radius:5px;padding:48px 20px;text-align:center;font-size:16px}
+.open{display:none}
+
+@media(pointer:coarse),(max-width:820px){
+.chip,.reset{min-height:40px;padding-inline:12px}.seg button,.flip,select{min-height:44px}.lv button{min-width:42px}select{font-size:16px}
+label.only{min-height:44px}.mode{min-height:40px}.tags{gap:0 14px}.tags button{min-height:32px}.stats button{padding-block:4px}}
+@media(max-width:820px){
+.top{padding:12px 16px}h1{font-size:22px}
+.page{display:block}
+main{padding:12px 16px 96px}
+.kinds{width:100%}.kinds button{flex:1;padding-inline:4px;gap:4px}
+.lv{width:100%}.lv button{flex:1}
+.sort{margin:0;width:100%}.sort select{flex:1}
+aside{position:fixed;inset:0;z-index:5;max-height:none;background:var(--bg);padding:12px 16px 96px;align-content:start;visibility:hidden}
+aside.show{visibility:visible}
+.close,.open{display:block;position:fixed;z-index:6;left:16px;right:16px;bottom:max(14px,env(safe-area-inset-bottom));height:52px;border:0;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:800;font-size:16px;box-shadow:0 3px 14px #0006}
+.open{left:auto;padding-inline:22px}.show~.open{display:none}
+body.lock{overflow:hidden}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>DungeonTrain 아이템 도감</h1>
+  <div class="find"><input id="q" type="search" placeholder="이름, 설명, 스킬로 찾기" aria-label="검색" autocomplete="off"></div>
+</div>
+<div class="page">
+  <aside id="panel" aria-label="필터">
+    <div id="f-stat"><h2>스탯 <button class="mode" id="statAll" type="button"></button></h2><p class="key">숫자는 직접 주는 것, <i>점선 숫자</i>는 설명에서 언급만 하는 것</p><div class="chips"></div>
+      <label class="only"><input type="checkbox" id="direct">직접 주는 것만 보기</label></div>
+    <div id="f-tag"><h2>태그 <button class="mode" id="tagAll" type="button"></button></h2><div class="chips"></div></div>
+    <div id="f-grade"><h2>등급</h2><div class="chips"></div></div>
+    <div id="f-type"><h2>장신구 종류</h2><div class="chips"></div></div>
+    <button class="close" id="close" type="button"></button>
+  </aside>
+  <main>
+    <div class="bar">
+      <div class="seg kinds" id="kinds" role="group" aria-label="종류"></div>
+      <div class="seg lv" id="lv" role="group" aria-label="강화 단계"><span>강화</span></div>
+      <div class="sort"><span>정렬</span><select id="sort" aria-label="정렬"></select><button class="flip" id="flip" type="button"></button></div>
+    </div>
+    <div class="picked" id="picked" aria-live="polite"></div>
+    <div id="list"></div>
+  </main>
+  <button class="open" id="open" type="button" aria-controls="panel"></button>
+</div>
+<script type="application/json" id="shapes">__SHAPES__</script>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const DATA = JSON.parse($('data').textContent), SHAPES = JSON.parse($('shapes').textContent);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fmt = n => n.toLocaleString('ko', {maximumFractionDigits: 1});
+
+const KINDS = [['', '전체'], ['weapon', '무기'], ['accessory', '장신구'], ['augment', '증강']];
+const TYPES = [['STAT', '순수 스탯'], ['EFFECT', '특수효과'], ['HYBRID', '스탯+효과']];
+const GRADES = DATA.grades.map(([id, label, of], rank) => ({id, label, of, rank}));
+const TAGS = DATA.tags;
+const kindName = Object.fromEntries(KINDS), typeName = Object.fromEntries(TYPES), tagName = Object.fromEntries(TAGS);
+const grade = Object.fromEntries(GRADES.map(g => [g.id, g]));
+
+/* 설명에서 그 스탯을 말한다고 볼 글. 없으면 스탯 이름을 그대로 찾는다. '#흡혈'처럼 태그를 센 것은 뺀다. */
+const WORDS = {
+  ATTACK_SPEED: '공격 속도|공속', REACH: '공격 범위|범위 \\+\\d|사거리 \\d+%', DAMAGE_REDUCTION: '받는 피해',
+  HP_REGEN: '초당 (최대 )?체력 [\\d.]+%? 회복', SKILL_POWER: '스킬의? 피해', STATUS_POWER: '(상태이상|지속|화상|중독|출혈) 피해',
+  GOLD_GAIN: '돈 획득|돈 \\d+을 얻|돈 \\+\\d'};
+/* 이름이 같은 스탯(최대 체력과 최대 체력 %)은 하나로 묶는다. %는 기본값으로 환산해 비교한다. */
+const STATS = [];
+for (const [id, label, percent, base] of DATA.stats) {
+  let g = STATS.find(s => s.label === label);
+  if (!g) STATS.push(g = {id, label, unit: {}, base, re: new RegExp(`(?<!#)(${(WORDS[id] || label).replaceAll(' ', '\\s+')})`, 'g')});
+  g.unit[id] = percent && id !== g.id ? g.base / 100 : 1;
+}
+const statOf = {};
+for (const s of STATS) for (const id in s.unit) statOf[id] = s;
+const statBy = Object.fromEntries(STATS.map(s => [s.id, s]));
+
+/* ---- 아이콘 ---- */
+const GEM = {SILVER: ['#aeb8c2', '#6f7a85', '#e9eef3'], GOLD: ['#f0b429', '#8a5a12', '#ffe48a'], PRISM: ['#f07be0', '#6a4fc0', '#7fe3ff']};
+function icon([shape, ...colors]) {
+  return `<svg viewBox="0 0 160 160" aria-hidden="true">${(SHAPES[shape] || SHAPES.cube).map(([n, mix, light, d]) => {
+    const rgb = [1, 3, 5].map(i => parseInt(colors[n - 1].slice(i, i + 2), 16))
+      .map(v => Math.min(255, Math.round((mix < 0 ? v * (100 + mix) : v * 100 + (255 - v) * mix) * light / 10000)));
+    return `<path fill="rgb(${rgb})" stroke="rgb(${rgb})" d="M${d}z"/>`;
+  }).join('')}</svg>`;
+}
+
+const ALL = DATA.entries.map((e, order) => {
+  const text = [e.desc.join('\n'), e.skill ? e.skill[2] : ''].join('\n');
+  const words = [e.id, e.name, text, e.skill?.[0], e.element?.[1], ...e.tags.map(t => tagName[t]), ...e.stats[0].map(s => statOf[s[0]].label)];
+  return {...e, order, g: grade[e.grade], svg: icon(e.icon || ['crystal', ...(GEM[e.grade] || GEM.SILVER)]),
+    says: new Set(STATS.filter(s => text.search(s.re) >= 0).map(s => s.id)), hay: words.join(' ').replace(/\s/g, '').toLowerCase()};
+});
+const REACH = Math.max(...ALL.map(e => e.range || 0)) + .5;
+
+/* ---- 고른 것 ---- */
+const S = {};
+function clear() {
+  Object.assign(S, {kind: '', q: '', stat: new Set, tag: new Set, grade: new Set, type: new Set, statAll: false, tagAll: false, direct: false, sort: S.sort || 'grade', up: S.up || false, lv: S.lv || 0});
+}
+const SETS = {stat: statBy, tag: tagName, grade, type: typeName};
+function load() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  S.sort = 'grade'; S.up = false; S.lv = 0;
+  clear();
+  for (const k in SETS) for (const v of (h.get(k) || '').split(',')) if (SETS[k][v]) S[k].add(v);
+  if (kindName[h.get('kind')]) S.kind = h.get('kind');
+  S.q = h.get('q') || '';
+  for (const k of ['statAll', 'tagAll', 'direct', 'up']) S[k] = h.get(k) === '1';
+  S.lv = Math.min(DATA.maxLevel, Math.max(0, parseInt(h.get('lv')) || 0));
+  S.sort = h.get('sort') || 'grade';
+  $('q').value = S.q;
+}
+function save() {
+  const h = [];
+  if (S.kind) h.push('kind=' + S.kind);
+  for (const k in SETS) if (S[k].size) h.push(k + '=' + [...S[k]]);
+  if (S.q.trim()) h.push('q=' + encodeURIComponent(S.q.trim()));
+  for (const k of ['statAll', 'tagAll', 'direct', 'up']) if (S[k]) h.push(k + '=1');
+  if (S.lv) h.push('lv=' + S.lv);
+  if (S.sort !== 'grade') h.push('sort=' + S.sort);
+  try { history.replaceState(null, '', '#' + h.join('&')); } catch { /* 주소를 못 바꾸는 화면에서는 그냥 둔다 */ }
+}
+
+/* ---- 거르기 ---- */
+const statsOf = e => e.stats[Math.min(S.lv, e.stats.length - 1)];
+const at = list => list[S.lv];
+const gives = (e, s) => statsOf(e).some(x => statOf[x[0]] === s);
+const amount = (e, s) => gives(e, s) ? statsOf(e).reduce((n, x) => n + (statOf[x[0]] === s ? x[1] * s.unit[x[0]] : 0), 0) : undefined;
+const hasStat = (e, id) => gives(e, statBy[id]) || !S.direct && e.says.has(id);
+const some = (set, all, f) => !set.size || (all ? [...set].every(f) : [...set].some(f));
+const terms = () => S.q.toLowerCase().split(/\s+/).filter(Boolean);
+const TEST = {
+  kind: e => !S.kind || e.kind === S.kind,
+  grade: e => !S.grade.size || S.grade.has(e.grade),
+  type: e => !S.type.size || e.kind === 'accessory' && S.type.has(e.type),
+  tag: e => some(S.tag, S.tagAll, t => e.tags.includes(t)),
+  stat: e => some(S.stat, S.statAll, id => hasStat(e, id)),
+  q: e => terms().every(t => e.hay.includes(t)),
+};
+const passing = except => ALL.filter(e => Object.keys(TEST).every(k => k === except || TEST[k](e)));
+
+function sorted(list) {
+  const kind = e => KINDS.findIndex(k => k[0] === e.kind);
+  const byGrade = (a, b) => (a.g.of === 'augment') - (b.g.of === 'augment') || (S.sort === 'grade' && S.up ? 1 : -1) * (a.g.rank - b.g.rank) || kind(a) - kind(b) || a.order - b.order;
+  const key = S.sort === 'dps' ? e => e.dps && at(e.dps) : statBy[S.sort] && (e => amount(e, statBy[S.sort]));
+  return list.sort((a, b) => {
+    if (S.sort === 'name') return a.name.localeCompare(b.name, 'ko') * (S.up ? -1 : 1);
+    if (key) {
+      const x = key(a), y = key(b);
+      if (x !== y) return x === undefined ? 1 : y === undefined ? -1 : S.up ? x - y : y - x;
+    }
+    return byGrade(a, b);
+  });
+}
+
+/* ---- 카드 ---- */
+let marks = [];
+function hl(text) {
+  const hits = [];
+  for (const re of marks) for (const m of text.matchAll(re)) hits.push([m.index, m.index + m[0].length]);
+  hits.sort((a, b) => a[0] - b[0]);
+  let out = '', pos = 0;
+  for (const [a, b] of hits) {
+    if (b <= pos) continue;
+    out += esc(text.slice(pos, Math.max(a, pos))) + `<mark>${esc(text.slice(Math.max(a, pos), b))}</mark>`;
+    pos = b;
+  }
+  return out + esc(text.slice(pos));
+}
+function reach(e) {
+  const r = e.range, a = e.size * Math.PI / 360, x = r * Math.sin(a), y = -r * Math.cos(a), line = 'fill="none" stroke="var(--dim)" stroke-width=".12"';
+  const area = e.shape === 'ARC' ? `<path d="M0 0L${-x} ${y}A${r} ${r} 0 ${e.size > 180 ? 1 : 0} 1 ${x} ${y}z"/>`
+    : e.shape === 'LINE' ? `<rect x="${-e.size / 2}" y="${-r}" width="${e.size}" height="${r}"/>` : `<circle r="${r}"/>`;
+  return `<svg class="reach" viewBox="${-REACH} ${-REACH} ${REACH * 2} ${REACH * 2}" role="img" aria-label="위에서 본 공격 범위"><g fill="var(--e,var(--g))" fill-opacity=".55">${area}</g><circle r="3" ${line} stroke-dasharray=".4 .4"/><rect x="-.4" y="-.4" width=".8" height=".8" fill="var(--ink)"/></svg>`;
+}
+const SHAPE = {ARC: e => `부채꼴 ${fmt(e.size)}°`, LINE: e => `직선 폭 ${fmt(e.size)}`, CIRCLE: () => '주변 원'};
+function card(e) {
+  const lv = e.kind === 'augment' ? 0 : S.lv, row = (k, v, c = '') => `<div class="${c}"><dt>${k}</dt><dd>${v}</dd></div>`;
+  const said = [...S.stat].filter(id => !gives(e, statBy[id]) && e.says.has(id));
+  return `<article class="card ${e.grade}" data-id="${e.id}"><header><span class="slot">${e.svg}</span><div><h3>${hl(e.name)}${lv ? ` +${lv}` : ''}</h3>
+<p>${e.g.label} ${kindName[e.kind]}${e.kind === 'accessory' ? ' · ' + typeName[e.type] : ''}</p></div></header>
+${e.tags.length ? `<div class="tags">${e.tags.map(t => `<button type="button" data-tag="${t}" class="${S.tag.has(t) ? 'on' : ''}">#${tagName[t]}</button>`).join('')}</div>` : ''}
+${e.damage ? `<div class="gear ${e.element?.[0] || ''}"><dl>${row('초당 피해', fmt(at(e.dps)), 'main')}${row('피해', fmt(at(e.damage)))}${row('쿨타임', fmt(e.cooldown) + '초')}${row('사거리', fmt(e.range) + '블록')}${row('범위', SHAPE[e.shape](e))}${e.element ? row('속성', `<span class="elem">${esc(e.element[1])}</span>`) : ''}</dl>${reach(e)}</div>` : ''}
+${statsOf(e).length ? `<ul class="stats">${statsOf(e).map(([id, v, text]) => {
+    const s = statOf[id];
+    return `<li class="${S.stat.has(s.id) ? 'on' : ''}"><button type="button" data-stat="${s.id}">${esc(s.label)}</button><b class="${v < 0 ? 'neg' : ''}">${esc(text.slice(s.label.length).trim())}</b></li>`;
+  }).join('')}</ul>` : ''}
+${said.length ? `<div class="said">${said.map(id => `<span>설명에서 언급: ${statBy[id].label}</span>`).join('')}</div>` : ''}
+${e.desc.length ? `<p class="desc">${hl(e.desc.join('\n'))}</p>` : ''}
+${e.skill ? `<div class="skill"><b>${hl(e.skill[0])}<span>우클릭 · ${fmt(e.skill[1])}초</span></b><p>${hl(e.skill[2])}</p></div>` : ''}
+<div class="foot"><code>${e.id}</code>${e.price ? `<span>가격 ${e.price}원 · 판매 ${at(e.sell)}원</span>` : ''}</div></article>`;
+}
+
+/* ---- 화면 ---- */
+const chip = (k, id, label, extra = '') => `<button type="button" class="chip ${extra}" data-${k}="${id}">${extra ? '<b></b>' : ''}${label} <i></i>${k === 'stat' ? '<i></i>' : ''}</button>`;
+const box = k => document.querySelector(`#f-${k} .chips`);
+box('stat').innerHTML = STATS.filter(s => ALL.some(e => e.says.has(s.id) || e.stats.some(l => l.some(x => statOf[x[0]] === s)))).map(s => chip('stat', s.id, s.label)).join('');
+box('tag').innerHTML = TAGS.map(([id, label]) => chip('tag', id, label)).join('');
+box('grade').innerHTML = GRADES.map(g => chip('grade', g.id, g.label, 'grade ' + g.id)).join('');
+box('type').innerHTML = TYPES.map(([id, label]) => chip('type', id, label)).join('');
+$('kinds').innerHTML = KINDS.map(([id, label]) => `<button type="button" data-kind="${id}">${label} <i></i></button>`).join('');
+$('lv').innerHTML += Array.from({length: DATA.maxLevel + 1}, (_, i) => `<button type="button" data-lv="${i}">+${i}</button>`).join('');
+
+function render() {
+  if (S.kind === 'weapon' || S.kind === 'augment') S.type.clear();
+  const fits = g => !S.kind || (g.of === 'augment') === (S.kind === 'augment');
+  for (const id of S.grade) if (!fits(grade[id])) S.grade.delete(id);
+  if (statBy[S.sort] ? !S.stat.has(S.sort) : !['grade', 'name', 'dps'].includes(S.sort)) S.sort = 'grade';
+  save();
+  marks = [...[...S.stat].map(id => statBy[id].re), ...terms().map(t => new RegExp([...t].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*'), 'gi'))];
+
+  $('f-type').hidden = S.kind === 'weapon' || S.kind === 'augment';
+  for (const k in SETS) {
+    const rest = passing(k), own = rest.filter(TEST[k]);
+    for (const b of box(k).children) {
+      const id = b.dataset[k], pool = S[k + 'All'] ? own : rest, n = b.querySelectorAll('i');
+      const direct = pool.filter(k === 'stat' ? e => gives(e, statBy[id]) : k === 'tag' ? e => e.tags.includes(id) : k === 'type' ? e => e.kind === 'accessory' && e.type === id : e => e.grade === id).length;
+      const said = k === 'stat' && !S.direct ? pool.filter(e => !gives(e, statBy[id]) && e.says.has(id)).length : 0;
+      n[0].textContent = direct;
+      if (n[1]) { n[1].textContent = said; n[1].hidden = !said; n[1].title = '설명에서 언급'; }
+      b.classList.toggle('none', !direct && !said);
+      b.setAttribute('aria-pressed', S[k].has(id));
+      if (k === 'grade') b.hidden = !fits(grade[id]);
+    }
+  }
+  const byKind = passing('kind');
+  for (const b of $('kinds').children) {
+    b.querySelector('i').textContent = byKind.filter(e => !b.dataset.kind || e.kind === b.dataset.kind).length;
+    b.setAttribute('aria-pressed', b.dataset.kind === S.kind);
+  }
+  for (const b of $('lv').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.lv === S.lv);
+  for (const k of ['stat', 'tag']) {
+    $(k + 'All').hidden = S[k].size < 2;
+    $(k + 'All').textContent = S[k + 'All'] ? '전부 있어야 표시' : '하나만 있어도 표시';
+  }
+  $('direct').checked = S.direct;
+  $('sort').innerHTML = [['grade', '등급'], ['name', '이름'], ['dps', '초당 피해'], ...[...S.stat].map(id => [id, statBy[id].label + ' 수치'])].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  $('sort').value = S.sort;
+  $('flip').textContent = S.sort === 'name' ? (S.up ? '거꾸로' : '가나다순') : S.up ? '낮은 순' : '높은 순';
+
+  const list = sorted(passing());
+  const chosen = Object.keys(SETS).flatMap(k => [...S[k]].map(id => [k, id, SETS[k][id].label || SETS[k][id]]));
+  if (S.kind) chosen.unshift(['kind', '', kindName[S.kind]]);
+  if (S.q.trim()) chosen.push(['q', '', `“${S.q.trim()}”`]);
+  $('picked').innerHTML = `<output>${list.length}개 <small>/ 전체 ${ALL.length}개</small></output>` + chosen.map(([k, id, l]) => `<button type="button" class="chip" data-drop="${k}" data-${k}="${id}" aria-label="${esc(l)} 빼기">${esc(l)}</button>`).join('')
+    + (chosen.length ? '<button type="button" class="reset" data-reset>모두 지우기</button>' : '');
+  $('open').textContent = chosen.length ? `필터 ${chosen.length}` : '필터';
+  $('close').textContent = `${list.length}개 보기`;
+
+  let groups = [['', '', list]];
+  if (S.stat.size) {
+    const all = e => [...S.stat][S.statAll ? 'every' : 'some'](id => gives(e, statBy[id]));
+    const name = [...S.stat].map(id => statBy[id].label).join(', ');
+    groups = [['', `${name} 직접 주는 것`, list.filter(all)], ['', `${name} ${S.statAll && S.stat.size > 1 ? '일부는 ' : ''}설명에서 언급만 하는 것`, list.filter(e => !all(e))]];
+  } else if (S.sort === 'grade') {
+    groups = [...new Set(list.map(e => e.g))].map(g => [g.id, g.label, list.filter(e => e.g === g)]);
+  }
+  $('list').innerHTML = list.length ? groups.filter(g => g[2].length).map(([c, title, l]) => `<section>${title ? `<h2 class="${c}">${title} <small>${l.length}</small></h2>` : ''}<div class="cards">${l.map(card).join('')}</div></section>`).join('')
+    : '<div class="empty">조건에 맞는 것이 없습니다.<br><button type="button" class="reset" data-reset>모두 지우기</button></div>';
+}
+
+const flip = (set, v) => set.delete(v) || set.add(v);
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'open' || b.id === 'close') return panel(b.id === 'open');
+  if ('reset' in d) { clear(); $('q').value = ''; }
+  else if (d.drop === 'q') $('q').value = S.q = '';
+  else if ('kind' in d) S.kind = d.kind;
+  else if ('lv' in d) S.lv = +d.lv;
+  else if (b.id === 'flip') S.up = !S.up;
+  else if (b.id === 'statAll' || b.id === 'tagAll') S[b.id] = !S[b.id];
+  else {
+    const k = Object.keys(SETS).find(k => k in d);
+    if (!k) return;
+    flip(S[k], d[k]);
+  }
+  render();
+});
+function panel(show) {
+  $('panel').classList.toggle('show', show);
+  document.body.classList.toggle('lock', show);
+  $(show ? 'close' : 'open').focus({preventScroll: true});
+}
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('panel').classList.contains('show')) panel(false); });
+$('q').addEventListener('input', () => { S.q = $('q').value; render(); });
+$('sort').addEventListener('change', () => { S.sort = $('sort').value; S.up = false; render(); });
+$('direct').addEventListener('change', () => { S.direct = $('direct').checked; render(); });
+addEventListener('hashchange', () => { load(); render(); });
+load();
+render();
+}
+</script>
+</body>
+</html>

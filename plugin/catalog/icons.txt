@@ -1,0 +1,6 @@
+whip|whip|#3A3A5C|#6B3A34|#8A86B8
+ashen_spear|spear|#C4574A|#5E343A|#D8A860
+crimson_scythe|scythe|#B8464A|#4A1D33|#D87860
+eye_whip|whip|#E2D6A0|#3C3C4C|#D85A20
+nothung|greatsword|#8FCDB6|#7A3420|#E0A040
+devil_blood_sword|sword|#C05A66|#5C3A2E|#F09090

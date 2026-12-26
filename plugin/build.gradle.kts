@@ -45,3 +45,25 @@ tasks.processResources {
         expand(props)
     }
 }
+
+// ---- 아이템 도감: 서버 없이 볼 수 있는 catalog/items.html. 아이템이나 증강 코드가 바뀌면 build가 다시 만든다 ----
+val catalogSources = sourceSets.create("catalog") {
+    compileClasspath += sourceSets.main.get().output.classesDirs
+    runtimeClasspath += sourceSets.main.get().output.classesDirs
+}
+configurations["catalogImplementation"].extendsFrom(configurations.compileOnly.get())
+
+val catalog = tasks.register<JavaExec>("catalog") {
+    group = "build"
+    description = "아이템 도감 catalog/items.html을 만든다."
+    classpath = catalogSources.runtimeClasspath
+    mainClass = "io.github.dbstjr3377.dungeontrain.catalog.CatalogExport"
+    args(projectDir)
+    inputs.files("catalog/template.html", "catalog/shapes.json", "catalog/icons.txt", fileTree("models") { include("*.txt") })
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file("catalog/items.html")
+}
+
+tasks.build {
+    dependsOn(catalog)
+}
