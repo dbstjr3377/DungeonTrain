@@ -19,7 +19,9 @@ import org.bukkit.entity.Player;
 public final class DuelBar {
     private static final Key FONT = Key.key("dungeontrain", "hud_duel");
     /** 마지막으로 때린 뒤 노란 막대가 줄기 시작할 때까지, 피해 합이 사라질 때까지의 틱. */
-    private static final int TRAIL_HOLD = 14, COMBO_HOLD = 40;
+    private static final int TRAIL_HOLD = 12, COMBO_HOLD = 30;
+    /** 쉬지 않고 때려도 이만큼 지나면 노란 막대가 줄기 시작하고 피해 합을 새로 센다. */
+    private static final int COMBO_MAX = 60;
     /** 그림 왼쪽 끝의 가로 위치(가운데 기준). 막대는 머리 테두리 20칸 뒤에서 시작한다. */
     private static final int LEFT = -124, FILL = LEFT + 20, WIDTH = 220;
 
@@ -29,7 +31,7 @@ public final class DuelBar {
         Player shownTo;
         Fighter target;
         double lost, combo;
-        long trailAt, comboUntil;
+        long trailAt, comboAt, comboUntil;
         /** 결투가 끝난 뒤 사라질 틱과 그때 남은 체력. 아직이면 0. */
         long endAt;
         double endHp;
@@ -78,7 +80,11 @@ public final class DuelBar {
             boolean dot = d.kind == DamageInfo.Kind.DOT;
             if (!dot) v.aim(foe);
             if (v.target != foe) return;
-            if (now > v.comboUntil) v.combo = 0;
+            if (now > v.comboUntil || !dot && now - v.comboAt > COMBO_MAX) {
+                v.combo = 0;
+                v.comboAt = now;
+                v.lost = Math.min(v.lost, foe.hp() + d.amount);
+            }
             v.combo += d.amount;
             // 지속 피해는 합에만 더하고, 시간은 직접 넣은 피해만 늘린다
             if (dot && now <= v.comboUntil) return;

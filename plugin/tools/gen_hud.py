@@ -112,6 +112,12 @@ def duel_frame():
     for x, half in enumerate((8, 9, 10, 9, 8, 8, 7, 5)):  # 마개
         d.line((end + x, 11 - half, end + x, 10 + half), fill=black)
     d.rectangle((0, 1, 19, 20), fill=black)
+    # 어두운 하늘에서도 모양이 보이게 맨 바깥 한 줄만 회색으로 한다
+    solid = im.getchannel("A").load()
+    edge = [(x, y) for x in range(im.width) for y in range(im.height) if solid[x, y] and any(
+        not (0 <= x + i < im.width and 0 <= y + j < im.height and solid[x + i, y + j]) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    for at in edge:
+        im.putpixel(at, (84, 80, 88, 255))
     d.rectangle((2, 3, 17, 18), fill=(0, 0, 0, 0))
     return im
 
