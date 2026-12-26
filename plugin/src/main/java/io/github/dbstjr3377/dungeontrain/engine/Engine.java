@@ -302,6 +302,10 @@ public final class Engine implements Listener, Combat.Listener {
         resetVanilla(e.getPlayer());
     }
 
+    /** 종이 등을 받을 때 뜨는 제작법 알림을 막는다. */
+    @EventHandler
+    public void onRecipe(org.bukkit.event.player.PlayerRecipeDiscoverEvent e) { e.setCancelled(true); }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) { STATES.remove(e.getPlayer().getUniqueId()); }
 
