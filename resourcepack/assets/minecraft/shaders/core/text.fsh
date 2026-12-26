@@ -21,6 +21,7 @@ layout(location = 2) in vec4 vertexColor;
 layout(location = 3) in vec2 texCoord0;
 #ifdef IS_GUI
 layout(location = 4) flat in ivec2 hud;
+layout(location = 5) flat in float hudFade;
 #endif
 
 #ifndef OIT_ALPHA_ONLY
@@ -117,7 +118,7 @@ void main() {
     #ifdef IS_GUI
     if (hud.x > 0) { // DungeonTrain
         color = hudPiece(texColor);
-        color.a *= vertexColor.a * ColorModulator.a;
+        color.a *= vertexColor.a * ColorModulator.a * hudFade;
         if (color.a < 0.01) discard;
         fragColor = color;
         return;

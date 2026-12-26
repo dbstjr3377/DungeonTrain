@@ -154,7 +154,7 @@ const DATA = JSON.parse($('data').textContent), SHAPES = JSON.parse($('shapes').
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const fmt = n => n.toLocaleString('ko', {maximumFractionDigits: 1});
 
-const KINDS = [['', '전체'], ['weapon', '무기'], ['accessory', '장신구'], ['augment', '증강']];
+const KINDS = [['', '전체'], ['weapon', '무기'], ['offhand', '보조무기'], ['accessory', '장신구'], ['augment', '증강']];
 const TYPES = [['STAT', '순수 스탯'], ['EFFECT', '특수효과'], ['HYBRID', '스탯+효과']];
 const GRADES = DATA.grades.map(([id, label, of], rank) => ({id, label, of, rank}));
 const TAGS = DATA.tags;
@@ -305,14 +305,14 @@ $('kinds').innerHTML = KINDS.map(([id, label]) => `<button type="button" data-ki
 $('lv').innerHTML += Array.from({length: DATA.maxLevel + 1}, (_, i) => `<button type="button" data-lv="${i}">+${i}</button>`).join('');
 
 function render() {
-  if (S.kind === 'weapon' || S.kind === 'augment') S.type.clear();
+  if (S.kind && S.kind !== 'accessory') S.type.clear();
   const fits = g => !S.kind || (g.of === 'augment') === (S.kind === 'augment');
   for (const id of S.grade) if (!fits(grade[id])) S.grade.delete(id);
   if (statBy[S.sort] ? !S.stat.has(S.sort) : !['grade', 'name', 'dps'].includes(S.sort)) S.sort = 'grade';
   save();
   marks = [...[...S.stat].map(id => statBy[id].re), ...terms().map(t => new RegExp([...t].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*'), 'gi'))];
 
-  $('f-type').hidden = S.kind === 'weapon' || S.kind === 'augment';
+  $('f-type').hidden = S.kind && S.kind !== 'accessory';
   for (const k in SETS) {
     const rest = passing(k), own = rest.filter(TEST[k]);
     for (const b of box(k).children) {

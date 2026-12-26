@@ -435,7 +435,7 @@ public final class Features {
     private static void replace(Fighter f, ItemInstance old, ItemDef now) {
         ItemInstance item = new ItemInstance(now);
         item.level = old.level;
-        ItemInstance[] slots = old.def.isWeapon() ? f.weapons : f.accessories;
+        ItemInstance[] slots = f.slotsFor(old.def);
         int slot = Arrays.asList(slots).indexOf(old);
         if (slot >= 0) slots[slot] = item;
         else if (!f.bag.remove(old)) return;

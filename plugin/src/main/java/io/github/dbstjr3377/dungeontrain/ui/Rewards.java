@@ -98,7 +98,7 @@ public final class Rewards {
     /** 가진 아이템을 바꿀 때: 같은 종류이고 정확히 그 등급인 다른 아이템. 없으면 null. */
     static ItemDef replacement(Fighter f, ItemDef old, Rarity rarity) {
         List<ItemDef> l = Registry.items().stream()
-                .filter(d -> d.rarity == rarity && d.isWeapon() == old.isWeapon() && !f.owns(d)).toList();
+                .filter(d -> d.rarity == rarity && d.getClass() == old.getClass() && !f.owns(d)).toList();
         return l.isEmpty() ? null : l.get(ThreadLocalRandom.current().nextInt(l.size()));
     }
 

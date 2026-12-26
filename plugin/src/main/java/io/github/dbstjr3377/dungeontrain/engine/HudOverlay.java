@@ -4,6 +4,7 @@ import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.core.Combatant;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import io.github.dbstjr3377.dungeontrain.core.ItemInstance;
+import io.github.dbstjr3377.dungeontrain.core.OffhandDef;
 import io.github.dbstjr3377.dungeontrain.core.Skill;
 import io.github.dbstjr3377.dungeontrain.core.Stat;
 import io.github.dbstjr3377.dungeontrain.core.Status;
@@ -38,8 +39,17 @@ final class HudOverlay {
     /** 쿨타임이 한 번에 이만큼(틱) 줄면 반짝인다. */
     private static final int FLASH_CUT = 10;
     private static final int BAR = 200, SKILL_PITCH = 34;
-    /** 보조무기 카드와 스킬은 반 칸씩 오른쪽 위로 밀어 뒤에 둔다. 카드 (22, 20), 스킬 (14, 14). */
+    /** 들지 않은 주무기의 카드와 스킬은 반 칸씩 오른쪽 위로 밀어 뒤에 둔다. 카드 (22, 20), 스킬 (14, 14). */
     private static final int LIFT_CARD = 3, LIFT_SKILL = 4;
+
+    /**
+     * 주무기를 바꿔 들 때 카드와 스킬이 자리를 바꾸는 움직임. 셰이더(core/text.vsh)가 월드 시간을 보고 매 프레임 그린다.
+     * 글자는 모두 앞자리(SLIDE는 새 자리)에 놓고, 거기서 얼마나 떨어져 있는지는 셰이더가 정한다.
+     */
+    private static final int CARD_OUT = 0, CARD_IN = 1, SKILL_OUT = 2, SKILL_IN = 3, STAY_IN = 4, STAY_OUT = 5, SLIDE_LEFT = 6, SLIDE_RIGHT = 7;
+    /** 바꾸는 데 걸리는 틱. 셰이더의 SWAP_TICKS와 같다. */
+    private static final int SWAP_TICKS = 6;
+    private static final int SOLID = 0, FADE_IN = 1, FADE_OUT = 2;
 
     private record Glyph(String text, int width) {}
 
@@ -54,6 +64,10 @@ final class HudOverlay {
         double lastHp;
         /** 스킬마다 마지막으로 본 남은 쿨타임과 반짝이기 시작한 때. */
         final Map<String, long[]> skills = new HashMap<>();
+        /** 직전에 들고 있던 주무기와 들지 않던 주무기. 서로 바뀌면 swapAt부터 움직인다. */
+        ItemInstance held, other;
+        long swapAt = -100;
+        int swapSlot;
         Component sent;
         long sentAt;
     }
@@ -85,8 +99,11 @@ final class HudOverlay {
     private static final class Painter {
         final TextComponent.Builder out = Component.text().shadowColor(ShadowColor.none());
         int cursor;
-        /** 위로 올려 그리는 정도. 버프는 줄 번호(0이 맨 아래), 보조무기는 LIFT_*. 셰이더가 처리한다. */
+        /** 위로 올려 그리는 정도. 버프는 줄 번호(0이 맨 아래), 들지 않은 주무기는 LIFT_*. 셰이더가 처리한다. */
         int row;
+        /** 바꿔 드는 움직임 종류. -1이면 멈춰 있다. */
+        int motion = -1;
+        int slot;
 
         void move(int to) {
             int d = to - cursor;
@@ -102,21 +119,30 @@ final class HudOverlay {
             Glyph g = GLYPHS.get(name);
             if (g == null) return 0;
             move(x);
-            TextColor c = TextColor.color(254 - row, 64 + kind + (right ? 8 : 0), Math.clamp(value, 0, 255));
+            TextColor c = motion < 0
+                    ? TextColor.color(254 - row, 64 + kind + (right ? 8 : 0), Math.clamp(value, 0, 255))
+                    : TextColor.color(218 + (motion & 3) * 8 + slot, 64 + kind + (motion >> 2) * 8, Math.clamp(value, 0, 255));
             out.append(Component.text(g.text, Style.style().font(font).color(c).build()));
             cursor += g.width + 1; // 비트맵 글자는 폭 뒤에 한 칸이 붙는다
             return g.width;
         }
 
-        void image(Key font, String name, int x, boolean right) { draw(font, name, x, right, IMAGE, 0); }
+        void image(Key font, String name, int x, boolean right) { draw(font, name, x, right, IMAGE, SOLID); }
+
+        /** 바꿔 드는 동안 서서히 나타나거나 사라지는 그림. */
+        void fading(Key font, String name, int x, int fade) { draw(font, name, x, true, IMAGE, fade); }
 
         /** 외곽선이 겹치도록 한 칸씩 당겨 쓴다. anchor: 0 왼쪽, 1 가운데, 2 오른쪽 맞춤. */
         void number(Key font, String prefix, String s, int x, int anchor, boolean right) {
+            number(font, prefix, s, x, anchor, right, SOLID);
+        }
+
+        void number(Key font, String prefix, String s, int x, int anchor, boolean right, int fade) {
             int w = 1;
             for (char c : s.toCharArray()) w += width(prefix, c) - 1;
             int at = x - (anchor == 1 ? w / 2 : anchor == 2 ? w : 0);
             for (char c : s.toCharArray()) {
-                draw(font, name(prefix, c), at, right, IMAGE, 0);
+                draw(font, name(prefix, c), at, right, IMAGE, fade);
                 at += width(prefix, c) - 1;
             }
         }
@@ -138,10 +164,10 @@ final class HudOverlay {
         Painter t = new Painter();
         drawBar(t, f, st, now);
         drawEffects(t, f);
-        boolean flashing = drawWeapon(t, f, st, now);
+        boolean moving = drawWeapon(t, f, st, now, p.getWorld().getGameTime());
         t.move(0);
-        // 원형 쿨타임은 0.1초마다면 충분하다. 반짝일 때만 매 틱 보낸다.
-        if (!flashing && now % 2 != 0) return;
+        // 원형 쿨타임은 0.1초마다면 충분하다. 반짝이거나 움직일 때만 매 틱 보낸다.
+        if (!moving && now % 2 != 0) return;
         Component c = t.out.build();
         if (c.equals(st.sent) && now - st.sentAt < 20) return;
         st.sent = c;
@@ -231,49 +257,115 @@ final class HudOverlay {
         };
     }
 
-    /** 오른쪽 아래. 든 무기 카드와 그 왼쪽에 스킬들. 보조무기와 그 스킬(F)은 뒤에 어둡게 겹친다. 반짝이는 중이면 true. */
-    private static boolean drawWeapon(Painter t, Fighter f, State st, long now) {
+    /**
+     * 오른쪽 아래. 든 무기 카드와 그 왼쪽에 스킬들. 들지 않은 주무기와 그 스킬은 뒤에 어둡게 겹친다(바꿔 들어야 쓸 수 있다).
+     * 맨 왼쪽은 보조무기 스킬(F). 반짝이거나 움직이는 중이면 true.
+     */
+    private static boolean drawWeapon(Painter t, Fighter f, State st, long now, long worldTime) {
         ItemInstance w = f.weapon(), off = f.offWeapon();
+        if (w != null && off != null && w == st.other && off == st.held) {
+            long wait = worldTime & 1; // 셰이더에는 시작 시각을 두 틱 단위로 알려준다
+            st.swapAt = now + wait;
+            st.swapSlot = (int) ((worldTime + wait) / 2 % 8);
+        }
+        st.held = w;
+        st.other = off;
+        long age = now - st.swapAt;
+        boolean swapping = w != null && off != null && age <= SWAP_TICKS;
+        t.slot = st.swapSlot;
+
         int card = -72, x = -118;
         boolean flash = false;
-        if (off != null) {
-            t.row = LIFT_CARD;
-            t.image(WEAPON_FONT, "card", card + 22, true);
-            t.image(WEAPON_FONT, "weapon_" + off.def.id, card + 28, true);
-            t.image(WEAPON_FONT, "card_shade", card + 22, true);
-            Skill s = ((WeaponDef) off.def).skill;
-            t.row = LIFT_SKILL;
-            if (s != null) flash = drawSkill(t, f, st, now, off, s, x + 14, "key_f", true);
-            t.row = 0;
+        if (swapping) {
+            // 가운데서 엇갈릴 때 앞뒤를 바꾼다
+            boolean crossed = age >= SWAP_TICKS / 2;
+            for (int i = 0; i < 2; i++) flash |= (i == 0) == crossed ? leaving(t, f, st, now, off, card, x) : arriving(t, f, st, now, w, card, x);
+        } else {
+            if (off != null) {
+                t.row = LIFT_CARD;
+                t.image(WEAPON_FONT, "card", card + 22, true);
+                t.image(WEAPON_FONT, "weapon_" + off.def.id, card + 28, true);
+                t.image(WEAPON_FONT, "card_shade", card + 22, true);
+                Skill s = ((WeaponDef) off.def).skill;
+                t.row = LIFT_SKILL;
+                if (s != null) flash = drawSkill(t, f, st, now, off, s, x + 14, false, true);
+                t.row = 0;
+            }
+            t.image(WEAPON_FONT, "card", card, true);
+            if (w == null) return flash;
+            t.image(WEAPON_FONT, "weapon_" + w.def.id, card + 6, true);
+            int at = x;
+            for (Skill s : ((WeaponDef) w.def).skills) {
+                flash |= drawSkill(t, f, st, now, w, s, at, true, false);
+                at -= SKILL_PITCH;
+            }
         }
+        if (f.offhand[0] != null) {
+            int skills = ((WeaponDef) w.def).skills.size(), before = swapping ? ((WeaponDef) off.def).skills.size() : skills;
+            if (skills != before) t.motion = skills > before ? SLIDE_LEFT : SLIDE_RIGHT;
+            flash |= drawSkill(t, f, st, now, f.offhand[0], ((OffhandDef) f.offhand[0].def).skill, x - skills * SKILL_PITCH, true, false);
+            t.motion = -1;
+        }
+        return flash || swapping;
+    }
+
+    /** 방금 내려놓은 무기가 뒤로 물러난다. */
+    private static boolean leaving(Painter t, Fighter f, State st, long now, ItemInstance w, int card, int x) {
+        t.motion = CARD_OUT;
         t.image(WEAPON_FONT, "card", card, true);
-        if (w == null) return flash;
         t.image(WEAPON_FONT, "weapon_" + w.def.id, card + 6, true);
+        t.fading(WEAPON_FONT, "card_shade", card, FADE_IN);
+        return swapSkills(t, f, st, now, w, x, SKILL_OUT, STAY_OUT);
+    }
+
+    /** 새로 든 무기가 앞으로 나온다. */
+    private static boolean arriving(Painter t, Fighter f, State st, long now, ItemInstance w, int card, int x) {
+        t.motion = CARD_IN;
+        t.image(WEAPON_FONT, "card", card, true);
+        t.image(WEAPON_FONT, "weapon_" + w.def.id, card + 6, true);
+        t.fading(WEAPON_FONT, "card_shade", card, FADE_OUT);
+        return swapSkills(t, f, st, now, w, x, SKILL_IN, STAY_IN);
+    }
+
+    /** 첫 스킬은 카드와 함께 움직이고, 뒤에 있을 때 안 보이는 나머지는 제자리에서 나타나거나 사라진다. */
+    private static boolean swapSkills(Painter t, Fighter f, State st, long now, ItemInstance w, int x, int first, int rest) {
+        boolean flash = false;
+        t.motion = first;
         for (Skill s : ((WeaponDef) w.def).skills) {
-            flash |= drawSkill(t, f, st, now, w, s, x, "key_" + s.key().name().toLowerCase(), false);
+            flash |= drawSkill(t, f, st, now, w, s, x, true, false);
+            t.motion = rest;
             x -= SKILL_PITCH;
         }
+        t.motion = -1;
         return flash;
     }
 
-    private static boolean drawSkill(Painter t, Fighter f, State st, long now, ItemInstance w, Skill s, int x, String key, boolean behind) {
+    private static boolean drawSkill(Painter t, Fighter f, State st, long now, ItemInstance w, Skill s, int x, boolean showKey, boolean behind) {
         long left = f.skillCooldownLeft(w, s);
         long[] seen = st.skills.computeIfAbsent(w.uid + "/" + s.key(), k -> new long[] {left, -100});
         if (left == 0 && seen[0] > 0 || seen[0] - left > FLASH_CUT) seen[1] = now; // 준비됐거나 크게 줄었다
         seen[0] = left;
 
-        String icon = "skill_" + w.def.id + (s.key() == Skill.Key.RMB ? "" : "_2");
+        // 앞뒤로 옮기는 중이면 앞에서만 보이는 것과 뒤에서만 보이는 것을 겹쳐 두고 서서히 바꾼다
+        boolean out = t.motion == SKILL_OUT, in = t.motion == SKILL_IN;
+        int front = out ? FADE_OUT : in ? FADE_IN : SOLID, back = out ? FADE_IN : in ? FADE_OUT : SOLID;
+
+        String icon = "skill_" + w.def.id + (s.key() == Skill.Key.RMB || s.key() == Skill.Key.F ? "" : "_2");
         t.image(SKILL_FONT, GLYPHS.containsKey(icon) ? icon : "skill_" + w.def.id, x + 2, true);
-        if (behind) t.image(SKILL_FONT, "skill_shade", x + 2, true);
+        if (behind || out || in) t.fading(SKILL_FONT, "skill_shade", x + 2, back);
         if (left > 0) {
             t.draw(SKILL_FONT, "sweep24", x + 2, true, SWEEP, (int) Math.max(1, Math.round(255.0 * left / Math.max(left, f.skillCooldownTotal(s)))));
-            t.number(SKILL_FONT, "sec_", left >= 20 || behind ? String.valueOf((left + 19) / 20) : String.format("%.1f", left / 20.0),
-                    x + (behind ? 21 : 14), 1, true); // 뒤에 있으면 가리지 않는 오른쪽에 쓴다
+            if (!behind) t.number(SKILL_FONT, "sec_", left >= 20 ? String.valueOf((left + 19) / 20) : String.format("%.1f", left / 20.0), x + 14, 1, true, front);
+            // 뒤에 있으면 가리지 않는 오른쪽에 쓴다
+            if (behind || out || in) t.number(SKILL_FONT, "sec_", String.valueOf((left + 19) / 20), x + 21, 1, true, back);
         }
         t.image(SKILL_FONT, "skill_frame", x, true);
         long age = now - seen[1];
         if (age >= 0 && age < FLASH_TICKS) t.draw(SKILL_FONT, "flash", x - 6, true, FLASH, (int) (255 * age / FLASH_TICKS));
-        t.image(SKILL_FONT, key, x + 28 - GLYPHS.getOrDefault(key, new Glyph("", 13)).width + 4, true);
+        if (showKey) {
+            String key = "key_" + s.key().name().toLowerCase();
+            t.fading(SKILL_FONT, key, x + 28 - GLYPHS.getOrDefault(key, new Glyph("", 13)).width + 4, front);
+        }
         return age >= 0 && age <= FLASH_TICKS;
     }
 }

@@ -10,6 +10,7 @@ import io.github.dbstjr3377.dungeontrain.game.Game;
 import io.github.dbstjr3377.dungeontrain.items.AccessoriesA;
 import io.github.dbstjr3377.dungeontrain.items.AccessoriesB;
 import io.github.dbstjr3377.dungeontrain.items.AccessoriesRequested;
+import io.github.dbstjr3377.dungeontrain.items.Offhands;
 import io.github.dbstjr3377.dungeontrain.items.Weapons;
 import io.github.dbstjr3377.dungeontrain.mob.Mobs;
 import io.github.dbstjr3377.dungeontrain.pack.ModelItemCommand;
@@ -21,9 +22,10 @@ public final class DungeonTrainPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        Combat.pvpMultiplier = getConfig().getDouble("combat.pvp-damage-multiplier", 0.35);
+        Combat.pvpMultiplier = getConfig().getDouble("combat.pvp-damage-multiplier", 0.12);
 
         Weapons.register();
+        Offhands.register();
         AccessoriesA.register();
         AccessoriesB.register();
         AccessoriesRequested.register();

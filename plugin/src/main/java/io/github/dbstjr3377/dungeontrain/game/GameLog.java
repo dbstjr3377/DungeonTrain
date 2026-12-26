@@ -77,7 +77,7 @@ final class GameLog {
             for (Member m : t.members) {
                 players.add(map("name", m.fighter.name, "deaths", m.deaths, "money", m.fighter.money,
                         "weapons", ids(Arrays.asList(m.fighter.weapons)),
-                        "accessories", ids(Arrays.asList(m.fighter.accessories)), "bag", ids(m.fighter.bag),
+                        "offhand", ids(Arrays.asList(m.fighter.offhand)), "accessories", ids(Arrays.asList(m.fighter.accessories)), "bag", ids(m.fighter.bag),
                         "augments", m.fighter.augments.stream().map(a -> a.id).toList(),
                         "permanent", m.fighter.permanent,
                         "accessorySlotsFullStage", slotsFullStage.get(m.fighter.uuid)));

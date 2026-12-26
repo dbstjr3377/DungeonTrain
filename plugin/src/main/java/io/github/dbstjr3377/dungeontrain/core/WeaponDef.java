@@ -19,7 +19,7 @@ public final class WeaponDef extends ItemDef {
     public final double range;
     public final double size;
     public double knockback = 0.35;
-    /** 기본 스킬(우클릭). 보조무기로 있을 때 F로 나가는 것도 이 스킬이다. */
+    /** 기본 스킬(우클릭). */
     public Skill skill;
     /** 기본 스킬을 포함한 모든 스킬. */
     public final List<Skill> skills = new ArrayList<>();

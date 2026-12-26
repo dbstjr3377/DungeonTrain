@@ -1,0 +1,4 @@
+iron_shield|shield|#9AA6B5|#5B6675|#E8EDF5
+throwing_knife|dagger|#D5DCE6|#3A2C22|#C0392B
+powder_bomb|orb|#2E2E36|#6B4A2B|#FF8A3D
+guardian_lantern|lantern|#F6D77A|#7A5A22|#FFF6D0

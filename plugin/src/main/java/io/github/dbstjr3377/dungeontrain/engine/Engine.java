@@ -428,7 +428,7 @@ public final class Engine implements Listener, Combat.Listener {
     public void onSwap(PlayerSwapHandItemsEvent e) {
         block(e, e.getPlayer());
         Fighter f = Combat.fighter(e.getPlayer());
-        if (f != null && e.getPlayer().getGameMode() != GameMode.SPECTATOR) f.castOffSkill(); // F: 보조무기 스킬
+        if (f != null && e.getPlayer().getGameMode() != GameMode.SPECTATOR) f.castOffhand(); // F: 보조무기 스킬
     }
 
     @EventHandler

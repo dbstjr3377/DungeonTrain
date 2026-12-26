@@ -50,7 +50,8 @@ final class GearMenu extends Menus.Menu {
         inv.clear();
         actions.clear();
 
-        for (int i = 0; i < Math.min(f.weapons.length, TAG_SLOT); i++) equippedIcon(i, f.weapons[i], "빈 무기 칸");
+        for (int i = 0; i < Math.min(f.weapons.length, TAG_SLOT - 2); i++) equippedIcon(i, f.weapons[i], "빈 무기 칸");
+        equippedIcon(TAG_SLOT - 2, f.offhand[0], "빈 보조무기 칸");
         inv.setItem(TAG_SLOT, tagIcon());
         inv.setItem(STAT_SLOT, statIcon());
 
@@ -148,7 +149,7 @@ final class GearMenu extends Menus.Menu {
         });
     }
 
-    private ItemInstance[] slotsFor(ItemInstance item) { return item.def.isWeapon() ? f.weapons : f.accessories; }
+    private ItemInstance[] slotsFor(ItemInstance item) { return f.slotsFor(item.def); }
 
     private void equip(ItemInstance item) {
         if (!f.bag.contains(item)) return;

@@ -33,6 +33,8 @@ public final class Fighter extends Combatant {
     /** 칸 수는 설정값. 빈 칸은 null. */
     public final ItemInstance[] weapons;
     public final ItemInstance[] accessories;
+    /** 보조무기 칸. 하나뿐이다. */
+    public final ItemInstance[] offhand = new ItemInstance[1];
     /** 장착하지 않은 아이템. 효과 없음. */
     public final List<ItemInstance> bag = new ArrayList<>();
     public final List<AugmentDef> augments = new ArrayList<>();
@@ -105,9 +107,12 @@ public final class Fighter extends Combatant {
 
     // ---- 장비 ----
 
+    /** 이 아이템이 들어가는 칸들. */
+    public ItemInstance[] slotsFor(ItemDef d) { return d.isWeapon() ? weapons : d instanceof OffhandDef ? offhand : accessories; }
+
     /** 빈 칸이 있으면 장착하고 없으면 가방에 넣는다. 장착했으면 true. */
     public boolean obtain(ItemInstance item) {
-        ItemInstance[] slots = item.def.isWeapon() ? weapons : accessories;
+        ItemInstance[] slots = slotsFor(item.def);
         for (int i = 0; i < slots.length; i++) {
             if (slots[i] == null) {
                 slots[i] = item;
@@ -122,7 +127,7 @@ public final class Fighter extends Combatant {
 
     /** 가방의 아이템을 칸에 끼운다. 원래 있던 것은 가방으로 간다. */
     public void equipFromBag(ItemInstance item, int slot) {
-        ItemInstance[] slots = item.def.isWeapon() ? weapons : accessories;
+        ItemInstance[] slots = slotsFor(item.def);
         if (slot < 0 || slot >= slots.length || !bag.remove(item)) return;
         if (slots[slot] != null) bag.add(slots[slot]);
         slots[slot] = item;
@@ -132,7 +137,7 @@ public final class Fighter extends Combatant {
     /** 장착 칸과 가방 어디에 있든 없앤다. */
     public boolean remove(ItemInstance item) {
         boolean r = bag.remove(item);
-        for (ItemInstance[] slots : List.of(weapons, accessories))
+        for (ItemInstance[] slots : List.of(weapons, accessories, offhand))
             for (int i = 0; i < slots.length; i++)
                 if (slots[i] == item) { slots[i] = null; r = true; }
         refresh();
@@ -153,6 +158,7 @@ public final class Fighter extends Combatant {
         List<ItemInstance> l = new ArrayList<>();
         for (ItemInstance i : weapons) if (i != null) l.add(i);
         for (ItemInstance i : accessories) if (i != null) l.add(i);
+        if (offhand[0] != null) l.add(offhand[0]);
         return l;
     }
 
@@ -190,6 +196,7 @@ public final class Fighter extends Combatant {
         ItemInstance w = weapon();
         if (w != null && w.def.effect != null) want.put(w.uid, w.def.effect);
         for (ItemInstance a : accessories) if (a != null && a.def.effect != null) want.put(a.uid, a.def.effect);
+        if (offhand[0] != null && offhand[0].def.effect != null) want.put(offhand[0].uid, offhand[0].def.effect);
         for (AugmentDef a : augments) if (a.effect != null) want.put(a.id, a.effect);
         for (Active a : List.copyOf(active)) {
             if (want.remove(a.owner) == null) {
@@ -224,6 +231,7 @@ public final class Fighter extends Combatant {
         ItemInstance w = weapon();
         if (w != null) s.addAll(w.stats(), 1);
         for (ItemInstance a : accessories) if (a != null) s.addAll(a.stats(), 1);
+        if (offhand[0] != null) s.addAll(offhand[0].stats(), 1);
         for (AugmentDef a : augments) s.addAll(a.stats, 1);
         long now = Combat.now();
         buffs.values().removeIf(b -> b.until <= now);
@@ -308,7 +316,7 @@ public final class Fighter extends Combatant {
         return Math.max(1, Math.round(s.cooldownSeconds() * 20 * 100 / (100 + Math.max(0, stat(Stat.HASTE)))));
     }
 
-    /** 들지 않은 무기. 없으면 null. */
+    /** 들지 않은 주무기. 그 스킬은 무기를 바꿔 들어야 쓸 수 있다. 없으면 null. */
     public ItemInstance offWeapon() {
         ItemInstance held = weapon();
         for (ItemInstance w : weapons) if (w != null && w != held) return w;
@@ -318,21 +326,22 @@ public final class Fighter extends Combatant {
     /** 든 무기에서 이 키의 스킬을 쓴다. 없거나 쿨타임이면 false. */
     public boolean castSkill(Skill.Key key) {
         ItemInstance w = weapon();
-        return w != null && cast(w, ((WeaponDef) w.def).skill(key));
+        return w != null && cast(w, w, ((WeaponDef) w.def).skill(key));
     }
 
     /** 든 무기의 기본 스킬을 쓴다. */
     public boolean castSkill() { return castSkill(Skill.Key.RMB); }
 
-    /** 보조무기(들지 않은 무기)의 기본 스킬을 무기를 바꾸지 않고 쓴다. */
-    public boolean castOffSkill() {
-        ItemInstance w = offWeapon();
-        return w != null && cast(w, ((WeaponDef) w.def).skill);
+    /** 보조무기 스킬을 쓴다. */
+    public boolean castOffhand() {
+        ItemInstance o = offhand[0];
+        return o != null && weapon() != null && cast(o, weapon(), ((OffhandDef) o.def).skill);
     }
 
-    private boolean cast(ItemInstance w, Skill s) {
-        if (dead || s == null || has(Status.STUN) || skillCooldownLeft(w, s) > 0) return false;
-        skillReadyAt.put(skillId(w, s), Combat.now() + skillCooldownTotal(s));
+    /** owner는 스킬이 붙은 아이템(쿨타임), w는 피해를 계산할 주무기. */
+    private boolean cast(ItemInstance owner, ItemInstance w, Skill s) {
+        if (dead || s == null || has(Status.STUN) || skillCooldownLeft(owner, s) > 0) return false;
+        skillReadyAt.put(skillId(owner, s), Combat.now() + skillCooldownTotal(s));
         lastSkill = s;
         lastSkillWeapon = w;
         withWeapon(w, () -> {

@@ -8,6 +8,7 @@ import io.github.dbstjr3377.dungeontrain.core.ItemDef;
 import io.github.dbstjr3377.dungeontrain.core.ItemInstance;
 import io.github.dbstjr3377.dungeontrain.core.Rarity;
 import io.github.dbstjr3377.dungeontrain.core.Registry;
+import io.github.dbstjr3377.dungeontrain.core.OffhandDef;
 import io.github.dbstjr3377.dungeontrain.core.Skill;
 import io.github.dbstjr3377.dungeontrain.core.Stat;
 import io.github.dbstjr3377.dungeontrain.core.Tag;
@@ -105,7 +106,7 @@ public final class CatalogExport {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", d.id);
         m.put("name", d.name);
-        m.put("kind", d.isWeapon() ? "weapon" : "accessory");
+        m.put("kind", d.isWeapon() ? "weapon" : d instanceof OffhandDef ? "offhand" : "accessory");
         m.put("grade", d.rarity.name());
         m.put("type", d.type().name());
         m.put("tags", names(d.tags));
@@ -135,6 +136,8 @@ public final class CatalogExport {
             for (Skill s : w.skills) skills.add(List.of(s.name(), number(s.cooldownSeconds()), s.description(), s.key().label));
             m.put("skills", skills);
         }
+        if (d instanceof OffhandDef o)
+            m.put("skills", List.of(List.of(o.skill.name(), number(o.skill.cooldownSeconds()), o.skill.description(), o.skill.key().label)));
         m.put("icon", icon);
         return m;
     }

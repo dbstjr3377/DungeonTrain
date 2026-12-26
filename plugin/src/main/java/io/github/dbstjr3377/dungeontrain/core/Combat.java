@@ -26,7 +26,7 @@ public final class Combat {
     private static final Map<UUID, Combatant> UNITS = new LinkedHashMap<>();
     private static final List<Listener> LISTENERS = new ArrayList<>();
     /** 플레이어끼리 싸울 때 피해 배율. */
-    public static double pvpMultiplier = 0.35;
+    public static double pvpMultiplier = 0.12;
     private static int depth;
 
     private Combat() {}
