@@ -79,6 +79,9 @@ public final class Engine implements Listener, Combat.Listener {
         boolean queued;
         long lastCombat = -RECENT_COMBAT_TICKS;
         long lastCast = -1;
+        /** 마지막 우클릭 입력. 누르고 있으면 클라이언트가 4틱마다 다시 보낸다. */
+        long lastRight = -100;
+        boolean castThisPress;
 
         State(Fighter fighter, Player player) {
             this.fighter = fighter;
@@ -284,9 +287,16 @@ public final class Engine implements Listener, Combat.Listener {
         long now = Combat.now();
         // 엔티티를 우클릭하면 같은 틱에 이벤트가 두 번 온다
         if (s == null || s.lastCast == now || s.player.getGameMode() == GameMode.SPECTATOR) return;
+        // 누르고 있는 동안에는 스킬 하나만 나간다. 떼었다 눌러야 다음 스킬을 쓴다.
+        boolean held = now - s.lastRight <= 5;
+        s.lastRight = now;
+        if (!held) s.castThisPress = false;
+        if (s.castThisPress) return;
         // 떠 있을 때는 점프 스킬이 먼저다. 없거나 쿨타임이면 기본 스킬이 나간다.
         boolean done = !s.player.isOnGround() && f.castSkill(Skill.Key.AIR_RMB) || f.castSkill();
-        if (done) s.lastCast = now;
+        if (!done) return;
+        s.lastCast = now;
+        s.castThisPress = true;
     }
 
     // ---- 입력 ----
