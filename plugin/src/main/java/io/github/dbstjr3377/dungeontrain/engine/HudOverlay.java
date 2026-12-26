@@ -200,7 +200,7 @@ final class HudOverlay {
             int x = fromRight ? BAR / 2 - 18 - col * PITCH : -BAR / 2 + col * PITCH;
             t.image(BAR_FONT, GLYPHS.containsKey(b.icon) ? b.icon : "stat_generic", x + 1, false);
             t.draw(BAR_FONT, "sweep16", x + 1, false, SPENT, (int) Math.round(255 * Math.clamp(b.left, 0, 1)));
-            t.image(BAR_FONT, "block", x, false);
+            t.image(BAR_FONT, fromRight ? "block_status" : "block_stat", x, false);
             if (b.stacking) t.number(BAR_FONT, "stack_", String.valueOf(b.stacks), x + 19, 2, false);
         }
         t.row = 0;

@@ -23,6 +23,8 @@ HUD_SPRITES = ROOT / "resourcepack/assets/minecraft/textures/gui/sprites/hud"
 BAR_W, BAR_H = 194, 12
 GOLD, GOLD_DARK, INK, WHITE = (200, 170, 110, 255), (92, 72, 36, 255), (9, 12, 18, 255), (255, 255, 255, 255)
 
+BUFF, DEBUFF = (64, 150, 255, 255), (255, 62, 62, 255)  # 버프는 파랑, 디버프는 빨강
+
 glyphs = {}   # 이름 -> (글자, 폭)
 fonts = {}
 next_code = 0xE100
@@ -56,6 +58,20 @@ def border(w, h, fill, *rings):
     d = ImageDraw.Draw(im)
     for i, c in enumerate(rings):
         d.rectangle((i, i, w - 1 - i, h - 1 - i), outline=c)
+    return im
+
+
+def backdrop(im, color):
+    """아이콘의 어두운 바탕을 color 계열로 물들인다. 그림은 그대로 둔다."""
+    im = im.convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            light = max(r, g, b)
+            if light < 90:
+                k = 0.30 + light / 90 * 0.38
+                px[x, y] = tuple(int(c * k) for c in color[:3]) + (a,)
     return im
 
 
@@ -112,12 +128,12 @@ def main():
     add(f, "bar", canvas(BAR_W, BAR_H, BAR_H), 40)
     for c in "0123456789/+":
         add(f, "num_" + ("slash" if c == "/" else "plus" if c == "+" else c), outlined(dots(ttf, c)), 40)
-    block = border(18, 18, (0, 0, 0, 0), WHITE)
-    add(f, "block", block, 63)
+    add(f, "block_stat", border(18, 18, (0, 0, 0, 0), WHITE, BUFF), 63)
+    add(f, "block_status", border(18, 18, (0, 0, 0, 0), WHITE, DEBUFF), 63)
     add(f, "sweep16", canvas(16, 16, 16), 62)
     for kind in ("stat", "status"):
         for p in sorted((icons / kind).glob("*.png")):
-            add(f, f"{kind}_{p.stem}", Image.open(p), 62)
+            add(f, f"{kind}_{p.stem}", backdrop(Image.open(p), BUFF if kind == "stat" else DEBUFF), 62)
     for c in "0123456789":
         add(f, f"stack_{c}", outlined(small(c)), 52)
 
