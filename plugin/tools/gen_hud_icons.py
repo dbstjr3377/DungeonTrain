@@ -5,8 +5,8 @@
     python3 plugin/tools/gen_hud_icons.py --preview out.png  생성하고 6배 확대 미리보기도 저장
 
 weapon 32x32  무기 모델을 비스듬히 그린 그림 (모델이 바뀌면 다시 돌리면 된다)
-skill  24x24  무기 스킬 아이콘 (테두리는 HUD가 그린다)
-stat   16x16  버프, status 16x16 디버프, key 13x14 키 아이콘
+skill  24x24  무기 스킬 아이콘, 두 번째 스킬은 <무기id>_2 (테두리는 HUD가 그린다)
+stat   16x16  버프, status 16x16 디버프, key 높이 14 키 아이콘
 알파는 0 또는 255만 쓴다.
 """
 import argparse
@@ -441,9 +441,102 @@ def sun_greatsword():  # 낙일: 꼬리를 끌며 떨어지는 태양
     return i.disc(8.5, 13.5, 2.4, "#FFFFFF")
 
 
+# 두 번째 스킬: 이름 뒤에 _2
+
+def crimson_scythe_2():  # 사신 강림: 두건을 쓴 사신과 머리 위로 휘두른 낫
+    i = Icon(24, "#7A1A2A", "#1A060B")
+    i.poly([(3, 24), (5.5, 17), (6, 12), (11, 6.5), (16, 12), (16.5, 17), (19, 24)], "#4A2E3C", "#8A5A6A", "#2A1620", outline="#0E0308")
+    i.disc(11, 14.5, 3.6, "#0C0408", ry=4.6)
+    i.poly([(8, 13.5), (10.6, 15), (8, 16)], "#FF5A4A").poly([(14, 13.5), (11.4, 15), (14, 16)], "#FF5A4A")
+    i.streak(21, 4, 21, 24, 2, 2, "#8A5A4A", "#C08A70", outline="#0E0308")
+    return i.swoosh(12, 13, 12.4, -30, -195, 5, "#F0303F", "#FF9A92", "#A8182E", peak=0.4, outline="#0E0308")
+
+
+def eye_whip_2():  # 눈길 도약: 흐린 눈에서 또렷한 눈으로 건너뛴다
+    i = Icon(24, "#4C2C5E", "#170C20")
+    i.poly([(0.5, 18.5), (5.5, 14.5), (10.5, 18.5), (5.5, 22.5)], "#7E4F9C", "#A878C4", outline="#0F0716").disc(5.5, 18.5, 1.6, "#2E163E")
+    i.poly([(5, 7), (9.5, 3), (14, 1.5), (18.5, 3), (23, 7), (18.5, 11), (14, 12.5), (9.5, 11)],
+           "#F4E9E2", dark="#C3A6B8", outline="#0F0716")
+    i.disc(14, 7, 4.2, "#C22B4E", "#FF6A7A", "#7E1638").disc(14, 7, 1.1, "#12060F", ry=3.4)
+    i.dots("#FFFFFF", (11, 5), (12, 5))
+    i.streak(12.5, 20.5, 15, 20, 2, 2, "#E2A0FF").streak(16.5, 19.5, 19, 17.5, 2, 2, "#E2A0FF")
+    return i.poly([(20.5, 13), (23.5, 18), (16, 17)], "#F6DCFF", outline="#0F0716")
+
+
+def thunder_katana_2():  # 일섬: 앞으로 곧게 뻗는 번개
+    i = Icon(24, "#1F5C7C", "#0A1A2A")
+    for y, x0, x1 in ((3.5, 6, 20), (20.5, 3, 17)):
+        i.streak(x0, y, x1, y, 1.2, 1.2, "#3FA6DC")
+    i.poly([(0, 11), (8, 6), (8.5, 10), (15.5, 5.5), (16, 9.5), (24, 11.5), (15, 18.5), (14.5, 14), (7.5, 18.5), (7, 14), (0, 15.5)],
+           "#FFE24A", "#FFFBD0", "#E09A1E", outline="#07121E")
+    return i.lens(-6, 12.7, 24, 11.8, 2.6, "#FFFFFF")
+
+
+def bounty_greatsword_2():  # 목 치기: 비스듬히 내려치는 대검과 튀는 금화
+    i = Icon(24, "#5A4A2C", "#1B150C")
+    i.swoosh(20, 4, 20, 175, 95, 4, "#C98A2A", peak=0.6)
+    i.streak(17, 7, 22.5, 1.5, 2.8, 2.8, "#7A4A2A", "#B07A4A", outline="#120D07")
+    i.poly([(13.5, 5), (19, 10.5), (9, 20.5), (2.5, 21.5), (3.5, 15)], "#A9ABB4", "#F2F4FA", "#6A6C78", outline="#120D07")
+    i.streak(6.5, 17.5, 14.5, 9.5, 1.6, 1.6, "#6A6C78")
+    i.streak(11.5, 3.5, 20.5, 12.5, 2.8, 2.8, "#FFC43A", "#FFF0A0", "#C8801E", outline="#120D07")
+    for x, y, r in ((18, 18.5, 3.4), (12, 22, 1.9), (3.5, 5, 2.4)):
+        i.disc(x, y, r, "#FFC43A", "#FFF0A0", "#C8801E", outline="#120D07")
+    return i.streak(18, 17, 18, 20, 1.2, 1.2, "#C8801E")
+
+
+def glacier_hammer_2():  # 빙산 낙하: 떨어지는 얼음 덩어리
+    i = Icon(24, "#2B5C8E", "#0C1B33")
+    for x, y0, y1 in ((3, 1, 9), (21, 1, 9), (7.5, 0, 4), (16.5, 0, 4)):
+        i.streak(x, y0, x, y1, 1.4, 1.4, "#6CC0EA")
+    i.poly([(5, 7), (11, 2.5), (18, 4.5), (20.5, 10), (17, 15), (12, 20), (6.5, 15.5), (3.5, 11)],
+           "#7FD2F2", "#FFFFFF", "#3A86BE", outline="#0A1628")
+    i.poly([(11, 3.5), (17.5, 5.5), (13, 9.5), (6, 8)], "#E4FBFF")
+    i.poly([(13, 9.5), (19.5, 10), (16.5, 14.5), (12, 19)], "#4FA6D8")
+    i.poly([(0, 24), (1, 19), (4.5, 22), (7, 24)], "#C4F1FF").poly([(24, 24), (23, 19), (19.5, 22), (17, 24)], "#C4F1FF")
+    return i.streak(4, 22.8, 20, 22.8, 1.8, 1.8, "#C4F1FF")
+
+
+def nothung_2():  # 검기 해방: 왼쪽 아래에서 부채꼴로 퍼지는 하얀 검기
+    i = Icon(24, "#3D6A78", "#0D1A24")
+    i.swoosh(0, 24, 11.5, -88, -2, 3.8, "#5FB4B4", outline="#08141C")
+    for deg in (-82, -8, -45):
+        c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        far = 12.5 if deg == -45 else 10.5
+        i.swoosh(1 + far * c, 23 + far * s, 9, deg - 48, deg + 48, 4.6, "#F4FFFD", dark="#8FE8E0", outline="#08141C")
+    return i.star(2.5, 21.5, 4, 1.4, 4, "#FFE9A0", outline="#08141C")
+
+
+def devil_blood_sword_2():  # 피의 갑주: 핏방울이 새겨진 핏빛 방패
+    i = Icon(24, "#5A1020", "#15040A")
+    i.poly([(12, 1), (22, 4), (21.5, 13), (17.5, 19), (12, 23.5), (6.5, 19), (2.5, 13), (2, 4)],
+           "#C81A32", "#FF7A7A", "#7A0C20", outline="#0E0206")
+    i.poly([(12, 4), (19, 6), (18.6, 12.5), (15.8, 17), (12, 20.3), (8.2, 17), (5.4, 12.5), (5, 6)], "#5E0A1A")
+    drop = lambda d, s: (d.polygon([(12 * s, 5 * s), (15 * s, 11 * s), (9 * s, 11 * s)], fill=255),
+                         d.ellipse([8 * s, 9 * s, 16 * s, 17 * s], fill=255))
+    return i.paint(i.mask(drop), "#FF4A55", "#FFD0C8", "#C81A32")
+
+
+def eclipse_katana_2():  # 월광 낙하: 빛을 끌며 비스듬히 떨어지는 초승달
+    i = Icon(24, "#4A3A86", "#0E0A20")
+    for x0, y0, x1, y1, w, color in ((24, 5, 15, 14, 3, "#7A5FD0"), (19, 0, 10, 9, 3, "#7A5FD0"), (24, 0, 11, 13, 3.4, "#B78CFF")):
+        i.streak(x0, y0, x1, y1, w, 0.8, color)
+    i.disc(9.5, 14.5, 9, "#EDE4FF", "#FFFFFF", "#A98CF0", hole=(12.8, 11.2, 7.4), outline="#0C0818")
+    return i.dots("#FFFFFF", (3, 3), (21, 17), (8, 1), (19, 21)).dots("#B78CFF", (5, 5), (22, 13), (1, 7))
+
+
+def sun_greatsword_2():  # 흑점 폭발: 검은 태양이 터진다
+    i = Icon(24, "#8A3218", "#260B0C")
+    i.star(12, 12, 15, 7.5, 12, "#D8401A", turn=-75)
+    i.star(12, 12, 12, 7, 12, "#FF9A2A")
+    i.disc(12, 12, 7.6, "#FFE46A").disc(12, 12, 6.2, "#1A0A10", outline="#FFFFFF")
+    return i.disc(10.5, 10.5, 1.6, "#5A1C1C").disc(14.5, 13.5, 1.2, "#5A1C1C")
+
+
 SKILLS = [old_sword, practice_katana, rusty_dagger, wooden_maul, iron_pike, whip, ashen_spear, frost_katana, viper_dagger,
           storm_maul, gilded_rapier, crimson_scythe, eye_whip, thunder_katana, bounty_greatsword, glacier_hammer, nothung,
-          devil_blood_sword, eclipse_katana, sun_greatsword]
+          devil_blood_sword, eclipse_katana, sun_greatsword,
+          crimson_scythe_2, eye_whip_2, thunder_katana_2, bounty_greatsword_2, glacier_hammer_2, nothung_2,
+          devil_blood_sword_2, eclipse_katana_2, sun_greatsword_2]
 
 
 # ---------------------------------------------------------------- 16x16 글자 그림
@@ -846,24 +939,64 @@ aaloood......
 bb...........
 """, dict(o="#B9C0CC", l="#F2F6FF", d="#7A8494", a="#C89A4A", b="#8A5A3A")),
 }
+# 키캡 안쪽 9줄만 적는다. 테두리와 여백은 keycap이 두른다.
 KEYS = {
-    "rmb": ("""
-.WWWWWWWWWWW.
-WKKKKKKKKKKKW
-WKKKmmmmmKKKW
-WKKmDDmRRmKKW
-WKKmDDmRRmKKW
-WKKmDDmRRmKKW
-WKKmmmmmmmKKW
-WKKmDDDDDmKKW
-WKKmDDDDDmKKW
-WKKmDDDDDmKKW
-WKKKmmmmmKKKW
-WKKKKKKKKKKKW
-WGGGGGGGGGGGW
-.WWWWWWWWWWW.
-""", dict(W="#FFFFFF", K="#1B1B26", m="#FFFFFF", D="#4A4A5E", R="#FFC83D", G="#8A8A9C")),
+    "rmb": """
+.mmmmm.
+mDDmRRm
+mDDmRRm
+mDDmRRm
+mmmmmmm
+mDDDDDm
+mDDDDDm
+mDDDDDm
+.mmmmm.
+""",
+    # 땅에서 떠오른 화살표 + 우클릭: 점프 중 우클릭
+    "air_rmb": """
+..a....mmmmm.
+.aaa..mDDmRRm
+aaaaa.mDDmRRm
+.aaa..mDDmRRm
+.aaa..mmmmmmm
+.aaa..mDDDDDm
+......mDDDDDm
+......mDDDDDm
+aaaaa..mmmmm.
+""",
+    # 쉬프트 + 좌클릭
+    "shift_lmb": """
+...m.....mmmmm.
+..mDm...mRRmDDm
+.mDDDm..mRRmDDm
+mDDDDDm.mRRmDDm
+mmmDmmm.mmmmmmm
+..mDm...mDDDDDm
+..mDm...mDDDDDm
+..mDm...mDDDDDm
+..mmm....mmmmm.
+""",
+    "f": """
+.mmmmmm
+.mmmmmm
+.mm....
+.mm....
+.mmmmm.
+.mmmmm.
+.mm....
+.mm....
+.mm....
+""",
 }
+KEY_COLORS = dict(W="#FFFFFF", K="#1B1B26", m="#FFFFFF", D="#4A4A5E", R="#FFC83D", G="#8A8A9C", a="#7FE0FF")
+
+
+def keycap(text):
+    rows = text.split()
+    n = len(rows[0]) + 4
+    edge = "." + "W" * n + "."
+    inside = ["K" * n] + ["KK" + row.replace(".", "K") + "KK" for row in rows] + ["K" * n, "G" * n]
+    return glyph("\n".join([edge] + [f"W{row}W" for row in inside] + [edge]), KEY_COLORS)
 
 
 def glyph(text, colors):
@@ -879,13 +1012,14 @@ def glyph(text, colors):
 def build():
     ids = re.findall(r'WeaponDef\("([a-z_]+)"', WEAPONS_JAVA.read_text("utf-8"))
     skills = {f.__name__: f for f in SKILLS}
-    assert set(ids) == set(skills), f"무기와 스킬 아이콘이 다름: {set(ids) ^ set(skills)}"
+    known = {i.removesuffix("_2") for i in skills}  # 두 번째 스킬은 없는 무기도 있다
+    assert set(ids) <= set(skills) and known == set(ids), f"무기와 스킬 아이콘이 다름: {(set(ids) - set(skills)) | (known - set(ids))}"
     return {
         "weapon": {i: weapon(i) for i in ids},
-        "skill": {i: skills[i]().image() for i in ids},
+        "skill": {i: draw().image() for i, draw in skills.items()},
         "stat": {k: Icon(16, "#2C4878", "#131E3A").art(*v, outline="#0B1226").image() for k, v in STATS.items()},
         "status": {k: Icon(16, "#6A2230", "#2A0C14").art(*v, outline="#17050A").image() for k, v in STATUSES.items()},
-        "key": {k: glyph(*v) for k, v in KEYS.items()},
+        "key": {k: keycap(v) for k, v in KEYS.items()},
     }
 
 
