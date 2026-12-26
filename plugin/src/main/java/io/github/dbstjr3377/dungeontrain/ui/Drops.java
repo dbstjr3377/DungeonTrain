@@ -43,7 +43,7 @@ public final class Drops {
     /** 떨어진 지 이만큼(틱) 안 된 것만 순간이동을 따라온다. */
     private static final int FOLLOW_TICKS = 600;
     /** 다음 스테이지나 결투로 넘어가기 전에 주울 시간을 주는 틱. */
-    private static final int FRESH_TICKS = 200;
+    private static final int FRESH_TICKS = 200, OFFER_TICKS = 600;
     /** 떨어질 자리를 찾는 방향(도). 보고 있던 상자나 메뉴 물체와 겹치지 않게 옆부터 본다. */
     private static final int[] ANGLES = {40, -40, 75, -75, 110, -110, 0, 145, -145, 180};
 
@@ -53,6 +53,8 @@ public final class Drops {
         long born;
         /** 아직 자리를 정하지 못했다(이동 중, 결투 중, 접속 끊김). */
         boolean pending;
+        /** 골라서 얻은 아이템이라 변경창이 떠 있는 중. 창이 닫힐 때까지 바닥에 놓지 않는다. */
+        boolean offered;
         ItemDisplay display;
 
         Drop(ItemInstance item, Location at) {
@@ -100,13 +102,26 @@ public final class Drops {
     /** 주인 옆 바닥에 떨어뜨린다. 지금 놓을 수 없으면 놓을 수 있을 때 놓는다. */
     public static void add(Fighter f, ItemInstance item) { floor(f).drops.add(new Drop(item, null)); }
 
-    public static void hold(Fighter f, boolean on) { floor(f).held = on; }
+    /** 골라서 얻었는데 칸이 다 찬 아이템. 바로 변경창을 띄우고, 바꾸지 않고 닫으면 바닥에 떨어뜨린다. */
+    static void offer(Fighter f, ItemInstance item) {
+        Floor o = floor(f);
+        Drop d = new Drop(item, null);
+        d.offered = true;
+        o.drops.add(d);
+        pick(f, o, d);
+    }
+
+    /** 결투하는 동안 바닥 아이템을 숨긴다. 끝나면 옆에 다시 놓는다. */
+    public static void hold(Fighter f, boolean on) {
+        floor(f).held = on;
+        if (on) Menus.cancel(f.player());
+    }
 
     /** 방금 떨어져서 주울 시간을 줘야 하는 아이템이 있는지. */
     public static boolean fresh(Fighter f) {
         Floor o = FLOORS.get(f);
         return o != null && !o.held && f.online()
-                && o.drops.stream().anyMatch(d -> d.pending || Combat.now() - d.born < FRESH_TICKS);
+                && o.drops.stream().anyMatch(d -> Combat.now() - d.born < (d.offered ? OFFER_TICKS : FRESH_TICKS) || d.pending && !d.offered);
     }
 
     public static void clear(Fighter f) {
@@ -138,7 +153,10 @@ public final class Drops {
             Player p = f.player();
             if (p == null) { // 나가 있는 동안 치워 두고, 돌아오면 다시 놓는다
                 o.look(null);
-                for (Drop d : o.drops) d.pending = true;
+                for (Drop d : o.drops) {
+                    d.pending = true;
+                    d.offered = false;
+                }
                 o.drops.forEach(Drop::hide);
                 o.last = null;
                 continue;
@@ -146,6 +164,7 @@ public final class Drops {
             Location now = p.getLocation();
             o.drops.removeIf(d -> {
                 if (o.held) d.pending = true;
+                if (d.offered && Combat.now() - d.born > 5 && !menuOpen(p)) d.offered = false;
                 if (!d.pending && far(d.at, now, FAR)) {
                     if (o.last != null && !far(d.at, o.last, NEAR) && Combat.now() - d.born < FOLLOW_TICKS) d.pending = true;
                     else if (far(d.at, now, FAR * 1.5)) {
@@ -157,12 +176,14 @@ public final class Drops {
                 return false;
             });
             o.last = now;
-            if (!o.held && canPick(f)) for (Drop d : o.drops) if (d.pending) place(f, o, d, spot(o, p));
+            if (!o.held && canPick(f)) for (Drop d : o.drops) if (d.pending && !d.offered) place(f, o, d, spot(o, p));
             for (Drop d : o.drops) if (!d.pending && (d.display == null || !d.display.isValid())) spawn(p, d);
-            o.look(canPick(f) && p.getOpenInventory().getTopInventory().getHolder(false) == null ? aimed(o, p) : null);
+            o.look(canPick(f) && !menuOpen(p) ? aimed(o, p) : null);
             if (o.looked != null && o.label == null) describe(f, p, o);
         }
     }
+
+    private static boolean menuOpen(Player p) { return p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menus.Menu; }
 
     private static boolean far(Location a, Location b, double dist) {
         return a.getWorld() != b.getWorld() || a.distanceSquared(b) > dist * dist;

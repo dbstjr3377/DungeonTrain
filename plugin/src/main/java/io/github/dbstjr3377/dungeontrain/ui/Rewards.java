@@ -144,12 +144,23 @@ public final class Rewards {
 
     // ---- 지급 ----
 
-    /** 아이템을 주고 알린다. */
-    static void give(Fighter f, ItemDef def) {
-        String where = switch (f.obtain(new ItemInstance(def))) {
+    /** 직접 고른 아이템을 준다. 빈 칸이 있으면 바로 착용하고, 없으면 바닥에 떨어뜨리지 않고 변경창을 띄운다. */
+    static void giveChosen(Fighter f, ItemDef def) {
+        ItemInstance item = new ItemInstance(def);
+        Fighter.Got got = f.storage == Fighter.Storage.DROP ? f.take(item) : f.obtain(item);
+        told(f, def, got);
+        if (got == Fighter.Got.NO_ROOM) Drops.offer(f, item);
+    }
+
+    /** 랜덤으로 나온 아이템을 준다. */
+    static void give(Fighter f, ItemDef def) { told(f, def, f.obtain(new ItemInstance(def))); }
+
+    private static void told(Fighter f, ItemDef def, Fighter.Got got) {
+        String where = switch (got) {
             case EQUIPPED -> " 착용했다";
             case STORED -> " 예비칸에 넣었다";
-            default -> " 바닥에 떨어졌다";
+            case DROPPED -> " 바닥에 떨어졌다";
+            case NO_ROOM -> "";
         };
         Icons.msg(f, Component.text("획득: ", NamedTextColor.GRAY).append(Icons.name(def)).append(Component.text(where, NamedTextColor.GRAY)));
         Icons.sound(f, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.2f);
@@ -172,7 +183,7 @@ public final class Rewards {
         List<Menus.Choice> choices = new ArrayList<>();
         for (ItemDef d : options)
             choices.add(new Menus.Choice(scorer.icon(d), () -> {
-                give(f, d);
+                giveChosen(f, d);
                 done.run();
             }));
         int skip = SKIP_MONEY[options.stream().mapToInt(d -> d.rarity.ordinal()).max().orElse(0)];

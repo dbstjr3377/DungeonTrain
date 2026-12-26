@@ -523,7 +523,7 @@ public final class Features {
                     enough ? NamedTextColor.GOLD : NamedTextColor.RED)), () -> {
                 if (pay(f, d.rarity.price)) {
                     v.stock.remove(d);
-                    Rewards.give(f, d);
+                    Rewards.giveChosen(f, d);
                 }
                 shop(s, f);
             }));
@@ -577,7 +577,7 @@ public final class Features {
                     act(s, f, icon, () -> {
                         if (!payMaxHp(f, DEVIL_MAX_HP)) return;
                         s.visit(f).used = true;
-                        Rewards.give(f, d);
+                        Rewards.giveChosen(f, d);
                     }),
                     act(s, f, Icons.of(Material.ARROW, "다른 아이템 보기"), () -> devil(s, f))), false)));
         }
