@@ -9,6 +9,7 @@ import io.github.dbstjr3377.dungeontrain.engine.Engine;
 import io.github.dbstjr3377.dungeontrain.game.Game;
 import io.github.dbstjr3377.dungeontrain.items.AccessoriesA;
 import io.github.dbstjr3377.dungeontrain.items.AccessoriesB;
+import io.github.dbstjr3377.dungeontrain.items.AccessoriesRequested;
 import io.github.dbstjr3377.dungeontrain.items.Weapons;
 import io.github.dbstjr3377.dungeontrain.mob.Mobs;
 import io.github.dbstjr3377.dungeontrain.pack.ModelItemCommand;
@@ -25,6 +26,7 @@ public final class DungeonTrainPlugin extends JavaPlugin {
         Weapons.register();
         AccessoriesA.register();
         AccessoriesB.register();
+        AccessoriesRequested.register();
         AugmentsA.register();
         AugmentsB.register();
 

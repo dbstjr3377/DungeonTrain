@@ -98,7 +98,11 @@ public final class Combat {
                 d.amount *= (100 + src.stat(Stat.POWER)) / 100;
                 if (d.kind == DamageInfo.Kind.SKILL) d.amount *= 1 + src.stat(Stat.SKILL_POWER) / 100;
                 if (d.canCrit && r.nextDouble(100) < src.stat(Stat.CRIT_CHANCE) + d.bonusCritChance) d.crit = true;
-                if (d.crit) d.amount *= Math.max(100, src.stat(Stat.CRIT_DAMAGE) + d.bonusCritDamage) / 100;
+                if (d.crit) {
+                    d.megaCrit = r.nextDouble(100) < src.stat(Stat.MEGA_CRIT_CHANCE);
+                    double cd = src.stat(Stat.CRIT_DAMAGE) + d.bonusCritDamage + (d.megaCrit ? src.stat(Stat.MEGA_CRIT_DAMAGE) : 0);
+                    d.amount *= Math.max(100, cd) / 100;
+                }
                 if (d.kind == DamageInfo.Kind.ATTACK) fixed = src.stat(Stat.FIXED_DAMAGE);
             }
             if (d.source != null && d.source.has(Status.WEAK)) d.amount *= 0.75;
