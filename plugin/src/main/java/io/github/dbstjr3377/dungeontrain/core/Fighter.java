@@ -186,6 +186,13 @@ public final class Fighter extends Combatant {
         onChanged.run();
     }
 
+    /** 판이 끝나 이 Fighter를 버릴 때 부른다. 효과가 바꿔 둔 것(몸 크기 등)을 되돌린다. */
+    public void dispose() {
+        for (Active a : List.copyOf(active)) a.effect.onUnequip(this);
+        active.clear();
+        if (online()) io.github.dbstjr3377.dungeontrain.augments.AugmentsB.resetSize(player());
+    }
+
     public void fire(Consumer<Effect> c) {
         for (Active a : List.copyOf(active)) c.accept(a.effect);
     }

@@ -1,0 +1,33 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 4,
+        "\ue010": -2
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "dungeontrain:font/damage.png",
+      "height": 11,
+      "ascent": 4,
+      "chars": [
+        "0123",
+        "4567",
+        "89\ue000\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dungeontrain:font/damage_label.png",
+      "height": 9,
+      "ascent": 3,
+      "chars": [
+        "CRI",
+        "TME",
+        "GA!"
+      ]
+    }
+  ]
+}
