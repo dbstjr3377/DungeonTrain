@@ -22,11 +22,11 @@ public abstract class Combatant {
         long since;
         /** 화상은 중첩마다, 감전은 하나. 초당 피해. 큰 것부터. */
         final List<Double> damage = new ArrayList<>();
-        /** 취약과 약화. 걸린 것마다 %와 끝나는 틱. */
+        /** 취약과 약화. 건 아이템마다 %와 끝나는 틱. */
         final List<Mark> marks = new ArrayList<>();
     }
 
-    record Mark(int percent, long until) {
+    record Mark(String origin, int percent, long until) {
     }
 
     /** 편. 몬스터는 {@link #MOB_SIDE}, 플레이어는 팀 번호(0부터). */
@@ -99,11 +99,20 @@ public abstract class Combatant {
     /** 기절을 물으면 빙결도 센다. 빙결은 기절의 한 종류다. */
     public boolean has(Status s) { return stacks(s) > 0 || s == Status.STUN && stacks(Status.FREEZE) > 0; }
 
-    /** 지금 적용되는 취약이나 약화의 %. 여러 개면 가장 높은 것. 없으면 0. */
-    public int percent(Status s) {
+    /** 취약이면 받는 피해, 약화면 주는 피해에 곱하는 값. 여러 개면 모두 곱한다(25%와 40%의 취약이면 1.25 × 1.4). */
+    public double markMult(Status s) {
         StatusState st = statuses.get(s);
-        return st == null ? 0 : st.marks.stream().filter(m -> m.until > Combat.now()).mapToInt(Mark::percent).max().orElse(0);
+        double mult = 1;
+        if (st != null) for (Mark m : st.marks)
+            if (m.until > Combat.now()) mult *= 1 + (s == Status.WEAK ? -m.percent : m.percent) / 100.0;
+        return mult;
     }
+
+    /** 지금 적용되는 취약이나 약화를 합친 %. 화면 표시용. */
+    public int percent(Status s) { return (int) Math.round(Math.abs(markMult(s) - 1) * 100); }
+
+    /** 취약과 약화를 무엇으로 걸었는지. 같으면 겹치지 않고 시간만 늘어난다. */
+    protected String markOrigin() { return ""; }
 
     /** 보스와 플레이어. 최대 체력에 비례한 피해를 덜 받는다. */
     protected boolean sturdy() { return false; }
@@ -137,8 +146,10 @@ public abstract class Combatant {
             st.stacks = total;
             long until = Combat.now() + Math.max(1, Math.round(seconds * 20 * (100 - tenacity()) / 100));
             if (s.isMark()) {
-                st.marks.removeIf(m -> m.until <= Math.max(until, Combat.now()) && m.percent <= stacks); // 새것이 완전히 덮는 것
-                st.marks.add(new Mark(stacks, until));
+                String origin = source == null ? "" : source.markOrigin();
+                long before = st.marks.stream().filter(m -> m.origin.equals(origin)).mapToLong(Mark::until).max().orElse(0);
+                st.marks.removeIf(m -> m.until <= Combat.now() || m.origin.equals(origin));
+                st.marks.add(new Mark(origin, stacks, Math.max(before, until)));
             }
             st.until = Math.max(st.until, until);
             st.total = Math.max(1, st.until - Combat.now());
@@ -203,10 +214,10 @@ public abstract class Combatant {
             double perSecond = switch (s) {
                 case BURN, SHOCK -> st.damage.stream().limit(n).mapToDouble(Double::doubleValue).sum();
                 case BLEED -> Status.BLEED_DAMAGE * n * power;
-                default -> (src == null ? 10 : src.baseDamage()) * Status.POISON_RATIO * n * power;
+                default -> Status.POISON_DAMAGE * n * power;
             };
             DamageInfo d = new DamageInfo(src, this, DamageInfo.Kind.DOT, perSecond * 0.5).element(s);
-            d.flat = s != Status.POISON;
+            d.flat = true;
             d.ignoreDefense = s == Status.SHOCK;
             Combat.deal(d);
         }

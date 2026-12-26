@@ -100,6 +100,8 @@ public final class Fighter extends Combatant {
 
     @Override protected boolean sturdy() { return true; }
 
+    @Override protected String markOrigin() { return uuid + "/" + (skillWeapon() == null ? "" : skillWeapon().def.id); }
+
     /** 위력으로 곱해지는 값. 화상에 걸려 있으면 위력이 15 줄어든다. */
     public double powerMult() { return Math.max(0, 100 + stat(Stat.POWER) - (has(Status.BURN) ? Status.BURN_POWER : 0)) / 100; }
 
