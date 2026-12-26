@@ -22,7 +22,6 @@ final class Rules {
     final int respawnSeconds;
     final double respawnHealth;
     final double deathMoneyLoss;
-    final int killChestCount;
 
     final int killMoneyMin;
     final int killMoneyMax;
@@ -60,7 +59,6 @@ final class Rules {
         respawnSeconds = c.getInt("rules.respawn-seconds");
         respawnHealth = c.getDouble("rules.respawn-health") / 100;
         deathMoneyLoss = c.getDouble("rules.death-money-loss") / 100;
-        killChestCount = c.getInt("rules.kill-chest-count");
 
         killMoneyMin = c.getInt("rules.kill-money-min");
         killMoneyMax = Math.max(killMoneyMin, c.getInt("rules.kill-money-max"));

@@ -4,7 +4,7 @@ package io.github.dbstjr3377.dungeontrain.arena;
 final class Plans {
     private Plans() {}
 
-    static final int ROOMS = 11;
+    static final int ROOMS = 12;
     /** 이웃한 방 가운데 사이의 거리. 방 21(벽 포함) + 통로 3. */
     static final int PITCH = 24;
     /** 방 가운데에서 벽까지. 안쪽은 -9~9. */
@@ -28,8 +28,8 @@ final class Plans {
 
     private static void room(Blueprint b, Theme theme, int room, int cx) {
         Theme t = switch (room) {
-            case 8 -> theme.with("polished_blackstone_bricks", "red_nether_bricks", "red_stained_glass", "redstone_lamp[lit=true]");
-            case 10 -> theme.with(theme.wall(), "gold_block", "yellow_stained_glass", "ochre_froglight");
+            case 9 -> theme.with("polished_blackstone_bricks", "red_nether_bricks", "red_stained_glass", "redstone_lamp[lit=true]");
+            case 11 -> theme.with(theme.wall(), "gold_block", "yellow_stained_glass", "ochre_froglight");
             default -> theme;
         };
         for (int x = -WALL; x <= WALL; x++)
@@ -53,7 +53,7 @@ final class Plans {
         decorate(b, t, room, cx);
 
         for (int x = -9; x <= 9; x += 3)
-            for (int z = -9; z <= 9; z += 3) b.light(cx + x, 3, z, room == 8 ? 13 : 15);
+            for (int z = -9; z <= 9; z += 3) b.light(cx + x, 3, z, room == 9 ? 13 : 15);
     }
 
     private static String wall(Theme t, int along, int y, boolean sideWall) {
@@ -77,15 +77,17 @@ final class Plans {
                 if (diamond <= 4) return "amethyst_block";
                 if (diamond == 5) return t.trim();
                 break;
-            case 8: // 보스
+            case 8: // 상점
+                return ring <= 3 ? "gold_block" : ring == 4 ? t.trim() : checker ? "light_blue_terracotta" : "smooth_quartz";
+            case 9: // 보스
                 long d = Math.round(Math.sqrt(x * x + z * z));
                 if (d == 8 || d == 4) return "red_nether_bricks";
                 return d < 4 ? "chiseled_polished_blackstone" : checker ? "blackstone" : "polished_blackstone";
-            case 9: // 쉬는 방
+            case 10: // 쉬는 방
                 return ring <= 4 ? "lime_wool" : ring == 5 ? "white_wool" : checker ? "oak_planks" : "birch_planks";
-            case 10: // 보상
+            case 11: // 보상
                 return ring <= 2 || ring == 7 ? "gold_block" : checker ? "smooth_quartz" : "yellow_terracotta";
-            case 11: // 추가 몬스터 방
+            case 12: // 추가 몬스터 방
                 if (ring >= 7) return ((x + z) & 3) < 2 ? "yellow_concrete" : "black_concrete";
                 return checker ? "deepslate_tiles" : "polished_deepslate";
             default:
@@ -109,14 +111,14 @@ final class Plans {
                 }
             return;
         }
-        if (room == 8 || room == 10) return;
+        if (room == 9 || room == 11) return;
         // 창가 좌석. 벽에 붙여서 싸우는 자리를 막지 않는다.
         for (int x = 5; x <= 7; x++)
             for (int side = -1; side <= 1; side += 2) {
                 b.set(cx + side * x, 1, -9, t.seat() + "[facing=north]");
                 b.set(cx + side * x, 1, 9, t.seat() + "[facing=south]");
             }
-        if (room == 9)
+        if (room == 10)
             for (int x = -9; x <= 9; x += 18)
                 for (int z = -9; z <= 9; z += 18) b.fill(cx + x, 1, z, cx + x, 2, z, "oak_leaves[persistent=true]");
     }

@@ -20,7 +20,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** 게임 월드와 방. 팀마다 줄(lane) 하나, 줄마다 방 1~11이 +X 방향으로 이어진다. */
+/** 게임 월드와 방. 팀마다 줄(lane) 하나, 줄마다 방 1~12이 +X 방향으로 이어진다. */
 public final class Arena {
     private static final String WORLD = "dungeontrain";
     private static final int LANES = 12, LANE_GAP = 48;
@@ -112,14 +112,14 @@ public final class Arena {
         return new Location(world, LOBBY_X, FLOOR + 1, LOBBY_Z, -90, 0);
     }
 
-    /** 이 줄의 방 1~11을 스테이지 테마로 짓거나 다시 꾸민다. 문은 모두 닫힌다. 여러 틱에 나눠 짓고 끝나면 done. */
+    /** 이 줄의 방 1~12을 스테이지 테마로 짓거나 다시 꾸민다. 문은 모두 닫힌다. 여러 틱에 나눠 짓고 끝나면 done. */
     public static void prepareLane(int lane, int stage, Runnable done) {
         int theme = Theme.index(stage);
         if (lanePlans[theme] == null) lanePlans[theme] = Plans.lane(Theme.ALL[theme]);
         builder.submit(lanePlans[theme], 0, FLOOR, lane * LANE_GAP, done);
     }
 
-    /** 방 1~9, 10(보상 방), 11(추가 몬스터 방). */
+    /** 방 1~10, 11(보상 방), 12(추가 몬스터 방). */
     public static RoomArea room(int lane, int room) {
         Location center = new Location(world, (room - 1) * Plans.PITCH + 0.5, FLOOR + 1, lane * LANE_GAP + 0.5);
         Location entrance = center.clone().add(-7, 0, 0);

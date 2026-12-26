@@ -31,6 +31,7 @@ layout(location = 3) out vec2 texCoord0;
 layout(location = 4) flat out ivec2 hud;
 layout(location = 5) flat out float hudFade;
 layout(location = 6) flat out float hudValue;
+layout(location = 7) out vec2 hudScreen; // 화면 위치(-1~1)
 
 #include <minecraft:globals.glsl>
 
@@ -110,6 +111,12 @@ void main() {
         pos.x += mod(at.x, 4.0) > 1.5 ? 8.0 : 0.0;
         pos.y += HEAD_DOWN + (at.y > 1.5 ? 8.0 : 0.0);
     }
+    // 초록 81은 체력이 낮을 때의 화면 가장자리. 값은 진하기이고, 낮을수록 크게 숨 쉬듯 밝아진다.
+    if (c.r == 254 && c.g == 81) {
+        hud = ivec2(10, 0);
+        float wave = 0.5 + 0.5 * sin(GameTime * 24000.0 * 6.2831853 / 24.0);
+        hudValue *= 1.0 - 0.35 * hudValue * wave;
+    }
     // 빨강 218~249는 바꿔 드는 중인 조각. 항상 화면 오른쪽 끝 기준이고, 초록의 8은 움직임 번호의 윗자리다.
     if (c.r >= 218 && c.r < 250 && c.g >= 64 && c.g < 80) {
         hud = ivec2((c.g & 7) + 1, c.b);
@@ -126,6 +133,9 @@ void main() {
     }
 #endif
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+#ifdef IS_GUI
+    hudScreen = gl_Position.xy / gl_Position.w; // DungeonTrain
+#endif
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
     sphericalVertexDistance = fog_spherical_distance(Position);

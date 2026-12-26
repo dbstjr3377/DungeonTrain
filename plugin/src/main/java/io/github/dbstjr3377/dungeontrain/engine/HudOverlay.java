@@ -39,6 +39,7 @@ final class HudOverlay {
     private static final int PER_ROW = 5, MAX_ROWS = 3, PITCH = 19, FLASH_TICKS = 9;
     /** 쿨타임이 한 번에 이만큼(틱) 줄면 반짝인다. */
     private static final int FLASH_CUT = 10;
+    private static final double DANGER_AT = 0.3;
     private static final int BAR = 200, SKILL_PITCH = 34;
     /** 들지 않은 주무기의 카드와 스킬은 반 칸씩 오른쪽 위로 밀어 뒤에 둔다. 카드 (22, 20), 스킬 (14, 14). */
     private static final int LIFT_CARD = 3, LIFT_SKILL = 4;
@@ -65,6 +66,8 @@ final class HudOverlay {
     /** 플레이어별로 움직임을 이어 가는 값. */
     private static final class State {
         final Trail lost = new Trail();
+        /** 체력이 낮을 때 화면 가장자리가 붉은 정도(0~1). 서서히 바뀐다. */
+        double danger;
         /** 스킬마다 마지막으로 본 남은 쿨타임과 반짝이기 시작한 때. */
         final Map<String, long[]> skills = new HashMap<>();
         /** 직전에 들고 있던 주무기와 들지 않던 주무기. 서로 바뀌면 swapAt부터 움직인다. */
@@ -141,6 +144,14 @@ final class HudOverlay {
             cursor += g.width + 1;
         }
 
+        /** 화면 전체를 덮는 큰 그림. 가운데에 놓는다. */
+        void cover(Key font, String name, int value) {
+            Glyph g = GLYPHS.get(name);
+            move(-g.width / 2);
+            out.append(Component.text(g.text, Style.style().font(font).color(TextColor.color(254, 81, value)).build()));
+            cursor += g.width + 1;
+        }
+
         /** 플레이어 얼굴. 셰이더가 두 배로 키워 (x, 화면 위에서 16)부터 16x16으로 그린다. */
         void head(Player p, int x) {
             move(x);
@@ -184,6 +195,7 @@ final class HudOverlay {
         State st = STATES.computeIfAbsent(f.uuid, k -> new State());
         Painter t = new Painter();
         long time = p.getWorld().getGameTime();
+        drawDanger(t, f, st);
         drawBar(t, f, st, time);
         drawEffects(t, f, time);
         drawWeapon(t, f, st, now, time);
@@ -193,6 +205,14 @@ final class HudOverlay {
         st.sent = c;
         st.sentAt = now;
         p.sendActionBar(c);
+    }
+
+    /** 체력이 30% 이하면 화면 가장자리를 붉게 밝힌다. 낮을수록 진하다. 깜박임과 모양은 셰이더가 그린다. */
+    private static void drawDanger(Painter t, Fighter f, State st) {
+        double ratio = f.dead ? 1 : f.hpRatio();
+        double want = ratio > DANGER_AT ? 0 : 0.35 + 0.65 * (1 - ratio / DANGER_AT);
+        st.danger = Math.abs(want - st.danger) < 0.02 ? want : st.danger + (want - st.danger) * 0.25;
+        if (st.danger > 0) t.cover(font("hud_danger"), "danger", (int) Math.round(255 * st.danger));
     }
 
     private static void drawBar(Painter t, Fighter f, State st, long time) {

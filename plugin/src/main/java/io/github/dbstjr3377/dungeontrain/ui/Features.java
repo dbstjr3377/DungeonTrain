@@ -88,9 +88,9 @@ public final class Features {
 
     private static final double REST_HEAL = 0.5;
 
-    private static final int SHOP_ITEMS = 5;
-    private static final int SHOP_REFRESH_PRICE = 20;
-    private static final int SHOP_REFRESH_STEP = 10;
+    private static final int SHOP_ITEMS = 3;
+    /** 상점과 식당의 리롤. 돌릴 때마다 비싸지고, MAX번 돌리면 사라진다. */
+    private static final int REROLL_PRICE = 20, REROLL_STEP = 10, REROLL_MAX = 5;
 
     private static final int STATUE_TICKS = 80;
     private static final double STATUE_RADIUS = 3;
@@ -466,7 +466,22 @@ public final class Features {
             }
             diner(s, f);
         }));
-        Menus.choose(f.player(), "식당 - " + f.money + "원, 먹은 음식 " + v.meals + "/" + Foods.MAX_MEALS, choices, List.of(leave("나가기")), false);
+        Menus.choose(f.player(), "식당 - " + f.money + "원, 먹은 음식 " + v.meals + "/" + Foods.MAX_MEALS, choices,
+                withReroll(s, f, v, () -> v.dishes = Foods.menu(s.host.stage()), () -> diner(s, f)), false);
+    }
+
+    /** 리롤이 남아 있으면 리롤과 나가기, 다 썼으면 나가기만. */
+    private static List<Menus.Choice> withReroll(Station s, Fighter f, Visit v, Runnable restock, Runnable reopen) {
+        if (v.refreshes >= REROLL_MAX) return List.of(leave("나가기"));
+        int price = REROLL_PRICE + REROLL_STEP * v.refreshes;
+        ItemStack icon = Icons.of(Material.ENDER_EYE, "새로고침", price + "원", "전부 새로 진열한다. 돌릴 때마다 비싸진다.", "남은 횟수 " + (REROLL_MAX - v.refreshes));
+        return List.of(act(s, f, icon, () -> {
+            if (v.refreshes < REROLL_MAX && pay(f, price)) {
+                v.refreshes++;
+                restock.run();
+            }
+            reopen.run();
+        }), leave("나가기"));
     }
 
     private static void eat(Fighter f, Foods.Dish d) {
@@ -518,15 +533,8 @@ public final class Features {
                 shop(s, f);
             }));
         }
-        int refresh = SHOP_REFRESH_PRICE + SHOP_REFRESH_STEP * v.refreshes;
-        Menus.Choice again = act(s, f, Icons.of(Material.ENDER_EYE, "새로고침", refresh + "원", "아이템 " + SHOP_ITEMS + "개를 새로 진열한다."), () -> {
-            if (pay(f, refresh)) {
-                v.refreshes++;
-                v.stock = Rewards.random(f, s.host.stage(), SHOP_ITEMS);
-            }
-            shop(s, f);
-        });
-        Menus.choose(f.player(), "상점 - 내 돈 " + f.money + "원", choices, List.of(again, leave("나가기")), false);
+        Menus.choose(f.player(), "상점 - 내 돈 " + f.money + "원", choices,
+                withReroll(s, f, v, () -> v.stock = Rewards.random(f, s.host.stage(), SHOP_ITEMS), () -> shop(s, f)), false);
     }
 
     // ---- 아이템 고르기 ----

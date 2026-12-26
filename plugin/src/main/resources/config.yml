@@ -20,8 +20,6 @@ rules:
   respawn-seconds: 5
   respawn-health: 50
   death-money-loss: 10
-  # 처치 상자를 받는 기준 마릿수(한 스테이지, 한 사람 기준)
-  kill-chest-count: 30
   # 몬스터 한 마리의 돈 = (최소~최대) + 스테이지. 팀원 모두가 받는다
   kill-money-min: 3
   kill-money-max: 6

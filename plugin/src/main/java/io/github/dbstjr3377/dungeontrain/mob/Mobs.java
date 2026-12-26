@@ -27,7 +27,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class Mobs {
     static final double HP_PER_STAGE = 1.35, DAMAGE_PER_STAGE = 1.16;
     /** 추가 방 번호. 이 이상은 모두 추가 방이다. */
-    private static final int EXTRA_ROOM = 11;
+    private static final int EXTRA_ROOM = 12;
 
     private static final Set<MobUnit> ALL = new LinkedHashSet<>();
     private static JavaPlugin plugin;
@@ -65,7 +65,7 @@ public final class Mobs {
     }
 
     /**
-     * 몬스터 방 하나에 나올 몬스터들. room은 1,2,3,5,6 또는 추가 방(11 이상).
+     * 몬스터 방 하나에 나올 몬스터들. room은 1,2,3,5,6 또는 추가 방(12 이상).
      * 마릿수와 근접/원거리/거한 비율은 방마다 고정이고 종류만 섞인다(팀마다 난이도가 같게).
      */
     public static List<MobDef> roomMobs(int stage, int room, int teamSize) {

@@ -60,7 +60,7 @@ final class GameLog {
         r.roomSeconds.forEach((room, s) -> rooms.put(String.valueOf(room), round(s)));
         stages.add(map("stage", r.stage, "team", r.team.index, "finished", r.finished, "seconds", r.finishSeconds,
                 "lastRoom", r.room, "roomSeconds", rooms, "hits", r.hits, "kills", r.kills,
-                "noHitChance", r.noHitChance, "noHitChest", r.noHitChest, "killChest", r.killChest));
+                "noHitChance", r.noHitChance, "noHitChest", r.noHitChest));
     }
 
     /** b가 null이면 부전승, winner가 null이면 무승부. */

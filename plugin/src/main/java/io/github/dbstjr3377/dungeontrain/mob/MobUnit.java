@@ -7,13 +7,13 @@ import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import io.github.dbstjr3377.dungeontrain.core.Fx;
 import io.github.dbstjr3377.dungeontrain.core.Status;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
+import io.github.dbstjr3377.dungeontrain.engine.DuelBar;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -77,8 +77,7 @@ public class MobUnit extends Combatant {
     private TextDisplay tag;
     private TextDisplay mark;
     private int shownCells = -1;
-    private BossBar bar;
-    private final Set<Player> barViewers = new HashSet<>();
+    private final Set<Fighter> barViewers = new HashSet<>();
 
     private Fighter target;
     /** 처음 만난 팀만 노린다. 옆 줄의 다른 팀을 건드리지 않게 한다. */
@@ -109,8 +108,6 @@ public class MobUnit extends Combatant {
         createBody(home);
         Fx.burst(center(), Particle.POOF, def.boss() ? 40 : 8, def.boss() ? 1 : 0.3);
         if (def.boss()) {
-            bar = BossBar.bossBar(Component.text(def.name(), NamedTextColor.RED, TextDecoration.BOLD), 1,
-                    BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
             Fx.sound(home, Sound.ENTITY_RAVAGER_ROAR, 1, 0.7);
         }
     }
@@ -221,7 +218,6 @@ public class MobUnit extends Combatant {
     void damaged(DamageInfo d) {
         if (gone) return;
         refreshTag();
-        if (bar != null) bar.progress((float) Math.min(1, hpRatio()));
         long now = Combat.now();
         if (d.kind == DamageInfo.Kind.DOT || now < hurtAt) return;
         hurtAt = now + 5;
@@ -230,25 +226,24 @@ public class MobUnit extends Combatant {
         if (s != null) Fx.sound(location(), s, 0.35, def.boss() ? 0.7 : 1);
     }
 
+    /** 싸우는 팀에게 화면 위 체력바를 보여준다. */
     private void showBar() {
-        Set<Player> near = new HashSet<>();
         for (Fighter f : Combat.fighters()) {
             Player p = f.player();
-            if (p != null && (team == null || f.side() == team) && p.getWorld() == body.getWorld()
-                    && p.getLocation().distanceSquared(body.getLocation()) < SIGHT * SIGHT) near.add(p);
+            boolean near = p != null && (team == null || f.side() == team) && p.getWorld() == body.getWorld()
+                    && p.getLocation().distanceSquared(body.getLocation()) < SIGHT * SIGHT;
+            if (near && barViewers.add(f)) DuelBar.show(f, List.of(this));
+            else if (!near && barViewers.remove(f)) DuelBar.forget(f.uuid);
         }
-        for (Player p : near) if (barViewers.add(p)) p.showBossBar(bar);
-        barViewers.removeIf(p -> {
-            if (near.contains(p)) return false;
-            p.hideBossBar(bar);
-            return true;
-        });
     }
 
     private void clearDisplays() {
         clearMark();
         if (tag != null) tag.remove();
-        for (Player p : barViewers) p.hideBossBar(bar);
+        for (Fighter f : barViewers) { // 쓰러뜨렸으면 막대가 다 줄어드는 것까지 보여준다
+            if (hp <= 0) DuelBar.finish(f, 24);
+            else DuelBar.forget(f.uuid);
+        }
         barViewers.clear();
     }
 
@@ -363,10 +358,9 @@ public class MobUnit extends Combatant {
             }
         }
         if (target != null && team == null) team = target.side();
-        if (bar != null) showBar();
+        if (def.boss()) showBar();
         if (def.boss() && !enraged && hpRatio() <= ENRAGE_AT) {
             enraged = true;
-            bar.color(BossBar.Color.PURPLE);
             Fx.sound(p, Sound.ENTITY_RAVAGER_ROAR, 1.2, 0.9);
             Fx.burst(center(), Particle.ANGRY_VILLAGER, 12, 1);
         }

@@ -356,7 +356,7 @@ final class GameManager {
             l.add(Component.empty());
             if (r.hasNoHitChest())
                 l.add(Text.of("맞은 횟수 " + r.hits + " (상자 " + rules.noHitChance(r.hits) + "%)", Text.INFO));
-            l.add(Text.of("처치 " + r.kills + "/" + r.killGoal(), r.kills >= r.killGoal() ? Text.GOOD : Text.INFO));
+            l.add(Text.of("처치 " + r.kills, Text.INFO));
         }
         return l;
     }

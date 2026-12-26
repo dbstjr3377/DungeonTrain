@@ -22,6 +22,23 @@ HUD_SPRITES = ROOT / "resourcepack/assets/minecraft/textures/gui/sprites/hud"
 
 BAR_W, BAR_H = 194, 12
 DUEL_W, DUEL_H = 220, 8  # 셰이더(core/text.fsh)는 높이 8로 이 막대를 알아본다
+DANGER_SIZE = 4096  # GUI 배율 1인 4K 화면도 덮는 크기
+SKULL = """H..............H
+HH............HH
+HhH..........HhH
+.HhH.KKKKKK.HhH.
+.HhhKRRRRRRKhhH.
+..HKRRRRRRRRKH..
+...KRRRRRRRRK...
+...KRDDRRDDRK...
+...KRDYRRYDRK...
+...KRRDRRDRRK...
+....KRRDDRRK....
+....KKRRRRKK....
+....KWKWKWKK....
+....KWKWKWWK....
+.....KKKKKK.....
+................"""
 GOLD, GOLD_DARK, INK, WHITE = (200, 170, 110, 255), (92, 72, 36, 255), (9, 12, 18, 255), (255, 255, 255, 255)
 
 BUFF, DEBUFF = (64, 150, 255, 255), (255, 62, 62, 255)  # 버프는 파랑, 디버프는 빨강
@@ -69,20 +86,6 @@ def border(w, h, fill, *rings):
     d = ImageDraw.Draw(im)
     for i, c in enumerate(rings):
         d.rectangle((i, i, w - 1 - i, h - 1 - i), outline=c)
-    return im
-
-
-def backdrop(im, color):
-    """아이콘의 어두운 바탕을 color 계열로 물들인다. 그림은 그대로 둔다."""
-    im = im.convert("RGBA")
-    px = im.load()
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b, a = px[x, y]
-            light = max(r, g, b)
-            if light < 90:
-                k = 0.30 + light / 90 * 0.38
-                px[x, y] = tuple(int(c * k) for c in color[:3]) + (a,)
     return im
 
 
@@ -181,7 +184,7 @@ def main():
     lifted(f, "sweep16", 19)  # 버프 둘째 줄
     for kind in ("stat", "status"):
         for p in sorted((icons / kind).glob("*.png")):
-            add(f, f"{kind}_{p.stem}", backdrop(Image.open(p), BUFF if kind == "stat" else DEBUFF), 62)
+            add(f, f"{kind}_{p.stem}", Image.open(p), 62)
     for c in "0123456789":
         add(f, f"stack_{c}", outlined(small(c)), 52)
 
@@ -199,6 +202,18 @@ def main():
     add(f, "duel_fill", canvas(DUEL_W, DUEL_H, DUEL_H), 75 - 20)
     for c in "0123456789":
         add(f, f"dealt_{c}", outlined(dots(ttf, c)), 75 - 4)
+
+    colors = {"H": (226, 214, 188, 255), "h": (150, 134, 108, 255), "K": (10, 8, 10, 255), "R": (196, 44, 36, 255),
+              "D": (22, 8, 10, 255), "Y": (255, 196, 60, 255), "W": (240, 232, 214, 255), ".": (44, 20, 24, 255)}
+    skull = Image.new("RGBA", (16, 16))
+    skull.putdata([colors[c] for c in "".join(SKULL.split())])
+    add(f, "boss_skull", skull, 75 - 16)
+
+    # ---- 체력이 낮을 때 화면 가장자리. 화면 전체를 덮도록 크게 늘린 글자이고 색은 셰이더가 정한다 ----
+    f = "hud_danger"
+    add(f, "danger", Image.new("RGBA", (8, 8), WHITE), 65)
+    fonts[f][-1].update(height=DANGER_SIZE, ascent=DANGER_SIZE // 2)
+    glyphs["danger"] = (glyphs["danger"][0], DANGER_SIZE)
 
     # ---- 이름표 위 체력바. 겹치지 않는 세로 조각을 왼쪽부터 이어 붙인다 ----
     f = "head_bar"
@@ -231,7 +246,7 @@ def main():
     for name, providers in fonts.items():
         (DT / f"font/{name}.json").write_text(json.dumps({"providers": providers}, separators=(",", ":")) + "\n", encoding="utf-8")
     advances = {"\uf820": 0.5, "\uf821": -0.5}
-    for i in range(10):
+    for i in range(14):
         advances[chr(0xF800 + i)] = 1 << i
         advances[chr(0xF810 + i)] = -(1 << i)
     (DT / "font/hud_space.json").write_text(json.dumps({"providers": [{"type": "space", "advances": advances}]}) + "\n", encoding="utf-8")

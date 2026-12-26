@@ -23,6 +23,7 @@ layout(location = 3) in vec2 texCoord0;
 layout(location = 4) flat in ivec2 hud;
 layout(location = 5) flat in float hudFade;
 layout(location = 6) flat in float hudValue;
+layout(location = 7) in vec2 hudScreen;
 #endif
 
 #ifndef OIT_ALPHA_ONLY
@@ -56,6 +57,11 @@ const float DUEL_WIDTH = 220.0;
 vec4 hudPiece(vec4 tex) {
     int kind = hud.x - 1;
     float v = hudValue;
+    if (kind == 9) { // 체력이 낮을 때 붉은 가장자리
+        vec2 d = hudScreen * hudScreen;
+        float edge = 1.0 - (1.0 - d.x * d.x) * (1.0 - d.y * d.y);
+        return vec4(0.78, 0.02, 0.02, clamp(edge, 0.0, 1.0) * v * 0.8);
+    }
     if (kind == 0 || kind == 8) return tex; // 그림 그대로
 
     vec2 p = tex.rg * 255.0 + fract(texCoord0 * vec2(textureSize(Sampler0, 0)));

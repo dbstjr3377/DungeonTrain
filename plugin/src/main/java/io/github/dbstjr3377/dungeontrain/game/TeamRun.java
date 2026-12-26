@@ -35,10 +35,11 @@ final class TeamRun {
 
     static final int DINER_ROOM = 4;
     static final int RANDOM_ROOM = 7;
-    static final int BOSS_ROOM = 8;
-    static final int REST_ROOM = 9;
-    static final int CHEST_ROOM = 10;
-    static final int EXTRA_ROOM = 11;
+    static final int SHOP_ROOM = 8;
+    static final int BOSS_ROOM = 9;
+    static final int REST_ROOM = 10;
+    static final int CHEST_ROOM = 11;
+    static final int EXTRA_ROOM = 12;
 
     final Team team;
     final int stage;
@@ -55,7 +56,6 @@ final class TeamRun {
     /** 몬스터에게 직접 맞은 횟수(팀 합산). */
     int hits;
     int kills;
-    private int chests;
 
     private final Set<MobUnit> alive = new LinkedHashSet<>();
     private final List<Runnable> onWin = new ArrayList<>();
@@ -69,7 +69,6 @@ final class TeamRun {
     final Map<Integer, Double> roomSeconds = new LinkedHashMap<>();
     int noHitChance = -1;
     boolean noHitChest;
-    boolean killChest;
 
     TeamRun(Team team, int stage, Rules rules, Features.Kind randomKind) {
         this.team = team;
@@ -89,8 +88,9 @@ final class TeamRun {
             case 0 -> "시작 전";
             case DINER_ROOM -> "방 4 식당";
             case RANDOM_ROOM -> "방 7 " + randomKind.label;
-            case BOSS_ROOM -> "방 8 보스";
-            case REST_ROOM -> "방 9 휴식";
+            case SHOP_ROOM -> "방 8 상점";
+            case BOSS_ROOM -> "방 9 보스";
+            case REST_ROOM -> "방 10 휴식";
             case CHEST_ROOM -> "보상 방";
             case EXTRA_ROOM -> "추가 몬스터 방";
             default -> "방 " + room;
@@ -98,8 +98,6 @@ final class TeamRun {
     }
 
     int monstersLeft() { return alive.size(); }
-
-    int killGoal() { return rules.killChestCount * team.members.size(); }
 
     /** 3인 모드에는 안 맞기 상자가 없다. */
     boolean hasNoHitChest() { return rules.teamSize < 3; }
@@ -153,24 +151,24 @@ final class TeamRun {
     }
 
     private static boolean isFightRoom(int r) {
-        return r != DINER_ROOM && r != RANDOM_ROOM && r != REST_ROOM && r != CHEST_ROOM;
+        return !hasFeature(r) && r != CHEST_ROOM;
     }
 
     private void enter(int next) {
         if (room > 0) Features.clear(area(room));
         room = next;
         switch (next) {
-            case DINER_ROOM, RANDOM_ROOM -> openNext();
+            case DINER_ROOM, RANDOM_ROOM, SHOP_ROOM -> openNext();
             case REST_ROOM -> {
-                judgeChests();
+                judgeChest();
                 openNext();
             }
             case CHEST_ROOM -> {
                 finished = true;
                 finishSeconds = (int) ((Combat.now() - startedAt) / 20);
                 team.tell(Text.of("스테이지 클리어! 다른 팀이 끝날 때까지 추가 몬스터 방에서 파밍할 수 있습니다.", Text.GOOD));
-                if (chests > 0) {
-                    giveChests();
+                if (noHitChest) {
+                    giveChest();
                     openNext();
                 } else {
                     room = EXTRA_ROOM;
@@ -189,14 +187,18 @@ final class TeamRun {
         }
     }
 
-    private static boolean hasFeature(int r) { return r == DINER_ROOM || r == RANDOM_ROOM || r == REST_ROOM; }
+    private static boolean hasFeature(int r) { return r == DINER_ROOM || r == RANDOM_ROOM || r == SHOP_ROOM || r == REST_ROOM; }
 
     /** 다음 방을 준비하고 문을 연다. */
     private void openNext() {
         int next = room + 1;
         if (hasFeature(next)) {
-            Features.Kind kind = next == DINER_ROOM ? Features.Kind.DINER
-                    : next == REST_ROOM ? Features.Kind.REST : randomKind;
+            Features.Kind kind = switch (next) {
+                case DINER_ROOM -> Features.Kind.DINER;
+                case SHOP_ROOM -> Features.Kind.SHOP;
+                case REST_ROOM -> Features.Kind.REST;
+                default -> randomKind;
+            };
             Features.place(kind, area(next), new FeatureHost(next));
         }
         Arena.openDoor(team.index, room);
@@ -417,29 +419,23 @@ final class TeamRun {
         }
     }
 
-    private void judgeChests() {
+    private void judgeChest() {
         if (hasNoHitChest()) {
             noHitChance = rules.noHitChance(hits);
             noHitChest = Combat.chance(noHitChance);
             team.tell(Text.of("안 맞기 상자: " + hits + "대 맞음, 확률 " + noHitChance + "% ", Text.INFO).append(result(noHitChest)));
         }
-        killChest = kills >= killGoal();
-        team.tell(Text.of("처치 상자: " + kills + "/" + killGoal() + "마리 ", Text.INFO).append(result(killChest)));
-        chests = (noHitChest ? 1 : 0) + (killChest ? 1 : 0);
-        team.tell(Text.of(chests > 0 ? "다음 방에서 상자 " + chests + "개를 받습니다."
-                : "받을 상자가 없습니다. 다음 문으로 나가면 추가 몬스터 방으로 갑니다.", Text.MAIN));
+        team.tell(Text.of(noHitChest ? "다음 방에서 상자를 받습니다." : "다음 문으로 나가면 추가 몬스터 방으로 갑니다.", Text.MAIN));
     }
 
     private static Component result(boolean ok) { return ok ? Text.of("획득!", Text.GOOD) : Text.of("실패", Text.BAD); }
 
-    /** 상자마다 팀원 모두 돈과 고르기 1번. 2인 이상이면 무작위 한 명이 한 번 더 고른다. */
-    private void giveChests() {
-        for (int i = 0; i < chests; i++) {
-            giveMoney("chest");
-            for (Member m : team.members) offerChest(m);
-            if (team.members.size() > 1)
-                offerChest(team.members.get(ThreadLocalRandom.current().nextInt(team.members.size())));
-        }
+    /** 팀원 모두 돈과 고르기 1번. 2인 이상이면 무작위 한 명이 한 번 더 고른다. */
+    private void giveChest() {
+        giveMoney("chest");
+        for (Member m : team.members) offerChest(m);
+        if (team.members.size() > 1)
+            offerChest(team.members.get(ThreadLocalRandom.current().nextInt(team.members.size())));
         for (Member m : team.online()) m.player().playSound(m.player(), Sound.BLOCK_CHEST_OPEN, 1, 1);
     }
 

@@ -16,8 +16,8 @@ import org.bukkit.Material;
 public final class Foods {
     /** 식당 한 곳에서 먹을 수 있는 개수. */
     static final int MAX_MEALS = 2;
-    private static final int NORMAL_COUNT = 5;
-    /** 특별 음식이 한 가지 더 나올 확률(%). */
+    private static final int COUNT = 4;
+    /** 그중 하나가 특별 음식일 확률(%). */
     private static final int SPECIAL_CHANCE = 35;
     /** 스테이지가 하나 오를 때마다 1스테이지 가격과 수치에 더해지는 비율. */
     public static final double PRICE_PER_STAGE = 0.7, STAT_PER_STAGE = 0.2;
@@ -29,27 +29,27 @@ public final class Foods {
     record Dish(Food food, int price, Map<Stat, Double> stats) {}
 
     public static final List<Food> ALL = List.of(
-            food("bread", "빵", Material.BREAD, 80, 12, Stat.POWER, 4, Stat.DEFENSE, 3),
-            food("fried_egg", "계란 프라이", Material.EGG, 80, 12, Stat.POWER, 4, Stat.MAX_HP, 35),
-            food("tomato_soup", "토마토 수프", Material.BEETROOT_SOUP, 90, 15, Stat.POWER, 4, Stat.CRIT_CHANCE, 4),
-            food("onion_soup", "양파 수프", Material.SUSPICIOUS_STEW, 90, 15, Stat.POWER, 4, Stat.MAX_HP_PCT, 6),
-            food("pea_soup", "완두콩 수프", Material.RABBIT_STEW, 90, 15, Stat.POWER, 4, Stat.DODGE, 3, Stat.MAX_HP, 20),
-            food("roasted_mushroom", "구운 버섯", Material.BROWN_MUSHROOM, 95, 10, Stat.POWER, 3, Stat.CRIT_CHANCE, 3, Stat.CRIT_DAMAGE, 8),
-            food("salsa_soup", "채소 살사 수프", Material.MUSHROOM_STEW, 85, 20, Stat.MAX_HP, 25, Stat.DEFENSE, 2, Stat.HP_REGEN, 1),
-            food("vegetables", "야채 한 접시", Material.CARROT, 50, 8, Stat.POWER, 2, Stat.MAX_HP, 20),
-            food("deluxe_burger", "디럭스 버거", Material.COOKED_PORKCHOP, 140, 30, Stat.POWER, 5, Stat.MAX_HP, 40, Stat.DEFENSE, 3),
-            food("raspberry_cookie", "라즈베리 쿠키", Material.COOKIE, 75, 5, Stat.ATTACK_SPEED, 5, Stat.CRIT_CHANCE, 2),
-            food("seasoned_chicken", "양념 치킨", Material.COOKED_CHICKEN, 125, 25, Stat.POWER, 5, Stat.CRIT_CHANCE, 4, Stat.STATUS_POWER, 12),
-            food("smoked_salmon", "훈제 연어", Material.COOKED_SALMON, 100, 20, Stat.MAX_HP, 30, Stat.DEFENSE, 2, Stat.HEAL_POWER, 5),
-            food("baked_potato", "통감자 구이", Material.BAKED_POTATO, 85, 15, Stat.DEFENSE, 4, Stat.TENACITY, 5),
-            food("pumpkin_pie", "호박 파이", Material.PUMPKIN_PIE, 95, 15, Stat.MAX_HP, 40, Stat.SKILL_POWER, 6),
-            food("lamb_chop", "양갈비", Material.COOKED_MUTTON, 120, 25, Stat.MAX_HP, 30, Stat.DEFENSE, 2, Stat.LIFESTEAL, 1),
-            food("lemonade", "레모네이드", Material.HONEY_BOTTLE, 70, 5, Stat.HASTE, 6, Stat.CRIT_CHANCE, 2),
-            food("sparkling_water", "탄산수", Material.GLASS_BOTTLE, 60, 5, Stat.MOVE_SPEED, 4, Stat.MAX_HP, 15),
-            special("minotaur_steak", "미노타우르스 스테이크", Material.COOKED_BEEF, 260, 50, Stat.POWER, 8, Stat.MAX_HP_PCT, 10, Stat.DEFENSE, 5),
-            special("strawberry_pie", "딸기 파이", Material.SWEET_BERRIES, 240, 20, Stat.POWER, 6, Stat.CRIT_CHANCE, 5, Stat.FIXED_DAMAGE, 1.8),
-            special("supreme_pizza", "슈프림 피자", Material.CAKE, 250, 30, Stat.MAX_HP, 40, Stat.CRIT_CHANCE, 5, Stat.CRIT_DAMAGE, 25),
-            special("fried_shrimp", "새우 튀김", Material.TROPICAL_FISH, 300, 25, Stat.POWER, 6, Stat.MAX_HP, 40, Stat.DEFENSE, 3,
+            food("bread", "빵", Material.BREAD, 105, 12, Stat.POWER, 4, Stat.DEFENSE, 7),
+            food("fried_egg", "계란 프라이", Material.EGG, 105, 12, Stat.POWER, 4, Stat.MAX_HP, 90),
+            food("tomato_soup", "토마토 수프", Material.BEETROOT_SOUP, 115, 15, Stat.POWER, 4, Stat.CRIT_CHANCE, 4),
+            food("onion_soup", "양파 수프", Material.SUSPICIOUS_STEW, 115, 15, Stat.POWER, 4, Stat.MAX_HP_PCT, 12),
+            food("pea_soup", "완두콩 수프", Material.RABBIT_STEW, 115, 15, Stat.POWER, 4, Stat.DODGE, 3, Stat.MAX_HP, 50),
+            food("roasted_mushroom", "구운 버섯", Material.BROWN_MUSHROOM, 125, 10, Stat.POWER, 3, Stat.CRIT_CHANCE, 3, Stat.CRIT_DAMAGE, 8),
+            food("salsa_soup", "채소 살사 수프", Material.MUSHROOM_STEW, 110, 20, Stat.MAX_HP, 60, Stat.DEFENSE, 5, Stat.HP_REGEN, 1),
+            food("vegetables", "야채 한 접시", Material.CARROT, 65, 8, Stat.POWER, 2, Stat.MAX_HP, 50),
+            food("deluxe_burger", "디럭스 버거", Material.COOKED_PORKCHOP, 180, 30, Stat.POWER, 5, Stat.MAX_HP, 100, Stat.DEFENSE, 7),
+            food("raspberry_cookie", "라즈베리 쿠키", Material.COOKIE, 100, 5, Stat.ATTACK_SPEED, 5, Stat.CRIT_CHANCE, 2),
+            food("seasoned_chicken", "양념 치킨", Material.COOKED_CHICKEN, 160, 25, Stat.POWER, 5, Stat.CRIT_CHANCE, 4, Stat.STATUS_POWER, 12),
+            food("smoked_salmon", "훈제 연어", Material.COOKED_SALMON, 130, 20, Stat.MAX_HP, 75, Stat.DEFENSE, 5, Stat.HEAL_POWER, 5),
+            food("baked_potato", "통감자 구이", Material.BAKED_POTATO, 110, 15, Stat.DEFENSE, 10, Stat.TENACITY, 5),
+            food("pumpkin_pie", "호박 파이", Material.PUMPKIN_PIE, 125, 15, Stat.MAX_HP, 100, Stat.SKILL_POWER, 6),
+            food("lamb_chop", "양갈비", Material.COOKED_MUTTON, 155, 25, Stat.MAX_HP, 75, Stat.DEFENSE, 5, Stat.LIFESTEAL, 1),
+            food("lemonade", "레모네이드", Material.HONEY_BOTTLE, 90, 5, Stat.HASTE, 6, Stat.CRIT_CHANCE, 2),
+            food("sparkling_water", "탄산수", Material.GLASS_BOTTLE, 80, 5, Stat.MOVE_SPEED, 4, Stat.MAX_HP, 40),
+            special("minotaur_steak", "미노타우르스 스테이크", Material.COOKED_BEEF, 340, 50, Stat.POWER, 8, Stat.MAX_HP_PCT, 20, Stat.DEFENSE, 12),
+            special("strawberry_pie", "딸기 파이", Material.SWEET_BERRIES, 310, 20, Stat.POWER, 6, Stat.CRIT_CHANCE, 5, Stat.FIXED_DAMAGE, 1.8),
+            special("supreme_pizza", "슈프림 피자", Material.CAKE, 325, 30, Stat.MAX_HP, 100, Stat.CRIT_CHANCE, 5, Stat.CRIT_DAMAGE, 25),
+            special("fried_shrimp", "새우 튀김", Material.TROPICAL_FISH, 390, 25, Stat.POWER, 6, Stat.MAX_HP, 100, Stat.DEFENSE, 7,
                     Stat.CRIT_CHANCE, 4, Stat.ATTACK_SPEED, 4));
 
     private Foods() {}
@@ -71,15 +71,17 @@ public final class Foods {
     /** 이번 식당의 음식들. 특별 음식은 있으면 맨 뒤에 온다. */
     static List<Dish> menu(int stage) {
         ThreadLocalRandom r = ThreadLocalRandom.current();
+        int special = r.nextInt(100) < SPECIAL_CHANCE ? 1 : 0;
         List<Dish> out = new ArrayList<>();
-        List<Food> normal = new ArrayList<>(ALL.stream().filter(f -> !f.special).toList());
-        Collections.shuffle(normal, r);
-        for (Food f : normal.subList(0, NORMAL_COUNT)) out.add(cook(f, stage));
-        if (r.nextInt(100) < SPECIAL_CHANCE) {
-            List<Food> special = ALL.stream().filter(f -> f.special).toList();
-            out.add(cook(special.get(r.nextInt(special.size())), stage));
-        }
+        for (Food f : pick(false, COUNT - special)) out.add(cook(f, stage));
+        for (Food f : pick(true, special)) out.add(cook(f, stage));
         return out;
+    }
+
+    private static List<Food> pick(boolean special, int n) {
+        List<Food> l = new ArrayList<>(ALL.stream().filter(f -> f.special == special).toList());
+        Collections.shuffle(l, ThreadLocalRandom.current());
+        return l.subList(0, n);
     }
 
     /** 스테이지에 맞춰 가격과 수치를 올리고 조금씩 흩는다. */
