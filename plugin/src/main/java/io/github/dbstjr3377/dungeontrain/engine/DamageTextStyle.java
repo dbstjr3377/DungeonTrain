@@ -64,7 +64,7 @@ final class DamageTextStyle {
     /** 숫자 높이(블록, 4블록 거리 기준). 피해의 절대값과 대상 최대 체력에 대한 비율로 정한다. */
     static double size(double amount, double maxHp) {
         double ratio = maxHp <= 0 ? 0 : Math.min(1, amount / maxHp);
-        return Math.clamp((0.085 + 0.026 * Math.log(1 + amount / 12) + 0.075 * Math.sqrt(ratio)) * SCALE, MIN_SIZE, MAX_SIZE);
+        return Math.clamp((0.085 + 0.026 * Math.log(1 + amount / 4) + 0.075 * Math.sqrt(ratio)) * SCALE, MIN_SIZE, MAX_SIZE);
     }
 
     static double size(DamageInfo d, double amount) {

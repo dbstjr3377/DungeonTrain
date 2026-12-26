@@ -25,8 +25,6 @@ public final class Combat {
 
     private static final Map<UUID, Combatant> UNITS = new LinkedHashMap<>();
     private static final List<Listener> LISTENERS = new ArrayList<>();
-    /** 플레이어끼리 싸울 때 피해 배율. */
-    public static double pvpMultiplier = 0.12;
     private static int depth;
 
     private Combat() {}
@@ -122,11 +120,8 @@ public final class Combat {
             if (d.kind == DamageInfo.Kind.EFFECT && d.element == Status.SHOCK) d.ignoreDefense = true;
             if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.defense());
             d.amount += shock;
-            if (src != null && tgt != null) {
-                d.amount *= pvpMultiplier;
-                fixed *= pvpMultiplier;
-            }
-            d.amount = Math.max(1, d.amount + fixed);
+            d.amount += fixed;
+            if (d.kind != DamageInfo.Kind.DOT) d.amount = Math.max(1, d.amount); // 지속 피해는 잘게 나뉘어 들어가서 최소 1을 두지 않는다
             // 속성 없이 방어력을 무시하는 추가 피해는 전부 고정 피해로 본다.
             d.fixed = d.kind == DamageInfo.Kind.EFFECT && d.ignoreDefense && d.element == null ? d.amount : fixed;
 

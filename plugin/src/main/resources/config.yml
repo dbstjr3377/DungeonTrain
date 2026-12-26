@@ -56,8 +56,6 @@ rules:
   duel-result-seconds: 3
 
 combat:
-  # 플레이어끼리 싸울 때 피해 배율
-  pvp-damage-multiplier: 0.12
   # 안 맞기 상자 수령 확률(%) = 100 × base ^ (맞은 횟수 / divisor)
   no-hit-base: 0.1
   no-hit-divisor: 5

@@ -38,6 +38,8 @@ public final class Fighter extends Combatant {
     /** 장착하지 않은 아이템. 효과 없음. */
     public final List<ItemInstance> bag = new ArrayList<>();
     public final List<AugmentDef> augments = new ArrayList<>();
+    /** 포만감(0~100)과, 음식 때문에 방마다 더 줄어드는 양. */
+    public double satiety, digest;
     /** 식당, 석상 등으로 얻은 영구 스탯. */
     public final Map<Stat, Double> permanent = new java.util.EnumMap<>(Stat.class);
 
@@ -88,7 +90,7 @@ public final class Fighter extends Combatant {
 
     @Override public double baseDamage() {
         ItemInstance w = skillWeapon();
-        return w == null ? 10 : ((WeaponDef) w.def).damage * w.levelMult();
+        return w == null ? 3.5 : ((WeaponDef) w.def).damage * w.levelMult();
     }
 
     /** 피해를 계산할 무기. 스킬을 쓰는 동안은 그 스킬의 무기, 아니면 든 무기. */

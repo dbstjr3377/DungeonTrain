@@ -30,7 +30,6 @@ public final class Game {
     /** 접속한 모두를 나눠 새 판을 시작한다. teamSize가 0이면 설정값. */
     static void begin(int teamSize, int firstStage) {
         plugin.reloadConfig();
-        Combat.pvpMultiplier = plugin.getConfig().getDouble("combat.pvp-damage-multiplier");
         current = new GameManager(plugin, new Rules(plugin.getConfig(), teamSize), List.<Player>copyOf(Bukkit.getOnlinePlayers()));
         current.start(firstStage);
     }

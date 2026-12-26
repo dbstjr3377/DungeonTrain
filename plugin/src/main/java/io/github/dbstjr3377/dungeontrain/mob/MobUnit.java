@@ -6,6 +6,7 @@ import io.github.dbstjr3377.dungeontrain.core.DamageInfo;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import io.github.dbstjr3377.dungeontrain.core.Fx;
 import io.github.dbstjr3377.dungeontrain.core.Status;
+import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -99,7 +100,7 @@ public class MobUnit extends Combatant {
     MobUnit(MobDef def, Location at, int stage, double hpMult) {
         this.def = def;
         int s = Math.max(0, stage - 1);
-        maxHp = def.hp() * Math.pow(Mobs.HP_PER_STAGE, s) * hpMult;
+        maxHp = def.hp() * WeaponDef.DAMAGE_SCALE * Math.pow(Mobs.HP_PER_STAGE, s) * hpMult;
         damage = def.damage() * Math.pow(Mobs.DAMAGE_PER_STAGE, s);
         hp = maxHp;
         home = at.clone();

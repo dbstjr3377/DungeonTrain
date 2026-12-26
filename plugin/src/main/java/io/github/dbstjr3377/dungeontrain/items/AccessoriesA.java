@@ -32,7 +32,7 @@ public final class AccessoriesA {
         item("beast_fang", "짐승 송곳니", COMMON, Tag.BLEED).stat(ATTACK_SPEED, 5).stat(STATUS_POWER, 8);
         item("frost_earring", "서리 귀걸이", COMMON, Tag.CHILL).stat(HASTE, 6).stat(MAX_HP, 35);
         item("tsuba_charm", "코등이 부적", COMMON, Tag.KATANA).stat(POWER, 6).stat(ATTACK_SPEED, 4);
-        item("headsman_gloves", "망나니 장갑", COMMON, Tag.EXECUTE).stat(POWER, 6).stat(FIXED_DAMAGE, 2);
+        item("headsman_gloves", "망나니 장갑", COMMON, Tag.EXECUTE).stat(POWER, 6).stat(FIXED_DAMAGE, 0.7);
         item("worn_travel_boots", "낡은 여행 장화", COMMON).stat(MOVE_SPEED, 3.5).stat(MAX_HP, 35);
         item("soldier_dog_tag", "병사의 인식표", COMMON).stat(POWER, 5).stat(DEFENSE, 2.5);
         item("flint_gloves", "부싯돌 장갑", COMMON, Tag.BURN).stat(POWER, 5)
@@ -47,7 +47,7 @@ public final class AccessoriesA {
         item("plague_doctor_mask", "역병 의사 가면", UNCOMMON, Tag.POISON).stat(STATUS_POWER, 16).stat(MAX_HP, 56);
         item("storm_feather", "폭풍 깃털", UNCOMMON, Tag.SHOCK).stat(ATTACK_SPEED, 11).stat(MOVE_SPEED, 5);
         item("twin_sheath_belt", "쌍칼집 허리띠", UNCOMMON, Tag.KATANA, Tag.BLEED).stat(ATTACK_SPEED, 8).stat(STATUS_POWER, 16);
-        item("guillotine_necklace", "단두대 목걸이", UNCOMMON, Tag.EXECUTE).stat(POWER, 10).stat(FIXED_DAMAGE, 4);
+        item("guillotine_necklace", "단두대 목걸이", UNCOMMON, Tag.EXECUTE).stat(POWER, 10).stat(FIXED_DAMAGE, 1.4);
         item("frostfire_earring", "서리불꽃 귀걸이", UNCOMMON, Tag.BURN, Tag.CHILL).stat(STATUS_POWER, 16).stat(HASTE, 10);
         item("venom_gland", "맹독 주머니", UNCOMMON, Tag.POISON)
                 .effect("적중 시 35% 확률로 중독 2중첩(3초)", () -> AccessoriesAEffects.inflict(35, 3, 2, Status.POISON));
@@ -69,7 +69,7 @@ public final class AccessoriesA {
     private static void rare() {
         item("salamander_heart", "불도마뱀 심장", RARE, Tag.BURN).stat(POWER, 15).stat(STATUS_POWER, 24);
         item("kaishaku_mask", "참수인의 가면", RARE, Tag.KATANA, Tag.EXECUTE)
-                .stat(POWER, 14).stat(ATTACK_SPEED, 8).stat(FIXED_DAMAGE, 4);
+                .stat(POWER, 14).stat(ATTACK_SPEED, 8).stat(FIXED_DAMAGE, 1.4);
         item("blast_furnace_core", "용광로 핵", RARE, Tag.BURN)
                 .effect("적중 시 40% 확률로 화상 1중첩(3초).\n5중첩 이상이면 모두 태워\n3블록 안의 적에게 중첩당\n기본 피해의 50% 폭발(5초마다)", BlastFurnaceCore::new);
         item("rupture_fang", "파열 송곳니", RARE, Tag.BLEED)

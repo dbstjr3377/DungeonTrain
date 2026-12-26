@@ -119,10 +119,10 @@ final class AccessoriesBAttack {
 
     private static void fixed() {
         add(Rarity.COMMON, "lead_ring", "납덩이 반지").tag(Tag.FIXED)
-                .stat(Stat.FIXED_DAMAGE, 5);
+                .stat(Stat.FIXED_DAMAGE, 1.8);
 
         add(Rarity.COMMON, "nail_cube", "못 박힌 상자").tag(Tag.FIXED)
-                .stat(Stat.FIXED_DAMAGE, 2.5)
+                .stat(Stat.FIXED_DAMAGE, 0.9)
                 .effect("4번째 공격마다 강화되어\n내 고정 피해의 2배를 추가로 준다", () -> new Effect() {
                     @Override public void onSwing(Fighter self, Swing swing) {
                         if (swing.count % 4 == 0) swing.empowered = true;
@@ -136,12 +136,12 @@ final class AccessoriesBAttack {
                 });
 
         add(Rarity.UNCOMMON, "needle_bracelet", "바늘 팔찌").tag(Tag.FIXED, Tag.SPEED)
-                .stat(Stat.FIXED_DAMAGE, 5).stat(Stat.ATTACK_SPEED, 8);
+                .stat(Stat.FIXED_DAMAGE, 1.8).stat(Stat.ATTACK_SPEED, 8);
 
         add(Rarity.RARE, "iron_rosary", "쇠구슬 묵주").tag(Tag.FIXED)
-                .stat(Stat.FIXED_DAMAGE, 7.5)
-                .effect("#고정피해 아이템 하나당 고정 피해 +3.5",
-                        stats((self, s) -> s.add(Stat.FIXED_DAMAGE, 3.5 * self.countTag(Tag.FIXED))));
+                .stat(Stat.FIXED_DAMAGE, 2.6)
+                .effect("#고정피해 아이템 하나당 고정 피해 +1.2",
+                        stats((self, s) -> s.add(Stat.FIXED_DAMAGE, 1.2 * self.countTag(Tag.FIXED))));
 
         add(Rarity.RARE, "piercing_eye", "꿰뚫는 눈").tag(Tag.FIXED)
                 .effect("든 무기 기본 피해의 30%만큼\n고정 피해가 늘어난다",

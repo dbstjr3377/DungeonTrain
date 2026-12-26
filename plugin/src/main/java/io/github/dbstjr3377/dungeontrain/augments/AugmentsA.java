@@ -180,7 +180,7 @@ public final class AugmentsA {
                 }));
 
         Registry.add(new AugmentDef("thread_the_needle", "바늘구멍", Tier.GOLD, Material.SPECTRAL_ARROW)
-                .tag(Tag.FIXED).stat(Stat.FIXED_DAMAGE, 16)
+                .tag(Tag.FIXED).stat(Stat.FIXED_DAMAGE, 5.6)
                 .effect("공격과 스킬이 방어력의 35%를 무시", () -> new Effect() {
                     @Override public void onDealing(Fighter self, DamageInfo d) {
                         double def = d.target.defense();
@@ -367,7 +367,7 @@ public final class AugmentsA {
             double m = (100 + self.stat(Stat.POWER)) / 100
                     * (1 + 0.03 * t.stacks(Status.SHOCK) + (t.has(Status.VULNERABLE) ? 0.25 : 0));
             if (self.has(Status.WEAK)) m *= 0.75;
-            if (t instanceof Fighter f) m *= (1 - Math.min(60, f.stat(Stat.DAMAGE_REDUCTION)) / 100) * Combat.pvpMultiplier;
+            if (t instanceof Fighter f) m *= (1 - Math.min(60, f.stat(Stat.DAMAGE_REDUCTION)) / 100);
             DamageInfo kill = new DamageInfo(self, t, Kind.EFFECT, (t.hp() + t.shield() + 1) / m);
             kill.ignoreDefense = true;
             kill.empowered = true;

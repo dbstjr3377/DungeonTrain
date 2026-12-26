@@ -317,9 +317,8 @@ final class AccessoriesAEffects {
             Combatant t = d.target;
             double line = 0.05 + 0.015 * self.countTag(Tag.EXECUTE);
             if (t.dead || t.hp() <= 0 || t.hpRatio() > line) return;
-            // 남은 체력만큼 피해를 준다. 위력과 결투 배율이 다시 곱해지므로 미리 나눈다.
+            // 남은 체력만큼 피해를 준다. 위력이 다시 곱해지므로 미리 나눈다.
             double amount = (t.hp() + t.shield()) * 100 / (100 + self.stat(Stat.POWER));
-            if (t instanceof Fighter) amount /= Combat.pvpMultiplier;
             DamageInfo x = new DamageInfo(self, t, DamageInfo.Kind.EFFECT, amount + 1);
             x.ignoreDefense = true;
             x.empowered = true;

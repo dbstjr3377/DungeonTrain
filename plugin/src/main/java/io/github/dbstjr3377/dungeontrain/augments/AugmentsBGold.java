@@ -32,7 +32,7 @@ final class AugmentsBGold {
                 .effect("처치할 때마다 최대 체력 +5\n(플레이어는 +25, 최대 +300)\n쌓일수록 몸이 최대 15% 커진다", TankEngine::new));
         Registry.add(new AugmentDef("slow_cooker", "슬로우 쿠커", Tier.GOLD, Material.CAMPFIRE)
                 .tag(Tag.BURN, Tag.VITALITY)
-                .effect("1초마다 4블록 안의 적에게\n최대 체력의 2% 피해를 주고\n화상을 1중첩씩 4중첩까지 건다", SlowCooker::new));
+                .effect("1초마다 4블록 안의 적에게\n최대 체력의 0.7% 피해를 주고\n화상을 1중첩씩 4중첩까지 건다", SlowCooker::new));
         Registry.add(new AugmentDef("crimson_thirst", "핏빛 갈증", Tier.GOLD, Material.GHAST_TEAR)
                 .tag(Tag.LIFESTEAL).stat(Stat.LIFESTEAL, 4)
                 .effect("잃은 체력 1%마다 흡혈 +0.1%\n(최대 +8%)\n적을 처치하면 최대 체력 3% 회복", CrimsonThirst::new));
@@ -50,7 +50,7 @@ final class AugmentsBGold {
                 .effect("회피하면 공격한 적의 뒤로\n순간이동해 3블록 안의 적에게\n무기 피해의 150% (쿨타임 3초)", Afterimage::new));
         Registry.add(new AugmentDef("bull_rush", "황소 돌진", Tier.GOLD, Material.GOAT_HORN)
                 .tag(Tag.VITALITY, Tag.TANK).stat(Stat.MAX_HP, 100)
-                .effect("사거리 밖, 8블록 안의 적을 향해\n공격하면 돌진한다. 부딪히면\n최대 체력의 12% 피해와 0.75초 기절\n최대 체력 10%의 보호막 (4초)\n쿨타임 6초", BullRush::new));
+                .effect("사거리 밖, 8블록 안의 적을 향해\n공격하면 돌진한다. 부딪히면\n최대 체력의 4% 피해와 0.75초 기절\n최대 체력 10%의 보호막 (4초)\n쿨타임 6초", BullRush::new));
         Registry.add(new AugmentDef("gilded_armor", "황금 갑옷", Tier.GOLD, Material.GOLDEN_CHESTPLATE)
                 .tag(Tag.GOLD, Tag.TANK).stat(Stat.GOLD_GAIN, 20).stat(Stat.MAX_HP, 50)
                 .effect("가진 돈 15마다 방어력 +1\n(최대 +20)", GildedArmor::new));
@@ -81,7 +81,7 @@ final class AugmentsBGold {
 
         @Override public void onTick(Fighter self) {
             if (++ticks % 4 != 0) return;
-            List<Combatant> alive = AugmentsBKit.blast(self, self.location(), 4, self.maxHp() * 0.02, Status.BURN, false);
+            List<Combatant> alive = AugmentsBKit.blast(self, self.location(), 4, self.maxHp() * 0.007, Status.BURN, false);
             if (alive.isEmpty()) return;
             for (Combatant c : alive) {
                 int n = c.stacks(Status.BURN);
@@ -159,7 +159,7 @@ final class AugmentsBGold {
         @Override public void onTick(Fighter self) {
             if (Combat.now() >= dashUntil || Combat.nearest(self, self.location(), 2, null) == null) return;
             dashUntil = 0;
-            for (Combatant c : AugmentsBKit.blast(self, self.location(), 3, self.maxHp() * 0.12, null, true)) {
+            for (Combatant c : AugmentsBKit.blast(self, self.location(), 3, self.maxHp() * 0.04, null, true)) {
                 c.inflict(self, Status.STUN, 0.75, 1);
                 c.knockback(self.location(), 0.4);
             }

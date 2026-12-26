@@ -173,7 +173,7 @@ public final class Weapons {
 
         Registry.add(new WeaponDef("gilded_rapier", "금박 레이피어", Rarity.UNCOMMON, 28, 0.5, Shape.LINE, 3.8, 1.2)
                 .tag(Tag.GOLD, Tag.FIXED).stat(Stat.GOLD_GAIN, 10).knockback(0.1)
-                .effect("가진 돈 40마다 고정 피해 +1\n(최대 +8)", WeaponEffects.GildedRapier::new)
+                .effect("가진 돈 100마다 고정 피해 +1\n(최대 +3)", WeaponEffects.GildedRapier::new)
                 .skill(new Skill("금빛 연격", 8, "앞 4.5블록을 빠르게 5번 찔러 80%씩 피해", self ->
                         repeat(self, 0, 5, 3, i -> {
                             Location o = self.location();
@@ -393,7 +393,7 @@ public final class Weapons {
     private static void legendary() {
         Registry.add(new WeaponDef("nothung", "노퉁", Rarity.LEGENDARY, 68, 0.65, Shape.ARC, 4.8, 120)
                 .tag(Tag.FIXED).stat(Stat.POWER, 8)
-                .effect("공격을 맞힐 때마다 고정 피해 +2\n(5초, 최대 10중첩)", WeaponEffects.Nothung::new)
+                .effect("공격을 맞힐 때마다 고정 피해 +0.7\n(5초, 최대 10중첩)", WeaponEffects.Nothung::new)
                 .skill(new Skill("용살검", 11, "0.5초 뒤 앞 10블록에 350% 피해, 고정 피해 중첩마다 +20%", Weapons::dragonSlay))
                 .skill(new Skill("검기 해방", 10, "앞 9블록에 검기 5줄로 240% 피해, 고정 피해 중첩을 소모해 하나당 +30%",
                         Weapons::bladeRelease, Skill.Key.SHIFT_LMB)));

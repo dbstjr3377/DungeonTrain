@@ -77,7 +77,7 @@ final class WeaponEffects {
 
     static final class GildedRapier implements Effect {
         @Override public void stats(Fighter self, StatSheet s) {
-            s.add(Stat.FIXED_DAMAGE, Math.min(8, self.money / 40));
+            s.add(Stat.FIXED_DAMAGE, Math.min(3, self.money / 100));
         }
     }
 
@@ -128,7 +128,7 @@ final class WeaponEffects {
 
     static final class Nothung implements Effect {
         @Override public void onSwingEnd(Fighter self, Swing swing) {
-            if (!swing.hits.isEmpty()) self.buff(NOTHUNG_KEY, Stat.FIXED_DAMAGE, 2, 5, 10);
+            if (!swing.hits.isEmpty()) self.buff(NOTHUNG_KEY, Stat.FIXED_DAMAGE, 0.7, 5, 10);
         }
 
         @Override public void onUnequip(Fighter self) { self.clearBuff(NOTHUNG_KEY); }

@@ -13,6 +13,7 @@ import io.github.dbstjr3377.dungeontrain.core.Skill;
 import io.github.dbstjr3377.dungeontrain.core.Stat;
 import io.github.dbstjr3377.dungeontrain.core.Tag;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
+import io.github.dbstjr3377.dungeontrain.ui.Foods;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.classfile.ClassFile;
@@ -49,6 +50,7 @@ public final class CatalogExport {
         List<Object> entries = new ArrayList<>();
         for (ItemDef d : Registry.items()) entries.add(item(d, icons.getOrDefault(d.id, PLAIN_ICON)));
         for (AugmentDef a : Registry.augments()) entries.add(augment(a));
+        for (Foods.Food f : Foods.ALL) entries.add(food(f));
 
         String html = Files.readString(plugin.resolve("catalog/template.html"))
                 .replace("__SHAPES__", Files.readString(plugin.resolve("catalog/shapes.json")).strip())
@@ -154,6 +156,26 @@ public final class CatalogExport {
         return m;
     }
 
+    /** 수치와 가격은 1스테이지 기준. */
+    private static Map<String, Object> food(Foods.Food f) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", f.id());
+        m.put("name", f.name());
+        m.put("kind", "food");
+        m.put("grade", f.special() ? "FOOD_SPECIAL" : "FOOD");
+        m.put("tags", List.of());
+        m.put("stats", List.of(stats(f.stats())));
+        List<String> desc = new ArrayList<>();
+        if (f.heal() > 0) desc.add("체력 " + f.heal() + "% 회복");
+        desc.add("포만감 " + (f.satiety() > 0 ? "+" : "") + f.satiety());
+        if (f.digest() > 0) desc.add("방마다 포만감이 " + f.digest() + " 더 줄어든다");
+        m.put("desc", desc);
+        m.put("prices", IntStream.rangeClosed(1, 6).mapToObj(s -> number(Math.round(f.price() * (1 + Foods.PRICE_PER_STAGE * (s - 1)) / 5) * 5)).toList());
+        m.put("icon", f.satiety() < 0 || f.id().endsWith("soup") ? new String[] {"potion", "#E07A4A", "#8A5A3A", "#FFD9A0"}
+                : new String[] {"orb", "#D89A4A", "#8A5A2A", "#FFE0A0"});
+        return m;
+    }
+
     /** [코드, 값, 화면에 쓰는 글] 목록. */
     private static List<Object> stats(Map<Stat, Double> stats) {
         List<Object> out = new ArrayList<>();
@@ -185,6 +207,8 @@ public final class CatalogExport {
         for (Tag t : Tag.values()) tags.add(List.of(t.name(), t.label));
         for (Rarity r : Rarity.values()) grades.add(List.of(r.name(), r.label, "item"));
         for (AugmentDef.Tier t : AugmentDef.Tier.values()) grades.add(List.of(t.name(), t.label, "augment"));
+        grades.add(List.of("FOOD_SPECIAL", "특별 음식", "food"));
+        grades.add(List.of("FOOD", "일반 음식", "food"));
         String json = "{\"maxLevel\":" + ItemInstance.MAX_LEVEL
                 + ",\n\"stats\":" + GSON.toJson(stats)
                 + ",\n\"tags\":" + GSON.toJson(tags)

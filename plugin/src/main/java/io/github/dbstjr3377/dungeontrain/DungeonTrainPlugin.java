@@ -22,7 +22,6 @@ public final class DungeonTrainPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        Combat.pvpMultiplier = getConfig().getDouble("combat.pvp-damage-multiplier", 0.12);
 
         Weapons.register();
         Offhands.register();

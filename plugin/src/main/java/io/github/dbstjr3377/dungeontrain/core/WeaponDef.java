@@ -26,10 +26,16 @@ public final class WeaponDef extends ItemDef {
     /** 평타와 스킬이 속성 피해인 특별한 무기만 정한다. 상태이상을 거는 것과는 상관없다. 보통은 null(일반 피해). */
     public Status element;
 
+    /**
+     * 모든 무기 피해와 몬스터 체력에 곱하는 값. 플레이어끼리의 싸움만 따로 줄이지 않고 둘을 같이 낮춘다.
+     * 등록할 때 적는 피해는 곱하기 전 값이다. 고정 피해처럼 무기 피해에서 나오지 않는 수치는 이 배율에 맞춰 적는다.
+     */
+    public static final double DAMAGE_SCALE = 0.35;
+
     public WeaponDef(String id, String name, Rarity rarity, double damage, double cooldownSeconds,
                      Shape shape, double range, double size) {
         super(id, name, rarity);
-        this.damage = damage;
+        this.damage = damage * DAMAGE_SCALE;
         this.cooldownSeconds = cooldownSeconds;
         this.shape = shape;
         this.range = range;

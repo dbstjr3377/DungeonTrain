@@ -13,6 +13,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 .COMMON{--g:light-dark(#666,#e4e4e4)}.UNCOMMON{--g:light-dark(#1f8a2d,#62e36c)}.RARE{--g:light-dark(#0a7f9f,#5cdcff)}.LEGENDARY{--g:light-dark(#a86a00,#ffb52e)}
 .SILVER{--g:light-dark(#5f6b78,#c3ced9)}.GOLD{--g:light-dark(#a86a00,#ffb52e)}.PRISM{--g:light-dark(#b0329e,#ff86ee)}
+.FOOD{--g:light-dark(#8a5a12,#f0c878)}.FOOD_SPECIAL{--g:light-dark(#c0392b,#ff7a6b)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
@@ -154,7 +155,7 @@ const DATA = JSON.parse($('data').textContent), SHAPES = JSON.parse($('shapes').
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const fmt = n => n.toLocaleString('ko', {maximumFractionDigits: 1});
 
-const KINDS = [['', '전체'], ['weapon', '무기'], ['offhand', '보조무기'], ['accessory', '장신구'], ['augment', '증강']];
+const KINDS = [['', '전체'], ['weapon', '무기'], ['offhand', '보조무기'], ['accessory', '장신구'], ['augment', '증강'], ['food', '음식']];
 const TYPES = [['STAT', '순수 스탯'], ['EFFECT', '특수효과'], ['HYBRID', '스탯+효과']];
 const GRADES = DATA.grades.map(([id, label, of], rank) => ({id, label, of, rank}));
 const TAGS = DATA.tags;
@@ -244,7 +245,8 @@ const passing = except => ALL.filter(e => Object.keys(TEST).every(k => k === exc
 
 function sorted(list) {
   const kind = e => KINDS.findIndex(k => k[0] === e.kind);
-  const byGrade = (a, b) => (a.g.of === 'augment') - (b.g.of === 'augment') || (S.sort === 'grade' && S.up ? 1 : -1) * (a.g.rank - b.g.rank) || kind(a) - kind(b) || a.order - b.order;
+  const OF = ['item', 'augment', 'food'];
+  const byGrade = (a, b) => OF.indexOf(a.g.of) - OF.indexOf(b.g.of) || (S.sort === 'grade' && S.up ? 1 : -1) * (a.g.rank - b.g.rank) || kind(a) - kind(b) || a.order - b.order;
   const key = S.sort === 'dps' ? e => e.dps && at(e.dps) : statBy[S.sort] && (e => amount(e, statBy[S.sort]));
   return list.sort((a, b) => {
     if (S.sort === 'name') return a.name.localeCompare(b.name, 'ko') * (S.up ? -1 : 1);
@@ -278,10 +280,10 @@ function reach(e) {
 }
 const SHAPE = {ARC: e => `부채꼴 ${fmt(e.size)}°`, LINE: e => `직선 폭 ${fmt(e.size)}`, CIRCLE: () => '주변 원'};
 function card(e) {
-  const lv = e.kind === 'augment' ? 0 : S.lv, row = (k, v, c = '') => `<div class="${c}"><dt>${k}</dt><dd>${v}</dd></div>`;
+  const lv = e.stats.length < 2 ? 0 : S.lv, row = (k, v, c = '') => `<div class="${c}"><dt>${k}</dt><dd>${v}</dd></div>`;
   const said = [...S.stat].filter(id => !gives(e, statBy[id]) && e.says.has(id));
   return `<article class="card ${e.grade}" data-id="${e.id}"><header><span class="slot">${e.svg}</span><div><h3>${hl(e.name)}${lv ? ` +${lv}` : ''}</h3>
-<p>${e.g.label} ${kindName[e.kind]}${e.kind === 'accessory' ? ' · ' + typeName[e.type] : ''}</p></div></header>
+<p>${e.g.label}${e.kind === 'food' ? '' : ' ' + kindName[e.kind]}${e.kind === 'accessory' ? ' · ' + typeName[e.type] : ''}</p></div></header>
 ${e.tags.length ? `<div class="tags">${e.tags.map(t => `<button type="button" data-tag="${t}" class="${S.tag.has(t) ? 'on' : ''}">#${tagName[t]}</button>`).join('')}</div>` : ''}
 ${e.damage ? `<div class="gear ${e.element?.[0] || ''}"><dl>${row('초당 피해', fmt(at(e.dps)), 'main')}${row('피해', fmt(at(e.damage)))}${row('쿨타임', fmt(e.cooldown) + '초')}${row('사거리', fmt(e.range) + '블록')}${row('범위', SHAPE[e.shape](e))}${e.element ? row('속성', `<span class="elem">${esc(e.element[1])}</span>`) : ''}</dl>${reach(e)}</div>` : ''}
 ${statsOf(e).length ? `<ul class="stats">${statsOf(e).map(([id, v, text]) => {
@@ -291,7 +293,7 @@ ${statsOf(e).length ? `<ul class="stats">${statsOf(e).map(([id, v, text]) => {
 ${said.length ? `<div class="said">${said.map(id => `<span>설명에서 언급: ${statBy[id].label}</span>`).join('')}</div>` : ''}
 ${e.desc.length ? `<p class="desc">${hl(e.desc.join('\n'))}</p>` : ''}
 ${(e.skills || []).map(s => `<div class="skill"><b>${hl(s[0])}<span>${s[3]} · ${fmt(s[1])}초</span></b><p>${hl(s[2])}</p></div>`).join('')}
-<div class="foot"><code>${e.id}</code>${e.price ? `<span>가격 ${e.price}원 · 판매 ${at(e.sell)}원</span>` : ''}</div></article>`;
+<div class="foot"><code>${e.id}</code>${e.price ? `<span>가격 ${e.price}원 · 판매 ${at(e.sell)}원</span>` : ''}${e.prices ? `<span>스테이지별 가격 ${e.prices.join(' · ')}원</span>` : ''}</div></article>`;
 }
 
 /* ---- 화면 ---- */
@@ -306,7 +308,7 @@ $('lv').innerHTML += Array.from({length: DATA.maxLevel + 1}, (_, i) => `<button 
 
 function render() {
   if (S.kind && S.kind !== 'accessory') S.type.clear();
-  const fits = g => !S.kind || (g.of === 'augment') === (S.kind === 'augment');
+  const fits = g => !S.kind || g.of === ({augment: 'augment', food: 'food'}[S.kind] || 'item');
   for (const id of S.grade) if (!fits(grade[id])) S.grade.delete(id);
   if (statBy[S.sort] ? !S.stat.has(S.sort) : !['grade', 'name', 'dps'].includes(S.sort)) S.sort = 'grade';
   save();
