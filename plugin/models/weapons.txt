@@ -1,0 +1,14 @@
+old_sword|sword|#9A9A94|#5B4632|#7A6A55
+practice_katana|katana|#C9A36B|#4A3323|#A33A2E
+rusty_dagger|dagger|#A5613A|#4B3B30|#7C8A4A
+wooden_maul|hammer|#8A5F36|#5E3F24|#B08A5A
+iron_pike|spear|#B8BCC2|#6B4A2E|#7D8087
+frost_katana|katana|#A9E4F5|#2F5C86|#F2FCFF
+viper_dagger|dagger|#6FBF3A|#2C3A1E|#C8F26A
+storm_maul|hammer|#4A5A78|#2E3446|#FFE45C
+gilded_rapier|rapier|#F2C84B|#8A5A1E|#FFF3B8
+thunder_katana|katana|#FFE14A|#2B2350|#8FD3FF
+bounty_greatsword|greatsword|#6E6A70|#3A2420|#D9A832
+glacier_hammer|hammer|#7CC8F0|#34506E|#E8FAFF
+eclipse_katana|katana|#1E1830|#5A1230|#E8D9FF
+sun_greatsword|greatsword|#FF9A2E|#7A2412|#FFF07A
