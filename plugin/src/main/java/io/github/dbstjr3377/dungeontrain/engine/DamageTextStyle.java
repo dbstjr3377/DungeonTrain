@@ -10,16 +10,15 @@ import net.kyori.adventure.text.format.TextColor;
 final class DamageTextStyle {
     /** plugin/tools/gen_font.py가 만드는 외곽선 폰트. */
     private static final Key FONT = Key.key("dungeontrain", "damage");
-    private static final String CRIT_ICON = "\ue000";
     private static final String EMPOWER_ICON = "\ue001";
     /** 외곽선이 겹치도록 글자를 당기는 음수 폭 문자. 모든 글자 뒤에 붙인다. */
     private static final String KERN = "\ue010";
 
     static final TextColor NORMAL = TextColor.color(0xE86A6A);
     static final TextColor CRIT = TextColor.color(0xFFDB3B);
-    static final TextColor MEGA = TextColor.color(0xFF5426);
+    static final TextColor MEGA = TextColor.color(0xFFA81C);
     static final TextColor FIXED = TextColor.color(0xFFFFFF);
-    static final TextColor EMPOWER = TextColor.color(0xFFB03B);
+    static final TextColor EMPOWER = TextColor.color(0xF0C766);
     static final TextColor DODGE = TextColor.color(0xD5DEE8);
 
     private static final double MIN_SIZE = 0.09;
@@ -44,7 +43,6 @@ final class DamageTextStyle {
         TextColor color = d.crit ? CRIT : element(d.element);
         Component c = plain(value, color, pack);
         if (pack && d.empowered) c = text(EMPOWER_ICON, EMPOWER, true).append(c);
-        if (pack && d.crit) c = text(CRIT_ICON, d.megaCrit ? MEGA : CRIT, true).append(c);
         if (!d.crit) return c;
         return text(d.megaCrit ? "MEGACRIT!" : "CRIT!", d.megaCrit ? MEGA : CRIT, pack)
                 .append(Component.newline()).append(c);

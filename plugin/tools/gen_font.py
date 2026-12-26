@@ -8,7 +8,6 @@
 글자 사이에 KERN(폭 -2)을 끼우면 외곽선이 겹치면서 원래 글꼴의 자간이 된다.
 """
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -20,20 +19,21 @@ EM_PX = 0.075  # 이 글꼴의 도트 한 칸 (em 단위)
 TEXEL = 4      # 도트 한 칸을 몇 텍셀로 그리는지
 OUTLINE = 3    # 외곽선 두께 (텍셀)
 
-CRIT, EMPOWER, KERN = "\ue000", "\ue001", "\ue010"
+EMPOWER, KERN = "\ue001", "\ue010"
 KERN_ADVANCE = -2
 
 # '#'은 흰색, '+'는 조금 어둡게
+# 롤의 공격력 아이콘을 본뜬 비스듬한 검
 EMPOWER_ROWS = [
-    "....#....",
-    "...###...",
-    "..#####..",
-    ".###.###.",
-    "###...###",
-    "....+....",
-    "...+++...",
-    "..+++++..",
-    ".+++.+++.",
+    "......+##",
+    ".....+###",
+    "....+###.",
+    "#..+###..",
+    "##+###...",
+    ".####....",
+    "..###....",
+    ".#+.##...",
+    "##...#...",
 ]
 
 
@@ -66,21 +66,6 @@ def draw(grid):
     return im
 
 
-def star():
-    """치명타: 긴 가시 4개와 짧은 가시 4개."""
-    n, up = 9 * TEXEL, 8
-    im = Image.new("L", (n * up, n * up))
-    d = ImageDraw.Draw(im)
-    c = n * up / 2
-    pts = []
-    for i in range(16):
-        r = c * (0.52 if i % 2 else 1.08 if i % 4 == 0 else 0.86)
-        pts.append((c + r * math.sin(i * math.pi / 8), c - r * math.cos(i * math.pi / 8)))
-    d.polygon(pts, fill=255)
-    d.polygon([(c, c * 0.6), (c * 1.4, c), (c, c * 1.4), (c * 0.6, c)], fill=190)
-    return im.resize((n, n), Image.Resampling.NEAREST)
-
-
 def bake(tone, cell_w, cell_h, scale):
     """흰 그림에 외곽선을 둘러 칸 왼쪽 아래에 맞춘다."""
     w, h = tone.width + OUTLINE * 2, tone.height + OUTLINE * 2
@@ -107,6 +92,8 @@ def atlas(name, rows, cell_w, cell_h, height, ascent, art):
     im = Image.new("RGBA", (cell_w * len(rows[0]), cell_h * len(rows)))
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
+            if ch == "\0":  # 빈 칸
+                continue
             im.paste(bake(art[ch], cell_w, cell_h, height / cell_h), (x * cell_w, y * cell_h))
     path = ASSETS / f"textures/font/{name}.png"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -119,10 +106,9 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     font = ImageFont.truetype(sys.argv[1], 16 / EM_PX)
-    digits = ["0123", "4567", "89" + CRIT + EMPOWER]
+    digits = ["01234", "56789", EMPOWER + "\0" * 4]
     labels = ["CRI", "TME", "GA!"]
-    art = {c: draw(glyph(font, c)) for c in "".join(digits + labels) if c not in (CRIT, EMPOWER)}
-    art[CRIT] = star()
+    art = {c: draw(glyph(font, c)) for c in "".join(digits + labels) if c not in (EMPOWER, "\0")}
     art[EMPOWER] = draw([[{"#": 255, "+": 190, ".": 0}[c] for c in r] for r in EMPOWER_ROWS])
     providers = [
         {"type": "space", "advances": {" ": 4, KERN: KERN_ADVANCE}},
