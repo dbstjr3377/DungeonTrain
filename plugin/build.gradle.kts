@@ -64,6 +64,30 @@ val catalog = tasks.register<JavaExec>("catalog") {
     outputs.file("catalog/items.html")
 }
 
+// ---- 밸런스 시뮬레이션: 서버 없이 전투 코드를 그대로 돌린다. 설명은 docs/balance/README.md ----
+val simSources = sourceSets.create("sim") {
+    compileClasspath += sourceSets.main.get().output.classesDirs
+    runtimeClasspath += sourceSets.main.get().output.classesDirs
+}
+configurations["simImplementation"].extendsFrom(configurations.compileOnly.get())
+
+tasks.register("simDummy") {
+    group = "verification"
+    description = "더미를 때려 빌드별 3초, 12초 피해와 아이템 값어치를 잰다."
+}
+listOf("check", "info", "pure", "mixed", "damage", "value", "duel").zipWithNext { a, b -> b to a }.toMap().let { before ->
+    (listOf("check") + before.keys).forEach { phase ->
+        tasks.register<JavaExec>("sim-$phase") {
+            classpath = simSources.runtimeClasspath
+            mainClass = "io.github.dbstjr3377.dungeontrain.sim.Launcher"
+            jvmArgs("-Dsim.ban=" + (findProperty("ban") ?: "giant_fork"))
+            args(phase, layout.buildDirectory.dir("sim").get().asFile, 4)
+            before[phase]?.let { mustRunAfter("sim-$it") }
+        }
+    }
+}
+tasks.named("simDummy") { dependsOn("sim-info", "sim-pure", "sim-mixed", "sim-damage", "sim-value") }
+
 tasks.build {
     dependsOn(catalog)
 }

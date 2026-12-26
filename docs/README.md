@@ -12,4 +12,5 @@
 - [x] 게임 한 줄 소개 ([game-design.md](game-design.md))
 - [ ] 한 판의 흐름과 승리/패배 조건
 - [x] 인원과 플레이 시간
+- [ ] 센 아이템의 제거나 너프 ([balance/README.md](balance/README.md))
 - [ ] 1차로 만들 아이템 (`items.md`)
