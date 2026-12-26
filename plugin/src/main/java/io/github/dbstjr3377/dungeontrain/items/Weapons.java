@@ -86,7 +86,7 @@ public final class Weapons {
                 })));
 
         Registry.add(new WeaponDef("rusty_dagger", "녹슨 단검", Rarity.COMMON, 16, 0.4, Shape.ARC, 3, 70)
-                .tag(Tag.POISON, Tag.SPEED).element(Status.POISON).knockback(0.1)
+                .tag(Tag.POISON, Tag.SPEED).knockback(0.1)
                 .effect("맞히면 중독 1중첩(3초)", WeaponEffects.inflict(Status.POISON, 3, 1))
                 .skill(new Skill("찌르고 빠지기", 5, "앞 3.5블록을 찔러 320% 피해, 뒤로 물러남", self -> {
                     Location o = self.location();
@@ -133,12 +133,12 @@ public final class Weapons {
                 })));
 
         Registry.add(new WeaponDef("ashen_spear", "잿빛 창", Rarity.UNCOMMON, 36, 0.75, Shape.LINE, 3.8, 1.4)
-                .tag(Tag.BURN).element(Status.BURN)
+                .tag(Tag.BURN)
                 .effect("맞히면 화상 1중첩(4초)", WeaponEffects.inflict(Status.BURN, 4, 1))
                 .skill(new Skill("잿불 창격", 9, "앞 6블록에 180% 피해, 남은 불길이 2초간 30%씩 4번", Weapons::ashenThrust)));
 
         Registry.add(new WeaponDef("frost_katana", "서리 카타나", Rarity.UNCOMMON, 34, 0.6, Shape.ARC, 3.4, 100)
-                .tag(Tag.KATANA, Tag.CHILL).element(Status.CHILL).knockback(0.2)
+                .tag(Tag.KATANA, Tag.CHILL).knockback(0.2)
                 .effect("맞히면 냉기 1중첩(4초)", WeaponEffects.inflict(Status.CHILL, 4, 1))
                 .skill(new Skill("서리 발도", 8, "4.5블록 돌진하며 스친 적에게 280% 피해, 냉기 4중첩", self -> {
                     Fx.sound(self.location(), Sound.BLOCK_GLASS_BREAK, 0.8, 1.5);
@@ -149,7 +149,7 @@ public final class Weapons {
                 })));
 
         Registry.add(new WeaponDef("viper_dagger", "독니 단검", Rarity.UNCOMMON, 20, 0.4, Shape.ARC, 3.3, 70)
-                .tag(Tag.POISON, Tag.SPEED).element(Status.POISON).stat(Stat.MOVE_SPEED, 5).knockback(0.1)
+                .tag(Tag.POISON, Tag.SPEED).stat(Stat.MOVE_SPEED, 5).knockback(0.1)
                 .effect("맞히면 중독 2중첩(4초)", WeaponEffects.inflict(Status.POISON, 4, 2))
                 .skill(new Skill("독안개", 10, "발밑 3.5블록에 3초간 독안개, 0.5초마다 60% 피해", self -> {
                     Location o = self.location();
@@ -157,17 +157,17 @@ public final class Weapons {
                     repeat(self, 0, 6, 10, i -> {
                         Fx.ring(o, 3.5, POISON_COLOR);
                         Fx.burst(o.clone().add(0, 0.6, 0), Particle.SNEEZE, 25, 1.3);
-                        hit(self, Combat.circle(self, o, 3.5), 0.6);
+                        hit(self, Combat.circle(self, o, 3.5), 0.6, Status.POISON, t -> {});
                     });
                 })));
 
         Registry.add(new WeaponDef("storm_maul", "폭풍 망치", Rarity.UNCOMMON, 76, 1.4, Shape.CIRCLE, 3.4, 0)
-                .tag(Tag.SHOCK, Tag.TANK).element(Status.SHOCK).stat(Stat.DEFENSE, 5).knockback(0.6)
+                .tag(Tag.SHOCK, Tag.TANK).stat(Stat.DEFENSE, 5).knockback(0.6)
                 .effect("3번째 공격마다 피해 130%,\n감전 3중첩(4초)", WeaponEffects.StormMaul::new)
                 .skill(new Skill("낙뢰", 10, "7블록 안 가까운 적 3명에게 170% 피해, 감전 3중첩", self -> {
                     for (Combatant t : closest(self, self.location(), 7, 3)) {
                         bolt(t.location(), SHOCK_COLOR);
-                        hit(self, List.of(t), 1.7, x -> x.inflict(self, Status.SHOCK, 4, 3));
+                        hit(self, List.of(t), 1.7, Status.SHOCK, x -> x.inflict(self, Status.SHOCK, 4, 3));
                     }
                 })));
 
@@ -196,7 +196,7 @@ public final class Weapons {
                 Fx.burst(p.clone().add(0, 0.3, 0), Particle.FLAME, 5, 0.35);
                 in.addAll(Combat.circle(self, p, 0.9));
             }
-            hit(self, in, 0.3);
+            hit(self, in, 0.3, Status.BURN, t -> {});
         });
     }
 
@@ -204,7 +204,7 @@ public final class Weapons {
 
     private static void rare() {
         Registry.add(new WeaponDef("crimson_scythe", "진홍 낫", Rarity.RARE, 70, 1.0, Shape.ARC, 4.2, 220)
-                .tag(Tag.BLEED, Tag.LIFESTEAL).element(Status.BLEED).knockback(0.25)
+                .tag(Tag.BLEED, Tag.LIFESTEAL).knockback(0.25)
                 .effect("맞히면 출혈 1중첩(4초)\n출혈 중인 적을 맞히면 체력 3 회복", WeaponEffects.CrimsonScythe::new)
                 .skill(new Skill("핏빛 수확", 10, "주변 4.5블록을 3번 돌려 베어 90%씩 피해", self ->
                         repeat(self, 0, 3, 6, i -> {

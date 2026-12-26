@@ -23,7 +23,7 @@ public final class WeaponDef extends ItemDef {
     public Skill skill;
     /** 기본 스킬을 포함한 모든 스킬. */
     public final List<Skill> skills = new ArrayList<>();
-    /** 무기 속성. 공격과 스킬의 피해 숫자 색이 바뀐다. null이면 일반. */
+    /** 평타와 스킬이 속성 피해인 특별한 무기만 정한다. 상태이상을 거는 것과는 상관없다. 보통은 null(일반 피해). */
     public Status element;
 
     public WeaponDef(String id, String name, Rarity rarity, double damage, double cooldownSeconds,

@@ -6,6 +6,7 @@ import io.github.dbstjr3377.dungeontrain.core.DamageInfo;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import io.github.dbstjr3377.dungeontrain.core.Fx;
 import io.github.dbstjr3377.dungeontrain.core.ItemInstance;
+import io.github.dbstjr3377.dungeontrain.core.Status;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
 import java.util.Collection;
 import java.util.Comparator;
@@ -61,6 +62,12 @@ final class WeaponKit {
     static void hit(Fighter self, Collection<Combatant> targets, double mult, Consumer<Combatant> after) {
         for (Combatant t : targets)
             if (alive(t) && Combat.skill(self, t, mult) > 0 && alive(t)) after.accept(t);
+    }
+
+    /** 번개나 독안개처럼 스킬 자체가 속성 피해일 때. */
+    static void hit(Fighter self, Collection<Combatant> targets, double mult, Status element, Consumer<Combatant> after) {
+        for (Combatant t : targets)
+            if (alive(t) && Combat.skill(self, t, mult, element) > 0 && alive(t)) after.accept(t);
     }
 
     static void hit(Fighter self, Collection<Combatant> targets, double mult) { hit(self, targets, mult, t -> {}); }
