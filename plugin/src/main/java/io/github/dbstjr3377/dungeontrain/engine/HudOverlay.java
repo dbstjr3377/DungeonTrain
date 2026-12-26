@@ -38,6 +38,8 @@ final class HudOverlay {
     /** 쿨타임이 한 번에 이만큼(틱) 줄면 반짝인다. */
     private static final int FLASH_CUT = 10;
     private static final int BAR = 200, SKILL_PITCH = 34;
+    /** 보조무기 카드와 스킬은 반 칸씩 오른쪽 위로 밀어 뒤에 둔다. 카드 (22, 20), 스킬 (14, 14). */
+    private static final int LIFT_CARD = 3, LIFT_SKILL = 4;
 
     private record Glyph(String text, int width) {}
 
@@ -83,7 +85,7 @@ final class HudOverlay {
     private static final class Painter {
         final TextComponent.Builder out = Component.text().shadowColor(ShadowColor.none());
         int cursor;
-        /** 버프 줄. 0이 맨 아래. 셰이더가 줄마다 위로 올려 그린다. */
+        /** 위로 올려 그리는 정도. 버프는 줄 번호(0이 맨 아래), 보조무기는 LIFT_*. 셰이더가 처리한다. */
         int row;
 
         void move(int to) {
@@ -229,26 +231,32 @@ final class HudOverlay {
         };
     }
 
-    /** 오른쪽 아래. 무기 카드 왼쪽으로 든 무기의 스킬들, 맨 왼쪽에 보조무기 스킬(F). 반짝이는 중이면 true. */
+    /** 오른쪽 아래. 든 무기 카드와 그 왼쪽에 스킬들. 보조무기와 그 스킬(F)은 뒤에 어둡게 겹친다. 반짝이는 중이면 true. */
     private static boolean drawWeapon(Painter t, Fighter f, State st, long now) {
         ItemInstance w = f.weapon(), off = f.offWeapon();
-        if (off != null) t.image(WEAPON_FONT, "card_back", -50, true);
-        t.image(WEAPON_FONT, "card", -56, true);
-        int x = -90;
+        int card = -72, x = -118;
         boolean flash = false;
-        if (w != null) {
-            t.image(WEAPON_FONT, "weapon_" + w.def.id, -50, true);
-            for (Skill s : ((WeaponDef) w.def).skills) {
-                flash |= drawSkill(t, f, st, now, w, s, x, "key_" + s.key().name().toLowerCase());
-                x -= SKILL_PITCH;
-            }
+        if (off != null) {
+            t.row = LIFT_CARD;
+            t.image(WEAPON_FONT, "card", card + 22, true);
+            t.image(WEAPON_FONT, "weapon_" + off.def.id, card + 28, true);
+            t.image(WEAPON_FONT, "card_shade", card + 22, true);
+            Skill s = ((WeaponDef) off.def).skill;
+            t.row = LIFT_SKILL;
+            if (s != null) flash = drawSkill(t, f, st, now, off, s, x + 14, "key_f", true);
+            t.row = 0;
         }
-        if (off != null && ((WeaponDef) off.def).skill != null)
-            flash |= drawSkill(t, f, st, now, off, ((WeaponDef) off.def).skill, x, "key_f");
+        t.image(WEAPON_FONT, "card", card, true);
+        if (w == null) return flash;
+        t.image(WEAPON_FONT, "weapon_" + w.def.id, card + 6, true);
+        for (Skill s : ((WeaponDef) w.def).skills) {
+            flash |= drawSkill(t, f, st, now, w, s, x, "key_" + s.key().name().toLowerCase(), false);
+            x -= SKILL_PITCH;
+        }
         return flash;
     }
 
-    private static boolean drawSkill(Painter t, Fighter f, State st, long now, ItemInstance w, Skill s, int x, String key) {
+    private static boolean drawSkill(Painter t, Fighter f, State st, long now, ItemInstance w, Skill s, int x, String key, boolean behind) {
         long left = f.skillCooldownLeft(w, s);
         long[] seen = st.skills.computeIfAbsent(w.uid + "/" + s.key(), k -> new long[] {left, -100});
         if (left == 0 && seen[0] > 0 || seen[0] - left > FLASH_CUT) seen[1] = now; // 준비됐거나 크게 줄었다
@@ -256,9 +264,11 @@ final class HudOverlay {
 
         String icon = "skill_" + w.def.id + (s.key() == Skill.Key.RMB ? "" : "_2");
         t.image(SKILL_FONT, GLYPHS.containsKey(icon) ? icon : "skill_" + w.def.id, x + 2, true);
+        if (behind) t.image(SKILL_FONT, "skill_shade", x + 2, true);
         if (left > 0) {
             t.draw(SKILL_FONT, "sweep24", x + 2, true, SWEEP, (int) Math.max(1, Math.round(255.0 * left / Math.max(left, f.skillCooldownTotal(s)))));
-            t.number(SKILL_FONT, "sec_", left >= 20 ? String.valueOf((left + 19) / 20) : String.format("%.1f", left / 20.0), x + 14, 1, true);
+            t.number(SKILL_FONT, "sec_", left >= 20 || behind ? String.valueOf((left + 19) / 20) : String.format("%.1f", left / 20.0),
+                    x + (behind ? 21 : 14), 1, true); // 뒤에 있으면 가리지 않는 오른쪽에 쓴다
         }
         t.image(SKILL_FONT, "skill_frame", x, true);
         long age = now - seen[1];

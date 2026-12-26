@@ -128,8 +128,8 @@ def main():
     add(f, "bar", canvas(BAR_W, BAR_H, BAR_H), 40)
     for c in "0123456789/+":
         add(f, "num_" + ("slash" if c == "/" else "plus" if c == "+" else c), outlined(dots(ttf, c)), 40)
-    add(f, "block_stat", border(18, 18, (0, 0, 0, 0), WHITE, BUFF), 63)
-    add(f, "block_status", border(18, 18, (0, 0, 0, 0), WHITE, DEBUFF), 63)
+    add(f, "block_stat", border(18, 18, (0, 0, 0, 0), BUFF), 63)
+    add(f, "block_status", border(18, 18, (0, 0, 0, 0), DEBUFF), 63)
     add(f, "sweep16", canvas(16, 16, 16), 62)
     for kind in ("stat", "status"):
         for p in sorted((icons / kind).glob("*.png")):
@@ -140,8 +140,8 @@ def main():
     # ---- 무기 ----
     f = "hud_weapon"
     card = cut(border(44, 40, (74, 76, 92, 235), INK, WHITE, WHITE, (38, 40, 52, 255)), 2)
-    add(f, "card_back", card.copy(), 52)
     add(f, "card", card, 46)
+    add(f, "card_shade", cut(Image.new("RGBA", (44, 40), (6, 7, 14, 150)), 2), 46)
     for p in sorted((icons / "weapon").glob("*.png")):
         add(f, f"weapon_{p.stem}", Image.open(p), 42)
 
@@ -151,6 +151,7 @@ def main():
         add(f, f"skill_{p.stem}", Image.open(p), 32)
     add(f, "sweep24", canvas(24, 24, 24), 32)
     add(f, "skill_frame", cut(border(28, 28, (0, 0, 0, 0), INK, WHITE)), 34)
+    add(f, "skill_shade", Image.new("RGBA", (24, 24), (6, 7, 14, 120)), 32)
     add(f, "flash", canvas(40, 40, 40), 40)
     for p in sorted((icons / "key").glob("*.png")):
         add(f, f"key_{p.stem}", Image.open(p), 16)

@@ -34,13 +34,13 @@ layout(location = 4) flat out ivec2 hud;
 void main() {
     vec3 pos = Position;
 #ifdef IS_GUI
-    // DungeonTrain: 빨강 252~254, 초록 64~79인 글자는 HUD 조각이다.
-    // 빨강은 버프 줄(254가 맨 아래), 초록의 8은 화면 오른쪽 끝 기준이라는 뜻.
+    // DungeonTrain: 빨강 250~254, 초록 64~79인 글자는 HUD 조각이다.
+    // 빨강은 위로 올리는 정도(254 = 그대로, 253과 252 = 버프 윗줄, 251 = 보조무기 카드, 250 = 보조무기 스킬), 초록의 8은 화면 오른쪽 끝 기준이라는 뜻.
     ivec3 c = ivec3(Color.rgb * 255.0 + 0.5);
     hud = ivec2(0);
-    if (c.r >= 252 && c.r <= 254 && c.g >= 64 && c.g < 80) {
+    if (c.r >= 250 && c.r <= 254 && c.g >= 64 && c.g < 80) {
         hud = ivec2((c.g & 7) + 1, c.b);
-        pos.y -= float(254 - c.r) * 19.0;
+        pos.y -= c.r == 251 ? 20.0 : c.r == 250 ? 14.0 : float(254 - c.r) * 19.0;
         if ((c.g & 8) != 0) {
             float width = 2.0 / ProjMat[0][0];
             pos.x += width - floor(width * 0.5);
