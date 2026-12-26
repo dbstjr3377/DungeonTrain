@@ -146,6 +146,7 @@ public final class Features {
         List<ItemDef> stock;
         int refreshes;
         List<Foods.Dish> dishes;
+        int meals;
         int standTicks;
         List<StatOffer> gifts;
         Curse curse;
@@ -451,43 +452,39 @@ public final class Features {
 
     // ---- 식당, 휴식, 상점 ----
 
-    /** 음식은 한 번씩만 살 수 있고, 포만감이 100을 넘게 되는 음식은 먹지 못한다. */
+    /** 음식은 한 번씩만 살 수 있고, 두 개를 먹으면 배가 불러 더 먹지 못한다. */
     private static void diner(Station s, Fighter f) {
         Visit v = s.visit(f);
         if (v.dishes == null) v.dishes = Foods.menu(s.host.stage());
         List<Menus.Choice> choices = new ArrayList<>();
-        for (Foods.Dish d : v.dishes) choices.add(act(s, f, dish(f, d), () -> {
-            if (f.satiety + d.food().satiety() > Foods.MAX_SATIETY) Icons.deny(f, "배가 불러서 먹을 수 없다.");
+        for (Foods.Dish d : v.dishes) choices.add(act(s, f, dish(f, d, v.meals >= Foods.MAX_MEALS), () -> {
+            if (v.meals >= Foods.MAX_MEALS) Icons.deny(f, "배가 불러서 먹을 수 없다.");
             else if (pay(f, d.price())) {
                 v.dishes.remove(d);
+                v.meals++;
                 eat(f, d);
             }
             diner(s, f);
         }));
-        Menus.choose(f.player(), "식당 - " + f.money + "원, 포만감 " + Math.round(f.satiety) + "/" + (int) Foods.MAX_SATIETY,
-                choices, List.of(leave("나가기")), false);
+        Menus.choose(f.player(), "식당 - " + f.money + "원, 먹은 음식 " + v.meals + "/" + Foods.MAX_MEALS, choices, List.of(leave("나가기")), false);
     }
 
     private static void eat(Fighter f, Foods.Dish d) {
-        f.satiety = Math.max(0, f.satiety + d.food().satiety());
-        f.digest += d.food().digest();
         d.stats().forEach(f::addPermanent);
         f.heal(f.maxHp() * d.food().heal() / 100);
         String got = String.join(", ", d.stats().entrySet().stream().map(e -> e.getKey().format(e.getValue())).toList());
         Icons.good(f, d.food().name() + (got.isEmpty() ? "" : ": " + got));
-        Icons.sound(f, d.food().satiety() < 0 ? Sound.ENTITY_GENERIC_DRINK : Sound.ENTITY_GENERIC_EAT, 1);
+        Icons.sound(f, Sound.ENTITY_GENERIC_EAT, 1);
     }
 
-    private static ItemStack dish(Fighter f, Foods.Dish d) {
+    private static ItemStack dish(Fighter f, Foods.Dish d, boolean full) {
         Foods.Food o = d.food();
         List<Component> lore = new ArrayList<>();
         lore.add(Icons.text(o.special() ? "특별 음식" : "음식", NamedTextColor.GRAY));
         d.stats().forEach((s, x) -> lore.add(Icons.text(s.format(x), NamedTextColor.GREEN)));
         if (o.heal() > 0) lore.add(Icons.text("체력 " + o.heal() + "% 회복", NamedTextColor.GREEN));
-        if (o.digest() > 0) lore.add(Icons.text("방마다 포만감이 " + o.digest() + " 더 줄어든다", NamedTextColor.GREEN));
         lore.add(Component.empty());
-        boolean full = f.satiety + o.satiety() > Foods.MAX_SATIETY;
-        lore.add(Icons.text("포만감 " + (o.satiety() > 0 ? "+" : "") + o.satiety() + (full ? " (배부름)" : ""), full ? NamedTextColor.RED : NamedTextColor.GRAY));
+        if (full) lore.add(Icons.text("배부름", NamedTextColor.RED));
         lore.add(Icons.text("가격 " + d.price() + "원", f.money >= d.price() ? NamedTextColor.GOLD : NamedTextColor.RED));
         return Icons.of(o.icon(), Icons.text(o.name(), o.special() ? NamedTextColor.RED : NamedTextColor.YELLOW), lore);
     }

@@ -11,7 +11,6 @@ import io.github.dbstjr3377.dungeontrain.mob.MobDef;
 import io.github.dbstjr3377.dungeontrain.mob.MobUnit;
 import io.github.dbstjr3377.dungeontrain.mob.Mobs;
 import io.github.dbstjr3377.dungeontrain.ui.Features;
-import io.github.dbstjr3377.dungeontrain.ui.Foods;
 import io.github.dbstjr3377.dungeontrain.ui.Rewards;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -160,8 +159,6 @@ final class TeamRun {
     private void enter(int next) {
         if (room > 0) Features.clear(area(room));
         room = next;
-        for (Member m : team.members)
-            m.fighter.satiety = Math.max(0, m.fighter.satiety - Foods.DIGEST_PER_ROOM - m.fighter.digest);
         switch (next) {
             case DINER_ROOM, RANDOM_ROOM -> openNext();
             case REST_ROOM -> {

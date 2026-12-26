@@ -165,13 +165,9 @@ public final class CatalogExport {
         m.put("grade", f.special() ? "FOOD_SPECIAL" : "FOOD");
         m.put("tags", List.of());
         m.put("stats", List.of(stats(f.stats())));
-        List<String> desc = new ArrayList<>();
-        if (f.heal() > 0) desc.add("체력 " + f.heal() + "% 회복");
-        desc.add("포만감 " + (f.satiety() > 0 ? "+" : "") + f.satiety());
-        if (f.digest() > 0) desc.add("방마다 포만감이 " + f.digest() + " 더 줄어든다");
-        m.put("desc", desc);
+        m.put("desc", List.of("체력 " + f.heal() + "% 회복"));
         m.put("prices", IntStream.rangeClosed(1, 6).mapToObj(s -> number(Math.round(f.price() * (1 + Foods.PRICE_PER_STAGE * (s - 1)) / 5) * 5)).toList());
-        m.put("icon", f.satiety() < 0 || f.id().endsWith("soup") ? new String[] {"potion", "#E07A4A", "#8A5A3A", "#FFD9A0"}
+        m.put("icon", List.of("lemonade", "sparkling_water").contains(f.id()) || f.id().endsWith("soup") ? new String[] {"potion", "#E07A4A", "#8A5A3A", "#FFD9A0"}
                 : new String[] {"orb", "#D89A4A", "#8A5A2A", "#FFE0A0"});
         return m;
     }
