@@ -161,7 +161,7 @@ def main():
     (DT / "font").mkdir(parents=True, exist_ok=True)
     for name, providers in fonts.items():
         (DT / f"font/{name}.json").write_text(json.dumps({"providers": providers}, separators=(",", ":")) + "\n", encoding="utf-8")
-    advances = {}
+    advances = {"\uf820": 0.5, "\uf821": -0.5}
     for i in range(10):
         advances[chr(0xF800 + i)] = 1 << i
         advances[chr(0xF810 + i)] = -(1 << i)

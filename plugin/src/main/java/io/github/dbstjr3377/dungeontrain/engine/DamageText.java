@@ -267,7 +267,7 @@ public final class DamageText implements Combat.Listener, Listener {
         }
 
         private double height() {
-            double s = Math.clamp(DamageTextStyle.size(total, target.maxHp()), 0.13, 0.28);
+            double s = Math.clamp(DamageTextStyle.size(total, target.maxHp()), 0.13 * DamageTextStyle.SCALE, 0.28 * DamageTextStyle.SCALE);
             return s * label.distanceScale();
         }
 

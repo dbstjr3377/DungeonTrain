@@ -31,10 +31,11 @@ final class Icons {
     static ItemStack of(Material m, Component name, List<Component> lore) {
         ItemStack i = new ItemStack(m);
         i.editMeta(meta -> {
-            meta.displayName(name);
-            meta.lore(lore);
+            meta.displayName(ItemRenderer.menuTitle(name));
+            meta.lore(lore.stream().map(ItemRenderer::menuText).toList());
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
         });
+        ItemRenderer.menuStyle(i);
         return i;
     }
 
@@ -43,7 +44,7 @@ final class Icons {
         ItemStack i = icon.clone();
         List<Component> lore = new ArrayList<>(i.lore() == null ? List.of() : i.lore());
         if (!lore.isEmpty()) lore.add(Component.empty());
-        lore.addAll(List.of(lines));
+        for (Component c : lines) lore.add(ItemRenderer.menuText(c));
         i.lore(lore);
         return i;
     }
