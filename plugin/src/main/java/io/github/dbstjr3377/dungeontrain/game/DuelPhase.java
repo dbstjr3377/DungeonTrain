@@ -2,6 +2,8 @@ package io.github.dbstjr3377.dungeontrain.game;
 
 import io.github.dbstjr3377.dungeontrain.arena.Arena;
 import io.github.dbstjr3377.dungeontrain.core.Combat;
+import io.github.dbstjr3377.dungeontrain.core.Fighter;
+import io.github.dbstjr3377.dungeontrain.engine.DuelBar;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -77,6 +79,10 @@ final class DuelPhase {
                 m.teleport(home(match, m));
             }
         }
+        for (int i = 0; i < 2; i++) {
+            List<Fighter> foes = match.teams[1 - i].members.stream().map(m -> m.fighter).toList();
+            match.teams[i].members.forEach(m -> DuelBar.show(m.fighter, foes));
+        }
         for (int i = 0; i < 2; i++) match.teams[i].tell(Text.of("결투 상대: " + match.teams[1 - i].name(), Text.MAIN));
     }
 
@@ -140,6 +146,7 @@ final class DuelPhase {
         m.state = State.RESULT;
         m.until = Combat.now() + rules.duelResultSeconds * 20L;
         double a = health(m.teams[0]), b = health(m.teams[1]);
+        for (Team t : m.teams) for (Member x : t.members) DuelBar.finish(x.fighter, rules.duelResultSeconds * 20);
         Team winner = a == b ? null : a > b ? m.teams[0] : m.teams[1];
         game.log.duel(stage, m.teams[0], m.teams[1], winner, (Combat.now() - m.fightStartedAt) / 20.0, a, b);
         if (winner != null) winner.wins++;

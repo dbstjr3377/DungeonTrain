@@ -1,6 +1,7 @@
 package io.github.dbstjr3377.dungeontrain.game;
 
 import io.github.dbstjr3377.dungeontrain.arena.Arena;
+import io.github.dbstjr3377.dungeontrain.core.Combat;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -44,7 +45,7 @@ final class GameListener implements Listener {
         if (p.getGameMode() == GameMode.CREATIVE) return;
         p.setGameMode(GameMode.ADVENTURE);
         p.getInventory().clear();
-        p.teleport(Arena.lobby());
+        Combat.teleport(p, Arena.lobby());
     }
 
     @EventHandler
@@ -81,7 +82,7 @@ final class GameListener implements Listener {
                 Game.current().returnToPlace(m);
             } else {
                 p.setFallDistance(0);
-                p.teleport(lobby);
+                Combat.teleport(p, lobby);
             }
         }
     }

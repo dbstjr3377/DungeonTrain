@@ -34,6 +34,7 @@ layout(location = 5) flat out float hudFade;
 #include <minecraft:globals.glsl>
 
 const float SWAP_TICKS = 6.0;
+const float HEAD_DOWN = 13.0;
 
 // DungeonTrain: 주무기를 바꿔 드는 움직임. motion은 플러그인 HudOverlay의 CARD_OUT..SLIDE_RIGHT, start는 시작 시각(월드 시간 16틱 안에서).
 // 돌려주는 값은 앞자리에서 떨어진 거리(xy)와 투명도(z). 두 장이 서로 비켜 가도록 조금 휘어서 움직인다.
@@ -72,6 +73,14 @@ void main() {
             float width = 2.0 / ProjMat[0][0];
             pos.x += width - floor(width * 0.5);
         }
+    }
+    // 초록 80은 결투 상대의 머리. 8x8 그림을 16x16으로 키워 테두리 안으로 내린다.
+    // 꼭짓점이 어느 귀퉁이인지는 스킨 좌표(얼굴 8~16, 모자 40~48)로 안다.
+    if (c.r == 254 && c.g == 80) {
+        hud = ivec2(9, 0);
+        vec2 at = floor(UV0 * 8.0 + 0.5);
+        pos.x += mod(at.x, 4.0) > 1.5 ? 8.0 : 0.0;
+        pos.y += HEAD_DOWN + (at.y > 1.5 ? 8.0 : 0.0);
     }
     // 빨강 218~249는 바꿔 드는 중인 조각. 항상 화면 오른쪽 끝 기준이고, 초록의 8은 움직임 번호의 윗자리다.
     if (c.r >= 218 && c.r < 250 && c.g >= 64 && c.g < 80) {

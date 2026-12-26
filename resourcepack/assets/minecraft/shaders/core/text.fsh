@@ -50,11 +50,12 @@ vec4 calculateFinalColor(vec4 color) {
 #ifdef IS_GUI
 // DungeonTrain: 캔버스 글자는 텍셀의 빨강, 초록에 자기 안의 좌표를, 파랑에 높이를 담고 있다.
 const float BAR_WIDTH = 194.0;
+const float DUEL_WIDTH = 220.0;
 
 vec4 hudPiece(vec4 tex) {
     int kind = hud.x - 1;
     float v = float(hud.y) / 255.0;
-    if (kind == 0) return tex; // 그림 그대로
+    if (kind == 0 || kind == 8) return tex; // 그림 그대로
 
     vec2 p = tex.rg * 255.0 + fract(texCoord0 * vec2(textureSize(Sampler0, 0)));
     float size = tex.b * 255.0;
@@ -87,7 +88,7 @@ vec4 hudPiece(vec4 tex) {
         }
         return vec4(mix(vec3(1.0), vec3(0.72, 0.93, 1.0), v), clamp(a, 0.0, 1.0));
     }
-    float x = p.x / BAR_WIDTH;
+    float x = p.x / (size < 10.0 ? DUEL_WIDTH : BAR_WIDTH); // 높이가 8인 것은 결투 상대 체력바
     float y = p.y / size;
     if (kind == 7) { // 체력 100마다 눈금. 값 x 25 = 최대 체력
         float maxHp = float(hud.y) * 25.0;
@@ -99,11 +100,9 @@ vec4 hudPiece(vec4 tex) {
         return near < (big ? 0.75 : 0.5) && (big || y < 0.5) ? vec4(0.0, 0.0, 0.0, 0.6) : vec4(0.0);
     }
     if (x > v) return vec4(0.0);
-    if (kind == 5) return vec4(0.93, 0.30, 0.22, 0.9);                                              // 방금 잃은 체력
+    if (kind == 5) return vec4(0.93, 0.74, 0.22, 1.0);                                              // 방금 잃은 체력
     if (kind == 6) return vec4(mix(vec3(0.95), vec3(0.68, 0.72, 0.76), y), 1.0);                     // 보호막
-    vec3 green = y < 0.12 ? vec3(0.62, 0.95, 0.55) : mix(vec3(0.29, 0.80, 0.30), vec3(0.07, 0.42, 0.13), y);
-    if ((v - x) * BAR_WIDTH < 1.0) green = vec3(0.80, 1.0, 0.74);
-    return vec4(green, 1.0);
+    return vec4(0.76, 0.16, 0.14, 1.0);                                                             // 체력
 }
 #endif
 

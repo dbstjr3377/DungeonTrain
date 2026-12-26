@@ -25,6 +25,7 @@ import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.object.ObjectContents;
 import org.bukkit.entity.Player;
 
 /**
@@ -34,7 +35,7 @@ import org.bukkit.entity.Player;
  */
 final class HudOverlay {
     /** 셰이더에 알려주는 종류. 리소스팩 core/text.fsh의 kind와 같다. */
-    private static final int IMAGE = 0, SWEEP = 1, FLASH = 2, SPENT = 3, HP = 4, HP_LOST = 5, SHIELD = 6, TICKS = 7;
+    static final int IMAGE = 0, SWEEP = 1, FLASH = 2, SPENT = 3, HP = 4, HP_LOST = 5, SHIELD = 6, TICKS = 7;
     private static final int PER_ROW = 5, MAX_ROWS = 3, PITCH = 19, FLASH_TICKS = 9;
     /** 쿨타임이 한 번에 이만큼(틱) 줄면 반짝인다. */
     private static final int FLASH_CUT = 10;
@@ -59,7 +60,7 @@ final class HudOverlay {
 
     /** 플레이어별로 움직임을 이어 가는 값. */
     private static final class State {
-        double lost = -1;      // 방금 잃은 체력을 보여주는 막대의 오른쪽 끝(체력)
+        double lost = -1;      // 방금 잃은 체력을 보여주는 노란 막대의 오른쪽 끝(체력)
         long lostHold;
         double lastHp;
         /** 스킬마다 마지막으로 본 남은 쿨타임과 반짝이기 시작한 때. */
@@ -93,10 +94,12 @@ final class HudOverlay {
         return m;
     }
 
+    static String glyph(String name) { return GLYPHS.get(name).text; }
+
     static void forget(UUID uuid) { STATES.remove(uuid); }
 
     /** 글자를 원하는 가로 위치에 놓는다. 0은 화면 가운데(right면 오른쪽 끝). 전체 폭은 항상 0이다. */
-    private static final class Painter {
+    static final class Painter {
         final TextComponent.Builder out = Component.text().shadowColor(ShadowColor.none());
         int cursor;
         /** 위로 올려 그리는 정도. 버프는 줄 번호(0이 맨 아래), 들지 않은 주무기는 LIFT_*. 셰이더가 처리한다. */
@@ -125,6 +128,13 @@ final class HudOverlay {
             out.append(Component.text(g.text, Style.style().font(font).color(c).build()));
             cursor += g.width + 1; // 비트맵 글자는 폭 뒤에 한 칸이 붙는다
             return g.width;
+        }
+
+        /** 플레이어 얼굴. 셰이더가 두 배로 키워 (x, 화면 위에서 16)부터 16x16으로 그린다. */
+        void head(Player p, int x) {
+            move(x);
+            out.append(Component.object(ObjectContents.playerHead(p)).color(TextColor.color(254, 80, 0)));
+            cursor += 8;
         }
 
         void image(Key font, String name, int x, boolean right) { draw(font, name, x, right, IMAGE, SOLID); }
@@ -195,7 +205,7 @@ final class HudOverlay {
         if (regen > 0) t.number(BAR_FONT, "num_", "+" + regen, BAR / 2 - 6, 2, false);
     }
 
-    private static int share(double v, double full) {
+    static int share(double v, double full) {
         int n = (int) Math.round(255 * v / full);
         return v > 0 ? Math.max(1, n) : 0;
     }

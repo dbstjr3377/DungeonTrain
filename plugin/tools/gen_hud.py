@@ -21,6 +21,7 @@ DT = ROOT / "resourcepack/assets/dungeontrain"
 HUD_SPRITES = ROOT / "resourcepack/assets/minecraft/textures/gui/sprites/hud"
 
 BAR_W, BAR_H = 194, 12
+DUEL_W, DUEL_H = 220, 8  # 셰이더(core/text.fsh)는 높이 8로 이 막대를 알아본다
 GOLD, GOLD_DARK, INK, WHITE = (200, 170, 110, 255), (92, 72, 36, 255), (9, 12, 18, 255), (255, 255, 255, 255)
 
 BUFF, DEBUFF = (64, 150, 255, 255), (255, 62, 62, 255)  # 버프는 파랑, 디버프는 빨강
@@ -85,6 +86,36 @@ def cut(im, n=1):
     return im
 
 
+def plain(grid):
+    """도트 격자(0/1)를 외곽선 없이. 칸 크기는 outlined와 같다."""
+    im = Image.new("RGBA", (len(grid[0]) + 2, len(grid) + 2))
+    for y, row in enumerate(grid):
+        for x, v in enumerate(row):
+            if v:
+                im.putpixel((x + 1, y + 1), WHITE)
+    return im
+
+
+def duel_frame():
+    """결투 상대 체력바의 테두리. 왼쪽은 머리 자리(16x16)를 비운 검은 외곽선, 20%마다 가시, 오른쪽 끝은 뾰족한 마개."""
+    black, trough = (14, 13, 16, 255), (40, 37, 40, 255)
+    im = Image.new("RGBA", (20 + DUEL_W + 9, 22))
+    d = ImageDraw.Draw(im)
+    d.rectangle((19, 5, 20 + DUEL_W + 1, 16), fill=black)
+    d.rectangle((20, 7, 19 + DUEL_W, 14), fill=trough)
+    for i in range(1, 5):
+        x = 20 + DUEL_W * i // 5
+        for k in range(4):  # 위아래 가시
+            d.line((x - 3 + k, 4 - k, x + 3 - k, 4 - k), fill=black)
+            d.line((x - 3 + k, 17 + k, x + 3 - k, 17 + k), fill=black)
+    end = 20 + DUEL_W
+    for x, half in enumerate((8, 9, 10, 9, 8, 8, 7, 5)):  # 마개
+        d.line((end + x, 11 - half, end + x, 10 + half), fill=black)
+    d.rectangle((0, 1, 19, 20), fill=black)
+    d.rectangle((2, 3, 17, 18), fill=(0, 0, 0, 0))
+    return im
+
+
 def outlined(grid):
     """도트 격자(0/1)에 검은 외곽선 1칸."""
     h, w = len(grid), len(grid[0])
@@ -127,7 +158,7 @@ def main():
     add(f, "bar_frame", frame, 43)
     add(f, "bar", canvas(BAR_W, BAR_H, BAR_H), 40)
     for c in "0123456789/+":
-        add(f, "num_" + ("slash" if c == "/" else "plus" if c == "+" else c), outlined(dots(ttf, c)), 40)
+        add(f, "num_" + ("slash" if c == "/" else "plus" if c == "+" else c), plain(dots(ttf, c)), 40)
     add(f, "block_stat", border(18, 18, (0, 0, 0, 0), BUFF), 63)
     add(f, "block_status", border(18, 18, (0, 0, 0, 0), DEBUFF), 63)
     add(f, "sweep16", canvas(16, 16, 16), 62)
@@ -144,6 +175,26 @@ def main():
     add(f, "card_shade", cut(Image.new("RGBA", (44, 40), (6, 7, 14, 150)), 2), 46)
     for p in sorted((icons / "weapon").glob("*.png")):
         add(f, f"weapon_{p.stem}", Image.open(p), 42)
+
+    # ---- 결투 상대 체력바. 보스바 제목으로 그린다. 제목 윗변은 화면 위에서 3, add의 top은 75 - 화면 위에서의 거리 ----
+    f = "hud_duel"
+    add(f, "duel_frame", duel_frame(), 75 - 13)
+    add(f, "duel_fill", canvas(DUEL_W, DUEL_H, DUEL_H), 75 - 20)
+    for c in "0123456789":
+        add(f, f"dealt_{c}", outlined(dots(ttf, c)), 75 - 4)
+
+    # ---- 이름표 위 체력바. 겹치지 않는 세로 조각을 왼쪽부터 이어 붙인다 ----
+    f = "head_bar"
+    dark, red, line = (24, 22, 26, 255), (206, 42, 36, 255), (0, 0, 0, 255)
+    add(f, "head_cap", Image.new("RGBA", (1, 6), line), 71)
+    for name, color in (("full", red), ("empty", dark)):
+        for w in (1, 2, 4, 8, 16, 32):
+            im = Image.new("RGBA", (w, 6), line)
+            ImageDraw.Draw(im).rectangle((0, 1, w - 1, 4), fill=color)
+            add(f, f"head_{name}_{w}", im, 71)
+        tick = Image.new("RGBA", (1, 6), line)
+        ImageDraw.Draw(tick).rectangle((0, 3, 0, 4), fill=color)
+        add(f, f"head_{name}_tick", tick, 71)
 
     # ---- 스킬 ----
     f = "hud_skill"

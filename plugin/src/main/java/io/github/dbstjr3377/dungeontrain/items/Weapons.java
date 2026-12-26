@@ -329,7 +329,7 @@ public final class Weapons {
             far = dist;
         }
         if (to == null) to = reachable(self, Combat.flat(from), 6);
-        if (to != from) self.entity().teleport(to);
+        if (to != from) Combat.teleport(self.entity(), to);
         Location o = self.location();
         Fx.burst(before, Particle.REVERSE_PORTAL, 12, 0.3);
         Fx.beam(before, self.center(), EYE_COLOR);

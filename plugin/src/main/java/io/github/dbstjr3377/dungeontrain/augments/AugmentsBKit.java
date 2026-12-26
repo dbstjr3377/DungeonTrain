@@ -152,7 +152,7 @@ final class AugmentsBKit {
                 || to.clone().add(0, -0.6, 0).getBlock().isPassable()) return false;
         to.setDirection(dir.multiply(-1));
         to.setPitch(p.getLocation().getPitch());
-        return p.teleport(to);
+        return Combat.teleport(p, to);
     }
 
     /** 대상 쪽으로 낮게 뛰어 돌진한다. */

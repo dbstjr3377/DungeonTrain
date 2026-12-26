@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.Entity;
 import org.bukkit.util.Vector;
 
@@ -180,6 +181,12 @@ public final class Combat {
     /** 속성 피해를 주는 스킬. */
     public static double skill(Fighter self, Combatant target, double mult, Status element) {
         return deal(new DamageInfo(self, target, DamageInfo.Kind.SKILL, self.baseDamage() * mult).element(element));
+    }
+
+    /** 플레이어를 순간이동한다. 머리 위 체력바가 타고 있으면 이동이 막히므로 먼저 내린다(다음 틱에 다시 탄다). */
+    public static boolean teleport(org.bukkit.entity.Entity e, Location to) {
+        if (e instanceof Player) List.copyOf(e.getPassengers()).forEach(e::removePassenger);
+        return e.teleport(to);
     }
 
     // ---- 범위 ----

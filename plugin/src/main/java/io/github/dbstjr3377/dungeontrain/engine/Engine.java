@@ -107,6 +107,7 @@ public final class Engine implements Listener, Combat.Listener {
         }
         Bukkit.getPluginManager().registerEvents(e, plugin);
         Combat.addListener(e);
+        Combat.addListener(new DuelBar.Hits());
         Bukkit.getScheduler().runTaskTimer(plugin, e::tick, 1, 1);
         Bukkit.getOnlinePlayers().forEach(e::hook);
     }
@@ -130,6 +131,8 @@ public final class Engine implements Listener, Combat.Listener {
             update(s, t);
             if (t % 5 == 0) Hud.refresh(f);
             // 리소스팩이 없는 사람에게는 글자로만 보여준다.
+            HeadBar.tick(plugin, f, p);
+            DuelBar.tick(f, p);
             if (p.hasResourcePack()) HudOverlay.tick(f, p);
             else if (t % 5 == 0 && !f.dead) Hud.actionBar(f, p);
         }
@@ -137,6 +140,8 @@ public final class Engine implements Listener, Combat.Listener {
             if (fighters.contains(s.fighter)) return false;
             Hud.clear(s.fighter.uuid, s.player);
             HudOverlay.forget(s.fighter.uuid);
+            HeadBar.forget(s.fighter.uuid);
+            DuelBar.forget(s.fighter.uuid);
             if (s.player != null) s.player.sendActionBar(Component.empty());
             resetVanilla(s.player);
             return true;

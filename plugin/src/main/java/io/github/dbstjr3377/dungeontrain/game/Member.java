@@ -58,7 +58,7 @@ final class Member {
         Player p = player();
         if (p == null || l == null) return;
         p.setFallDistance(0);
-        p.teleport(l);
+        Combat.teleport(p, l);
     }
 
     void tick(Rules rules) {

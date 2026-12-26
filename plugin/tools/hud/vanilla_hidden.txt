@@ -59,3 +59,5 @@ heart/withered_hardcore_full.png:9x9
 heart/withered_hardcore_full_blinking.png:9x9
 heart/withered_hardcore_half.png:9x9
 heart/withered_hardcore_half_blinking.png:9x9
+../boss_bar/white_background.png:182x5
+../boss_bar/white_progress.png:182x5
