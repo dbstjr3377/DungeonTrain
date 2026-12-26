@@ -16,7 +16,7 @@ final class DamageTextStyle {
 
     static final TextColor NORMAL = TextColor.color(0xE86A6A);
     static final TextColor CRIT = TextColor.color(0xFFDB3B);
-    static final TextColor MEGA = TextColor.color(0xFFA81C);
+    static final TextColor MEGA = TextColor.color(0xFFB012);
     static final TextColor FIXED = TextColor.color(0xFFFFFF);
     static final TextColor EMPOWER = TextColor.color(0xF0C766);
     static final TextColor DODGE = TextColor.color(0xD5DEE8);
@@ -40,7 +40,7 @@ final class DamageTextStyle {
 
     /** 피해 숫자. pack이 false면 폰트가 없는 화면이라 아이콘을 빼고 기본 글꼴로 만든다. */
     static Component number(DamageInfo d, int value, boolean pack) {
-        TextColor color = d.crit ? CRIT : element(d.element);
+        TextColor color = d.megaCrit ? MEGA : d.crit ? CRIT : element(d.element);
         Component c = plain(value, color, pack);
         if (pack && d.empowered) c = text(EMPOWER_ICON, EMPOWER, true).append(c);
         if (!d.crit) return c;
