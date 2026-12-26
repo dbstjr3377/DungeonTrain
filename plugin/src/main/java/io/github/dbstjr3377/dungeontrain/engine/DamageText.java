@@ -233,7 +233,7 @@ public final class DamageText implements Combat.Listener, Listener {
             this.pack = pack;
             this.self = d.target.entity() == viewer;
             total = from = d.amount;
-            shown = (int) Math.round(total);
+            shown = Math.max(1, (int) Math.round(total));
             color = DamageTextStyle.element(d.element);
             popAt = Combat.now();
             label = new DamageTextLabel(plugin, viewer, anchor(viewer),
@@ -291,7 +291,7 @@ public final class DamageText implements Combat.Listener, Listener {
             }
 
             long age = now - popAt;
-            int v = (int) Math.round(value(now));
+            int v = Math.max(1, (int) Math.round(value(now)));
             if (v != shown) {
                 shown = v;
                 label.display.text(DamageTextStyle.plain(shown, color, pack));
