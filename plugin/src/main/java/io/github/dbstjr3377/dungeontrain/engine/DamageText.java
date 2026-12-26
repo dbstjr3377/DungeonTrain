@@ -34,7 +34,9 @@ public final class DamageText implements Combat.Listener, Listener {
     private static final int TOTAL_IDLE = 30;
     /** 대상이 죽은 뒤 합계가 남는 시간(틱). */
     private static final int TOTAL_AFTER_DEATH = 14;
-    private static final int TOTAL_FADE = 5;
+    private static final int TOTAL_FADE = 8;
+    /** 튀어나온 숫자가 투명해지기 시작하는 때(수명의 비율). 크기는 줄지 않는다. */
+    private static final double FADE_FROM = 0.6;
     private static final int COUNT_UP = 6;
 
     private static DamageText instance;
@@ -176,7 +178,7 @@ public final class DamageText implements Combat.Listener, Listener {
             reach = side * (dot ? 0.2 : 0.55) * k;
             rise = (dot ? 0.3 : 0.42) * k;
             punch = d.megaCrit ? 2.2 : d.crit ? 1.9 : dot ? 1.2 : 1.55;
-            life = d.megaCrit ? 26 : d.crit ? 21 : dot ? 13 : 17;
+            life = d.megaCrit ? 34 : d.crit ? 27 : dot ? 17 : 22;
             pose(0, 0);
         }
 
@@ -184,8 +186,9 @@ public final class DamageText implements Combat.Listener, Listener {
         boolean tick(long now) {
             int age = (int) (now - born);
             if (age >= life || !label.alive()) return false;
-            // 2틱마다 3틱 뒤 모습으로 보낸다. 조금 겹쳐야 끊기지 않는다.
-            if (age % 2 == 1) pose(Math.min(life, age + 3), 3);
+            // 2틱마다 3틱 뒤 모습으로 보낸다. 조금 겹쳐야 끊기지 않는다. 사라질 때는 투명도가 매끄럽게 매 틱 보낸다.
+            if (age >= life * FADE_FROM - 2) pose(Math.min(life, age + 2), 2);
+            else if (age % 2 == 1) pose(Math.min(life, age + 3), 3);
             return true;
         }
 
@@ -193,9 +196,7 @@ public final class DamageText implements Combat.Listener, Listener {
             double p = (double) t / life;
             double arc = 1 - Math.pow((p - 0.42) / 0.42, 2); // 42%에서 가장 높은 포물선
             double scale = 1 + (punch - 1) * Math.pow(1 - Math.min(1, t / 5.0), 2);
-            double fade = Math.max(0, (p - 0.6) / 0.4);
-            scale *= 1 - 0.7 * fade * fade;
-            label.animate(x + reach * easeOut(p), y + rise * arc, size * scale, 255 - (int) (125 * fade), duration);
+            label.fade(x + reach * easeOut(p), y + rise * arc, size * scale, 1 - Math.max(0, (p - FADE_FROM) / (1 - FADE_FROM)), duration);
         }
     }
 
@@ -279,7 +280,10 @@ public final class DamageText implements Combat.Listener, Listener {
 
         boolean tick(long now) {
             if (!label.alive()) return false;
-            if (now >= endAt) return now < endAt + TOTAL_FADE;
+            if (now >= endAt) {
+                label.fade(0, 0, height(), 1 - (now - endAt + 2) / (double) TOTAL_FADE, 2);
+                return now < endAt + TOTAL_FADE;
+            }
 
             LivingEntity e = target.entity();
             boolean gone = target.dead || e == null || !e.isValid() || e.getWorld() != label.display.getWorld();
@@ -297,8 +301,7 @@ public final class DamageText implements Combat.Listener, Listener {
                 label.display.text(DamageTextStyle.plain(shown, color, pack));
             }
             if (age >= TOTAL_IDLE || now - goneAt >= TOTAL_AFTER_DEATH) {
-                endAt = now;
-                label.animate(0, 0, height() * 0.2, 130, TOTAL_FADE);
+                endAt = now + 1;
             } else if (age > 0 && age <= 8) {
                 label.animate(0, 0, height() * pop(age + 1), 255, 1);
             }

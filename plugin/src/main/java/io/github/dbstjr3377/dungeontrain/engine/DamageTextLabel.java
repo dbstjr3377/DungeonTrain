@@ -20,6 +20,10 @@ final class DamageTextLabel {
     final TextDisplay display;
     /** 외곽선 폰트로 그리는지. false면 기본 글꼴. */
     private final boolean outlined;
+    /** 글자 셰이더가 그리지 않기 시작하는 불투명도(10%). */
+    private static final int LOWEST = 25;
+    /** 불투명도가 128 아래로 내려갔는지. */
+    private boolean low;
 
     DamageTextLabel(Plugin plugin, Player viewer, Location at, Component text, boolean outlined) {
         this.viewer = viewer;
@@ -51,6 +55,20 @@ final class DamageTextLabel {
     double distanceScale() {
         double dist = viewer.getEyeLocation().distance(display.getLocation());
         return Math.clamp(0.5 + dist / 8, 0.7, 2.5);
+    }
+
+    /**
+     * 투명해지면서 바뀐다. seen은 1(그대로)에서 0(안 보임).
+     * 클라이언트는 불투명도를 부호 있는 바이트로 잇기 때문에 128 아래로 바로 보내면 거꾸로 돌아간다. 그 경계는 이어 그리지 않고 한 번에 넘는다.
+     */
+    void fade(double x, double y, double height, double seen, int ticks) {
+        int opacity = LOWEST + (int) Math.round((255 - LOWEST) * Math.clamp(seen, 0, 1));
+        if (opacity < 128 && !low) {
+            low = true;
+            animate(x, y, height, 127, 0);
+        } else {
+            animate(x, y, height, low ? Math.min(127, opacity) : opacity, ticks);
+        }
     }
 
     /** ticks 동안 이 모습으로 부드럽게 바뀐다. height는 숫자 높이(블록), opacity는 128~255. */
