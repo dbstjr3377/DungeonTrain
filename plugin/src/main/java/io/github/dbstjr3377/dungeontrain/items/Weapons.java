@@ -1,14 +1,18 @@
 package io.github.dbstjr3377.dungeontrain.items;
 
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.ahead;
+import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.around;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.bolt;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.closest;
+import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.critHit;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.dash;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.dashThrough;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.hit;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.later;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.loop;
+import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.plunge;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.pull;
+import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.reachable;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.repeat;
 
 import io.github.dbstjr3377.dungeontrain.core.Combat;
@@ -30,10 +34,17 @@ import java.util.List;
 import java.util.Set;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.util.Vector;
 
-/** 무기 20개. 수치는 전부 임시값이다. */
+/**
+ * 무기 20개. 수치는 전부 임시값이다.
+ * 기본 스킬은 우클릭이고, 희귀와 전설은 점프 중 우클릭이나 쉬프트+좌클릭 스킬이 하나 더 있다.
+ * F는 보조무기의 기본 스킬이 나가는 키다. 두 번째 스킬은 무기를 들고 있을 때만 쓴다.
+ */
 public final class Weapons {
     static final Color STEEL = Color.fromRGB(0xE6E6E6);
     static final Color WOOD = Color.fromRGB(0xB08A5A);
@@ -201,7 +212,9 @@ public final class Weapons {
                             Fx.arc(o, 4.5, 360, BLOOD_COLOR);
                             Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.7 + i * 0.15);
                             hit(self, Combat.circle(self, o, 4.5), 0.9);
-                        }))));
+                        })))
+                .skill(new Skill("사신 강림", 11, "착지한 곳 주변 4.5블록에 210% 피해, 출혈 3중첩(4초)",
+                        Weapons::reaperDescent, Skill.Key.AIR_RMB)));
 
         Registry.add(new WeaponDef("eye_whip", "눈 채찍", Rarity.RARE, 64, 0.85, Shape.LINE, 6.5, 1.6)
                 .tag(Tag.SKILL).stat(Stat.HASTE, 10).knockback(0.15)
@@ -216,7 +229,9 @@ public final class Weapons {
                         t.inflict(self, Status.STUN, 1, 1);
                         t.inflict(self, Status.VULNERABLE, 4, 1);
                     });
-                })));
+                }))
+                .skill(new Skill("눈길 도약", 10, "앞 10블록의 가장 먼 적에게 붙어 2.5블록에 220% 피해, 취약 4초",
+                        Weapons::gazeLeap, Skill.Key.SHIFT_LMB)));
 
         Registry.add(new WeaponDef("thunder_katana", "뇌절도", Rarity.RARE, 36, 0.5, Shape.ARC, 3.9, 100)
                 .tag(Tag.KATANA, Tag.SHOCK, Tag.SPEED).element(Status.SHOCK).stat(Stat.MOVE_SPEED, 6).knockback(0.2)
@@ -235,12 +250,16 @@ public final class Weapons {
                             hit(self, List.of(t), 2.5);
                         }
                     });
-                })));
+                }))
+                .skill(new Skill("일섬", 10, "앞 10블록 직선을 한 번에 베어 400% 피해, 감전 3중첩(4초)",
+                        Weapons::flashCut, Skill.Key.SHIFT_LMB)));
 
         Registry.add(new WeaponDef("bounty_greatsword", "현상금 대검", Rarity.RARE, 108, 1.35, Shape.ARC, 4.5, 140)
                 .tag(Tag.EXECUTE, Tag.GOLD).knockback(0.6)
                 .effect("체력 35% 이하인 적에게 피해 +40%\n처치하면 돈 +2", WeaponEffects.BountyGreatsword::new)
-                .skill(new Skill("참수", 12, "뛰어올라 앞 4블록에 210% 피해, 처치하면 쿨타임 -6초", Weapons::behead)));
+                .skill(new Skill("참수", 12, "뛰어올라 앞 4블록에 210% 피해, 처치하면 쿨타임 -6초", Weapons::behead))
+                .skill(new Skill("목 치기", 11, "앞 4.5블록에 160% 피해, 적 체력이 낮으면 256%까지, 처치 시 돈 +3",
+                        Weapons::neckStrike, Skill.Key.AIR_RMB)));
 
         Registry.add(new WeaponDef("glacier_hammer", "빙하 망치", Rarity.RARE, 104, 1.4, Shape.CIRCLE, 3.9, 0)
                 .tag(Tag.CHILL, Tag.TANK).element(Status.CHILL).knockback(0.5)
@@ -261,7 +280,9 @@ public final class Weapons {
                             t.inflict(self, Status.CHILL, 4, 6);
                         });
                     });
-                })));
+                }))
+                .skill(new Skill("빙산 낙하", 12, "착지한 곳 4블록에 130% 피해, 냉기 4중첩, 얼음 파편이 7블록까지 50%",
+                        Weapons::icebergDrop, Skill.Key.AIR_RMB)));
     }
 
     /** 뛰어올랐다가 땅에 닿을 때(늦어도 1.2초 뒤) 내려친다. */
@@ -283,29 +304,121 @@ public final class Weapons {
         });
     }
 
+    private static void reaperDescent(Fighter self) {
+        plunge(self, 0.25, BLOOD_COLOR, o -> {
+            Fx.arc(o, 4.5, 360, BLOOD_COLOR);
+            Fx.ring(o, 3, Color.BLACK);
+            around(o, 3.5, 8, p -> Fx.burst(p.add(0, 0.4, 0), Particle.SOUL, 2, 0.2));
+            Fx.sound(o, Sound.ITEM_MACE_SMASH_GROUND, 0.8, 0.7);
+            Fx.sound(o, Sound.ENTITY_WITHER_SKELETON_HURT, 0.7, 0.6);
+            hit(self, Combat.circle(self, o, 4.5), 2.1, t -> t.inflict(self, Status.BLEED, 4, 3));
+        });
+    }
+
+    /** 앞쪽에서 갈 수 있는 가장 먼 적 앞으로 간다. 그런 적이 없으면 앞으로 6칸. */
+    private static void gazeLeap(Fighter self) {
+        Location from = self.location(), before = self.center(), to = null;
+        double far = 0;
+        for (Combatant t : Combat.line(self, 10, 3)) {
+            Vector v = t.location().toVector().subtract(from.toVector()).setY(0);
+            double dist = v.length(), go = dist - t.entity().getWidth() / 2 - 0.9;
+            if (dist <= far) continue;
+            Location at = go > 0 ? reachable(self, v, go) : from;
+            if (at.distance(from) < go - 0.3) continue; // 중간에 막혔다
+            to = at;
+            far = dist;
+        }
+        if (to == null) to = reachable(self, Combat.flat(from), 6);
+        if (to != from) self.entity().teleport(to);
+        Location o = self.location();
+        Fx.burst(before, Particle.REVERSE_PORTAL, 12, 0.3);
+        Fx.beam(before, self.center(), EYE_COLOR);
+        Fx.ring(o, 2.5, EYE_COLOR);
+        Fx.sound(o, Sound.ENTITY_PLAYER_TELEPORT, 0.8, 1.3);
+        hit(self, Combat.circle(self, o, 2.5), 2.2, t -> {
+            Fx.ring(t.location(), 0.8, EYE_COLOR);
+            t.inflict(self, Status.VULNERABLE, 4, 1);
+        });
+    }
+
+    private static void flashCut(Fighter self) {
+        Location o = self.location();
+        Fx.line(o, 10, SHOCK_COLOR);
+        later(self, 3, () -> Fx.line(o, 10, STEEL)); // 잔상
+        Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 1.7);
+        Fx.sound(o, Sound.ITEM_TRIDENT_THUNDER, 0.35, 1.9);
+        hit(self, Combat.line(self, 10, 2), 4, t -> {
+            Fx.burst(t.center(), Particle.ELECTRIC_SPARK, 10, 0.3);
+            t.inflict(self, Status.SHOCK, 4, 3);
+        });
+    }
+
+    private static void neckStrike(Fighter self) {
+        plunge(self, 0.4, GOLD_COLOR, o -> {
+            Fx.arc(o, 4.5, 120, STEEL);
+            Fx.beam(ahead(o, 1.8).add(0, 2.6, 0), ahead(o, 4.3).add(0, 0.2, 0), GOLD_COLOR);
+            Fx.sound(o, Sound.ITEM_MACE_SMASH_GROUND, 0.8, 0.8);
+            Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1, 0.6);
+            List<Combatant> in = Combat.sector(self, 4.5, 120);
+            for (Combatant t : in) hit(self, List.of(t), 1.6 * (1 + 0.6 * t.missingHpRatio()));
+            int kills = (int) in.stream().filter(t -> t.dead).count();
+            if (kills == 0) return;
+            self.addMoney(3 * kills);
+            Fx.sound(o, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7, 0.8);
+        });
+    }
+
+    /** 착지 피해 뒤에 얼음 파편 8개가 사방으로 퍼진다. 파편은 적마다 한 번만 맞는다. */
+    private static void icebergDrop(Fighter self) {
+        plunge(self, 0.25, CHILL_COLOR, o -> {
+            BlockData ice = Material.PACKED_ICE.createBlockData();
+            Fx.ring(o, 4, CHILL_COLOR);
+            around(o, 2.5, 8, p -> p.getWorld().spawnParticle(Particle.BLOCK, p.add(0, 0.3, 0), 5, 0.3, 0.2, 0.3, 0, ice));
+            Fx.sound(o, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 0.9, 0.9);
+            Fx.sound(o, Sound.BLOCK_GLASS_BREAK, 0.9, 0.6);
+            hit(self, Combat.circle(self, o, 4), 1.3, t -> t.inflict(self, Status.CHILL, 4, 4));
+            Set<Combatant> seen = new HashSet<>();
+            repeat(self, 3, 5, 1, i -> around(o, 1.4 + i * 1.4, 8, p -> {
+                Vector out = p.toVector().subtract(o.toVector()).normalize().multiply(0.9);
+                Fx.beam(p.clone().add(0, 0.5, 0), p.clone().add(out).add(0, 0.5, 0), CHILL_COLOR);
+                List<Combatant> in = Combat.circle(self, p, 0.8);
+                in.removeIf(t -> !seen.add(t));
+                hit(self, in, 0.5);
+            }));
+        });
+    }
+
     // ---- 전설: 사거리 4.5~5.5, 초당 약 120 ----
 
     private static void legendary() {
         Registry.add(new WeaponDef("nothung", "노퉁", Rarity.LEGENDARY, 68, 0.65, Shape.ARC, 4.8, 120)
                 .tag(Tag.FIXED).stat(Stat.POWER, 8)
                 .effect("공격을 맞힐 때마다 고정 피해 +2\n(5초, 최대 10중첩)", WeaponEffects.Nothung::new)
-                .skill(new Skill("용살검", 11, "0.5초 뒤 앞 10블록에 350% 피해, 고정 피해 중첩마다 +20%", Weapons::dragonSlay)));
+                .skill(new Skill("용살검", 11, "0.5초 뒤 앞 10블록에 350% 피해, 고정 피해 중첩마다 +20%", Weapons::dragonSlay))
+                .skill(new Skill("검기 해방", 10, "앞 9블록에 검기 5줄로 240% 피해, 고정 피해 중첩을 소모해 하나당 +30%",
+                        Weapons::bladeRelease, Skill.Key.SHIFT_LMB)));
 
         Registry.add(new WeaponDef("devil_blood_sword", "악마의 피 검", Rarity.LEGENDARY, 70, 0.6, Shape.ARC, 4.6, 130)
                 .tag(Tag.LIFESTEAL, Tag.VITALITY, Tag.BLEED).stat(Stat.LIFESTEAL, 8)
                 .effect("잃은 체력 1%마다 피해 +0.6%\n공격을 맞히면 현재 체력 2% 소모", WeaponEffects.DevilBloodSword::new)
                 .skill(new Skill("피의 향연", 13, "현재 체력 15% 소모, 5블록에 320% 피해와 출혈 4중첩, 4초간 공속 +40%",
-                        Weapons::bloodFeast)));
+                        Weapons::bloodFeast))
+                .skill(new Skill("피의 갑주", 14, "현재 체력 20%를 1.5배 보호막(5초)으로, 5블록을 밀치며 120% 피해",
+                        Weapons::bloodArmor, Skill.Key.SHIFT_LMB)));
 
         Registry.add(new WeaponDef("eclipse_katana", "월식", Rarity.LEGENDARY, 52, 0.5, Shape.ARC, 4.6, 110)
                 .tag(Tag.KATANA, Tag.CRIT, Tag.EXECUTE).stat(Stat.CRIT_CHANCE, 12).knockback(0.2)
                 .effect("3번째 공격마다 8블록 검기(70%)\n체력 30% 이하인 적은 반드시 치명타", WeaponEffects.EclipseKatana::new)
-                .skill(new Skill("월영난무", 14, "8블록 안을 8번 베어 60%씩, 마지막에 6블록 200% 피해", Weapons::moonDance)));
+                .skill(new Skill("월영난무", 14, "8블록 안을 8번 베어 60%씩, 마지막에 6블록 200% 피해", Weapons::moonDance))
+                .skill(new Skill("월광 낙하", 12, "떨어지며 앞 5.5블록 반원을 베어 280% 피해, 반드시 치명타",
+                        Weapons::moonfall, Skill.Key.AIR_RMB)));
 
         Registry.add(new WeaponDef("sun_greatsword", "태양 대검", Rarity.LEGENDARY, 132, 1.4, Shape.ARC, 5.4, 160)
                 .tag(Tag.BURN, Tag.SKILL).element(Status.BURN).stat(Stat.HASTE, 15).knockback(0.6)
                 .effect("3번째 공격마다 피해 140%,\n화상 3중첩(4초)", WeaponEffects.SunGreatsword::new)
-                .skill(new Skill("낙일", 14, "앞 5블록에 태양을 떨궈 1초 뒤 5블록 250% 피해, 화상 3중첩", Weapons::fallingSun)));
+                .skill(new Skill("낙일", 14, "앞 5블록에 태양을 떨궈 1초 뒤 5블록 250% 피해, 화상 3중첩", Weapons::fallingSun))
+                .skill(new Skill("흑점 폭발", 13, "착지한 곳 4.5블록에 180%(화상 중이면 250%) 피해, 화상 2중첩(4초)",
+                        Weapons::sunspot, Skill.Key.AIR_RMB)));
     }
 
     private static void dragonSlay(Fighter self) {
@@ -385,6 +498,70 @@ public final class Weapons {
                 t.knockback(c, 0.8);
                 t.inflict(self, Status.BURN, 4, 3);
             });
+        });
+    }
+
+    /** 검기 5줄이 15도 간격으로 뻗는다. 여러 줄에 닿아도 적마다 한 번만 맞는다. */
+    private static void bladeRelease(Fighter self) {
+        Location o = self.location();
+        double mult = 2.4 + 0.3 * self.buffStacks(WeaponEffects.NOTHUNG_KEY);
+        self.clearBuff(WeaponEffects.NOTHUNG_KEY);
+        self.recalc();
+        Fx.sound(o, Sound.ENTITY_BREEZE_SHOOT, 0.8, 0.8);
+        Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1, 0.7);
+        Set<Combatant> seen = new HashSet<>();
+        repeat(self, 0, 5, 1, i -> {
+            for (int a = -30; a <= 30; a += 15) {
+                Location dir = o.clone();
+                dir.setYaw(o.getYaw() + a);
+                Fx.arc(ahead(dir, 2 * i - 0.5), 1.5, 60, a == 0 ? STEEL : GOLD_COLOR);
+                List<Combatant> in = Combat.circle(self, ahead(dir, 1 + 2 * i), 1.1);
+                in.removeIf(t -> !seen.add(t));
+                hit(self, in, mult, t -> Fx.burst(t.center(), Particle.CRIT, 8, 0.3));
+            }
+        });
+    }
+
+    private static void bloodArmor(Fighter self) {
+        Location o = self.location();
+        double before = self.hp();
+        self.setHp(Math.max(1, before * 0.8));
+        self.addShield((before - self.hp()) * 1.5, 5);
+        for (double y = 0; y <= 1; y += 0.5) Fx.ring(o.clone().add(0, y, 0), 0.9, BLOOD_COLOR);
+        Fx.ring(o, 3, BLOOD_COLOR);
+        Fx.ring(o, 5, BLOOD_COLOR);
+        Fx.sound(o, Sound.ENTITY_WARDEN_HEARTBEAT, 1, 1.2);
+        Fx.sound(o, Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1, 0.7);
+        hit(self, Combat.circle(self, o, 5), 1.2, t -> t.knockback(o, 1.3));
+    }
+
+    private static void moonfall(Fighter self) {
+        plunge(self, 0.35, MOON_COLOR, o -> {
+            // 가운데가 두꺼운 초승달
+            Fx.arc(o, 5.5, 180, MOON_COLOR);
+            Fx.arc(o, 5.1, 120, MOON_COLOR);
+            Fx.arc(o, 4.7, 70, MOON_COLOR);
+            Fx.burst(ahead(o, 4).add(0, 0.8, 0), Particle.END_ROD, 8, 0.8);
+            Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1, 0.8);
+            Fx.sound(o, Sound.ITEM_TRIDENT_RIPTIDE_1, 0.6, 1.5);
+            critHit(self, Combat.sector(self, 5.5, 180), 2.8);
+        });
+    }
+
+    private static void sunspot(Fighter self) {
+        plunge(self, 0.25, BURN_COLOR, o -> {
+            Fx.ring(o, 1.5, Color.BLACK);
+            Fx.ring(o, 4.5, BURN_COLOR);
+            around(o, 3, 10, p -> {
+                Fx.burst(p.add(0, 0.4, 0), Particle.FLAME, 4, 0.25);
+                Fx.burst(p, Particle.LAVA, 1, 0.1);
+            });
+            Fx.sound(o, Sound.ENTITY_GENERIC_EXPLODE, 0.9, 0.7);
+            for (Combatant t : Combat.circle(self, o, 4.5))
+                hit(self, List.of(t), t.has(Status.BURN) ? 2.5 : 1.8, x -> {
+                    x.knockback(o, 0.6);
+                    x.inflict(self, Status.BURN, 4, 2);
+                });
         });
     }
 }
