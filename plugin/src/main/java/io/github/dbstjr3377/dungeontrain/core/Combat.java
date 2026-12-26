@@ -126,8 +126,9 @@ public final class Combat {
                 d.amount *= pvpMultiplier;
                 fixed *= pvpMultiplier;
             }
-            d.fixed = fixed;
             d.amount = Math.max(1, d.amount + fixed);
+            // 속성 없이 방어력을 무시하는 추가 피해는 전부 고정 피해로 본다.
+            d.fixed = d.kind == DamageInfo.Kind.EFFECT && d.ignoreDefense && d.element == null ? d.amount : fixed;
 
             double left = d.amount;
             double sh = t.shield();

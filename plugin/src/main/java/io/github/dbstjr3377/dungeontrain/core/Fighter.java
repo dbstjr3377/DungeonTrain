@@ -195,8 +195,8 @@ public final class Fighter extends Combatant {
         StatSheet s = new StatSheet();
         s.addAll(permanent, 1);
         ItemInstance w = weapon();
-        if (w != null) s.addAll(w.def.stats, w.levelMult());
-        for (ItemInstance a : accessories) if (a != null) s.addAll(a.def.stats, a.levelMult());
+        if (w != null) s.addAll(w.stats(), 1);
+        for (ItemInstance a : accessories) if (a != null) s.addAll(a.stats(), 1);
         for (AugmentDef a : augments) s.addAll(a.stats, 1);
         long now = Combat.now();
         buffs.values().removeIf(b -> b.until <= now);
