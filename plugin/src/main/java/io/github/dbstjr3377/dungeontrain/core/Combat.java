@@ -116,8 +116,12 @@ public final class Combat {
                 d.amount *= 1 - Math.min(60, tgt.stat(Stat.DAMAGE_REDUCTION)) / 100;
             }
             if (d.cancelled) return 0;
-            d.amount *= 1 + 0.03 * t.stacks(Status.SHOCK) + (t.has(Status.VULNERABLE) ? 0.25 : 0);
-            if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.has(Status.SHOCK) ? Math.min(0, t.defense()) : t.defense());
+            if (t.has(Status.VULNERABLE)) d.amount *= 1.25;
+            // 감전으로 늘어난 피해와 감전 속성 추가 피해는 방어력을 무시한다. 대상의 방어력은 그대로다.
+            double shock = d.amount * 0.03 * t.stacks(Status.SHOCK);
+            if (d.kind == DamageInfo.Kind.EFFECT && d.element == Status.SHOCK) d.ignoreDefense = true;
+            if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.defense());
+            d.amount += shock;
             if (src != null && tgt != null) {
                 d.amount *= pvpMultiplier;
                 fixed *= pvpMultiplier;
