@@ -20,13 +20,13 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 
 /**
- * 던그리드식 툴팁. 이름 1.5배, 종류와 스킬 이름 1배, 나머지 0.5배.
+ * 던그리드식 툴팁. 이름 1배, 종류와 스킬 이름 0.7배, 나머지 0.5배.
  * 좌표는 툴팁 왼쪽 위가 (0, 0)이다. 가로는 반 칸 단위(half)로 센다. 폰트와 그림은 plugin/tools/gen_tooltip.py가 만든다.
  */
 final class Tooltip {
     static final Key STYLE = Key.key("dungeontrain", "item");
-    private static final int MIN_WIDTH = 170, ROW = 8, ICON_SPACE = 31, SIDE_SPACE = 27;
-    private static final int[] PANEL_HEIGHTS = {30, 36, 44, 52};
+    private static final int MIN_WIDTH = 150, ROW = 8, ICON_SPACE = 31, SIDE_SPACE = 27;
+    private static final int[] PANEL_HEIGHTS = {36, 46, 56};
     private static final TextColor SKILL_NAME = TextColor.color(0xFFE14D);
 
     private record Glyph(String text, int width) {}
@@ -65,12 +65,12 @@ final class Tooltip {
     private final List<Line> lines = new ArrayList<>();
     private final int width;
     /** 다음 0.5배 글자의 기준선. 폰트를 다섯 벌만 두려고 늘 홀수로 맞춘다. */
-    private int baseline = 29;
+    private int baseline = 23;
 
     Tooltip(String name, TextColor color, String category) {
-        width = Math.max(MIN_WIDTH, (dots(name) * 3 + 1) / 2 + 12 + dots(category));
-        text(0, 0, "tip_title", 3, name, color);
-        text(0, (width - dots(category)) * 2, "tip_one_10", 2, category, NamedTextColor.WHITE);
+        width = Math.max(MIN_WIDTH, dots(name) + 12 + mid(category));
+        text(0, 0, "tip_title", 1, name, color);
+        text(0, (width - mid(category)) * 2, "tip_mid_5", 0.7, category, NamedTextColor.WHITE);
     }
 
     private static Properties read(String path) {
@@ -88,23 +88,25 @@ final class Tooltip {
     /** 1배에서의 폭. */
     private static int dots(String s) { return s.codePoints().map(c -> WIDTHS.getOrDefault(c, 14)).sum(); }
 
+    /** 0.7배에서의 폭. */
+    private static int mid(String s) { return (int) Math.ceil(dots(s) * 0.7); }
+
     private Line line(int i) {
         while (lines.size() <= i) lines.add(new Line());
         return lines.get(i);
     }
 
-    /** scale: 반 칸 단위 배율(1.5배 = 3, 1배 = 2, 0.5배 = 1). */
-    private void text(int line, int x, String font, int scale, String s, TextColor c) {
+    private void text(int line, int x, String font, double scale, String s, TextColor c) {
         Line l = line(line);
         l.move(x);
         l.out.append(Component.text(s, Style.style().font(font(font)).color(c).build()));
-        l.cursor += dots(s) * scale;
+        l.cursor += (int) Math.round(dots(s) * scale * 2);
     }
 
     /** 0.5배 글자. 첫 줄 뒤에는 2칸이 더 떨어져 있다. */
     private void half(int x, int base, String s, TextColor c) {
         int d = base - 9;
-        text(d / 10, x, "tip_half_" + d % 10, 1, s, c);
+        text(d / 10, x, "tip_half_" + d % 10, 0.5, s, c);
     }
 
     private void image(int line, int x, String name) {
@@ -145,7 +147,7 @@ final class Tooltip {
         int top = first * 10 + 2;
         List<String> desc = wrap(s.description(), width - ICON_SPACE - SIDE_SPACE);
         int height = PANEL_HEIGHTS[PANEL_HEIGHTS.length - 1];
-        for (int h : PANEL_HEIGHTS) if (h >= 23 + (desc.size() - 1) * ROW + 5) { height = h; break; }
+        for (int h : PANEL_HEIGHTS) if (h >= 21 + (desc.size() - 1) * ROW + 5) { height = h; break; }
         for (int w = width, x = 0, bit = 128; bit > 0; bit >>= 1)
             while (w >= bit) {
                 image(first - 1, x, "panel_" + bit + "_" + height);
@@ -153,8 +155,8 @@ final class Tooltip {
                 w -= bit;
             }
         image(first, 3, icon);
-        text(first, ICON_SPACE * 2, "tip_one_7", 2, s.name(), SKILL_NAME);
-        for (int i = 0; i < desc.size(); i++) half(ICON_SPACE * 2, top + 23 + i * ROW, desc.get(i), NamedTextColor.WHITE);
+        text(first, ICON_SPACE * 2, "tip_mid_5", 0.7, s.name(), SKILL_NAME);
+        for (int i = 0; i < desc.size(); i++) half(ICON_SPACE * 2, top + 21 + i * ROW, desc.get(i), NamedTextColor.WHITE);
 
         String key = "key_" + s.key().name().toLowerCase();
         image(first, width - 3 - IMAGES.get(key).width, key);
@@ -164,7 +166,7 @@ final class Tooltip {
         half(x * 2, top + 25, sec, NamedTextColor.WHITE);
         image(first, x - 8, "cooldown");
         half((x - 8) * 2 - dots("("), top + 25, "(", NamedTextColor.WHITE);
-        baseline = top + height + 11;
+        baseline = top + height + 5;
         if (baseline % 2 == 0) baseline++;
         return this;
     }
@@ -190,9 +192,9 @@ final class Tooltip {
         return out;
     }
 
-    /** 메뉴 버튼처럼 배치가 필요 없는 글: 이름 1배, 설명 0.5배. */
+    /** 메뉴 버튼처럼 배치가 필요 없는 글: 이름 0.7배, 설명 0.5배. */
     static Component plain(Component c, boolean title) {
-        return Component.text().font(font(title ? "tip_one_2" : "tip_half_0")).decoration(TextDecoration.ITALIC, false)
+        return Component.text().font(font(title ? "tip_mid_1" : "tip_half_0")).decoration(TextDecoration.ITALIC, false)
                 .shadowColor(ShadowColor.none()).append(c).build();
     }
 }

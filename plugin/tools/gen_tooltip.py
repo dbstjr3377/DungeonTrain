@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 DT = ROOT / "resourcepack/assets/dungeontrain"
 TEX = DT / "textures/font/tip"
-PANEL_HEIGHTS = (30, 36, 44, 52)
+PANEL_HEIGHTS = (36, 46, 56)
 PPEM = 40  # 도트 한 칸 = 3텍셀
 
 
@@ -35,9 +35,11 @@ def main():
         sys.exit(__doc__)
     shutil.copy(sys.argv[1], DT / "font/gyeolui.ttf")
     one = 40 / 3
-    text_font("tip_title", one * 1.5, 10)
-    for shift in (2, 7, 10):
-        text_font(f"tip_one_{shift}", one, shift)
+    for old in (DT / "font").glob("tip_*.json"):
+        old.unlink()
+    text_font("tip_title", one, 5)
+    for shift in (1, 5):
+        text_font(f"tip_mid_{shift}", one * 0.7, shift)
     for shift in (0, 2, 4, 6, 8):
         text_font(f"tip_half_{shift}", one / 2, shift)
 
