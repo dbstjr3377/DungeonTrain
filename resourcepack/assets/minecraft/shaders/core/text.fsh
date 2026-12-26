@@ -1,0 +1,136 @@
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+
+// 바닐라 26.3 core/text.fsh에 HUD 처리만 더한 것. "DungeonTrain" 표시가 있는 부분이 추가분이다.
+
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+#include <minecraft:fog.glsl>
+#endif
+
+#include <minecraft:dynamictransforms.glsl>
+#include <minecraft:oit.glsl>
+
+uniform sampler2D Sampler0;
+
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+layout(location = 0) in float sphericalVertexDistance;
+layout(location = 1) in float cylindricalVertexDistance;
+#endif
+
+layout(location = 2) in vec4 vertexColor;
+layout(location = 3) in vec2 texCoord0;
+#ifdef IS_GUI
+layout(location = 4) flat in ivec2 hud;
+#endif
+
+#ifndef OIT_ALPHA_ONLY
+layout(location = 0) out vec4 fragColor;
+#endif
+
+vec4 calculateFinalColor(vec4 color) {
+    #ifdef OIT_ACCUMULATE
+    color = sampleColorForAccumulation(color);
+    #endif
+
+    #if !defined(IS_SEE_THROUGH) && !defined(IS_GUI)
+
+    #ifdef OIT_ACCUMULATE
+    vec4 fogColor = vec4(FogColor.rgb * color.a, FogColor.a);
+    #else
+    vec4 fogColor = FogColor;
+    #endif
+
+    color = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, fogColor);
+    #endif
+
+    return color;
+}
+
+#ifdef IS_GUI
+// DungeonTrain: 캔버스 글자는 텍셀의 빨강, 초록에 자기 안의 좌표를, 파랑에 높이를 담고 있다.
+const float BAR_WIDTH = 194.0;
+
+vec4 hudPiece(vec4 tex) {
+    int kind = hud.x - 1;
+    float v = float(hud.y) / 255.0;
+    if (kind == 0) return tex; // 그림 그대로
+
+    vec2 p = tex.rg * 255.0 + fract(texCoord0 * vec2(textureSize(Sampler0, 0)));
+    float size = tex.b * 255.0;
+    if (tex.a < 0.5) return vec4(0.0);
+
+    if (kind == 1 || kind == 3) {
+        // 원형 쿨타임. v = 남은 비율. 12시부터 시계 방향으로 1(스킬)은 밝아지고 3(버프)은 어두워진다
+        vec2 d = p - size * 0.5;
+        float turn = fract(atan(d.x, -d.y) / 6.2831853);
+        float done = 1.0 - v;
+        float angle = done * 6.2831853;
+        vec2 hand = vec2(sin(angle), -cos(angle));
+        float line = dot(d, hand) > 0.0 ? abs(d.x * hand.y - d.y * hand.x) : 9.0;
+        if (d.y < 0.0) line = min(line, abs(d.x) + 0.15);
+        float edge = 1.0 - smoothstep(0.35, 0.75, line);
+        vec4 shade = (turn > done) == (kind == 1) ? vec4(0.02, 0.03, 0.08, 0.66) : vec4(1.0, 1.0, 1.0, 0.0);
+        return mix(shade, vec4(1.0, 1.0, 1.0, 0.95), edge);
+    }
+    if (kind == 2) { // 반짝임. v = 진행도. 가운데 아이콘(24) 바깥으로 테두리가 퍼진다
+        vec2 d = abs(p - size * 0.5);
+        float box = max(d.x, d.y) - 12.0;
+        float fade = 1.0 - v;
+        float a = 0.0;
+        if (box < 0.0) {
+            float band = (p.x + p.y) / size * 0.5;           // 비스듬히 지나가는 빛
+            a = 0.85 * fade * fade * fade + 0.8 * fade * (1.0 - smoothstep(0.0, 0.13, abs(band - (0.15 + v * 0.9))));
+        } else {
+            float ring = v * 7.0;
+            a = fade * (1.0 - smoothstep(0.4, 2.2, abs(box - ring)));
+        }
+        return vec4(mix(vec3(1.0), vec3(0.72, 0.93, 1.0), v), clamp(a, 0.0, 1.0));
+    }
+    float x = p.x / BAR_WIDTH;
+    float y = p.y / size;
+    if (kind == 7) { // 체력 100마다 눈금. 값 x 25 = 최대 체력
+        float maxHp = float(hud.y) * 25.0;
+        float unit = 100.0 / maxHp * BAR_WIDTH;
+        float at = mod(p.x, unit);
+        bool big = mod(floor(p.x / unit + 0.5), 10.0) < 0.5;
+        if (p.x < 1.0 || p.x < unit * 0.5) return vec4(0.0);
+        float near = min(at, unit - at);
+        return near < (big ? 0.75 : 0.5) && (big || y < 0.5) ? vec4(0.0, 0.0, 0.0, 0.6) : vec4(0.0);
+    }
+    if (x > v) return vec4(0.0);
+    if (kind == 5) return vec4(0.93, 0.30, 0.22, 0.9);                                              // 방금 잃은 체력
+    if (kind == 6) return vec4(mix(vec3(0.95), vec3(0.68, 0.72, 0.76), y), 1.0);                     // 보호막
+    vec3 green = y < 0.12 ? vec3(0.62, 0.95, 0.55) : mix(vec3(0.29, 0.80, 0.30), vec3(0.07, 0.42, 0.13), y);
+    if ((v - x) * BAR_WIDTH < 1.0) green = vec3(0.80, 1.0, 0.74);
+    return vec4(green, 1.0);
+}
+#endif
+
+void main() {
+    #ifdef IS_GRAYSCALE
+    vec4 texColor = texture(Sampler0, texCoord0).rrrr;
+    #else
+    vec4 texColor = texture(Sampler0, texCoord0);
+    #endif
+
+    vec4 color = texColor * vertexColor * ColorModulator;
+    #ifdef IS_GUI
+    if (hud.x > 0) { // DungeonTrain
+        color = hudPiece(texColor);
+        color.a *= vertexColor.a * ColorModulator.a;
+        if (color.a < 0.01) discard;
+        fragColor = color;
+        return;
+    }
+    #endif
+
+    if (color.a < 0.1) {
+        discard;
+    }
+
+    #ifdef OIT_ALPHA_ONLY
+    executeAlphaOnlyPhase(gl_FragCoord.z, color.a);
+    #else
+    fragColor = calculateFinalColor(color);
+    #endif
+}

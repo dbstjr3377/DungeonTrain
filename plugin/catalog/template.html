@@ -188,8 +188,8 @@ function icon([shape, ...colors]) {
 }
 
 const ALL = DATA.entries.map((e, order) => {
-  const text = [e.desc.join('\n'), e.skill ? e.skill[2] : ''].join('\n');
-  const words = [e.id, e.name, text, e.skill?.[0], e.element?.[1], ...e.tags.map(t => tagName[t]), ...e.stats[0].map(s => statOf[s[0]].label)];
+  const text = [e.desc.join('\n'), ...(e.skills || []).map(s => s[2])].join('\n');
+  const words = [e.id, e.name, text, ...(e.skills || []).flatMap(s => [s[0], s[3]]), e.element?.[1], ...e.tags.map(t => tagName[t]), ...e.stats[0].map(s => statOf[s[0]].label)];
   return {...e, order, g: grade[e.grade], svg: icon(e.icon || ['crystal', ...(GEM[e.grade] || GEM.SILVER)]),
     says: new Set(STATS.filter(s => text.search(s.re) >= 0).map(s => s.id)), hay: words.join(' ').replace(/\s/g, '').toLowerCase()};
 });
@@ -290,7 +290,7 @@ ${statsOf(e).length ? `<ul class="stats">${statsOf(e).map(([id, v, text]) => {
   }).join('')}</ul>` : ''}
 ${said.length ? `<div class="said">${said.map(id => `<span>설명에서 언급: ${statBy[id].label}</span>`).join('')}</div>` : ''}
 ${e.desc.length ? `<p class="desc">${hl(e.desc.join('\n'))}</p>` : ''}
-${e.skill ? `<div class="skill"><b>${hl(e.skill[0])}<span>우클릭 · ${fmt(e.skill[1])}초</span></b><p>${hl(e.skill[2])}</p></div>` : ''}
+${(e.skills || []).map(s => `<div class="skill"><b>${hl(s[0])}<span>${s[3]} · ${fmt(s[1])}초</span></b><p>${hl(s[2])}</p></div>`).join('')}
 <div class="foot"><code>${e.id}</code>${e.price ? `<span>가격 ${e.price}원 · 판매 ${at(e.sell)}원</span>` : ''}</div></article>`;
 }
 

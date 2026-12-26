@@ -225,13 +225,13 @@ public final class AugmentsA {
                 .tag(Tag.SKILL).stat(Stat.HASTE, 40).stat(Stat.SKILL_POWER, 40)
                 .effect("스킬을 쓰면 0.5초 뒤\n같은 스킬이 한 번 더 나간다", () -> new Effect() {
                     @Override public void onSkill(Fighter self) {
-                        ItemInstance w = self.weapon();
-                        Skill s = ((WeaponDef) w.def).skill;
+                        ItemInstance w = self.lastSkillWeapon;
+                        Skill s = self.lastSkill;
                         // castSkill을 거치지 않으므로 onSkill이 다시 불리지 않는다
                         later(self, 10, () -> {
-                            if (self.weapon() != w || self.has(Status.STUN)) return;
+                            if (!self.equipped().contains(w) || self.has(Status.STUN)) return;
                             Fx.sound(self.location(), Sound.ENTITY_ILLUSIONER_CAST_SPELL, 0.6, 1.6);
-                            s.cast().accept(self);
+                            self.withWeapon(w, () -> s.cast().accept(self));
                         });
                     }
                 }));

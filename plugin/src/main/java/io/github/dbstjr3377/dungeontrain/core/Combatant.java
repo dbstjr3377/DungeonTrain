@@ -11,6 +11,7 @@ public abstract class Combatant {
     public static final class StatusState {
         public int stacks;
         public long until; // Combat.now() 기준 틱
+        public long total; // 마지막으로 걸렸을 때의 전체 시간
         public Combatant source;
     }
 
@@ -100,6 +101,7 @@ public abstract class Combatant {
         StatusState st = statuses.computeIfAbsent(s, k -> new StatusState());
         st.stacks = total;
         st.until = now > 0 ? Math.max(st.until, until) : until;
+        st.total = Math.max(1, st.until - Combat.now());
         st.source = source;
         if (s == Status.CHILL && total >= s.maxStacks) {
             statuses.remove(Status.CHILL);

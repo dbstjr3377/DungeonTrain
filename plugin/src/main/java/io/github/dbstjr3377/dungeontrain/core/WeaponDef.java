@@ -1,5 +1,7 @@
 package io.github.dbstjr3377.dungeontrain.core;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 /** 무기. 모든 공격은 범위 공격이다. */
@@ -17,7 +19,10 @@ public final class WeaponDef extends ItemDef {
     public final double range;
     public final double size;
     public double knockback = 0.35;
+    /** 기본 스킬(우클릭). 보조무기로 있을 때 F로 나가는 것도 이 스킬이다. */
     public Skill skill;
+    /** 기본 스킬을 포함한 모든 스킬. */
+    public final List<Skill> skills = new ArrayList<>();
     /** 무기 속성. 공격과 스킬의 피해 숫자 색이 바뀐다. null이면 일반. */
     public Status element;
 
@@ -37,7 +42,18 @@ public final class WeaponDef extends ItemDef {
 
     @Override public WeaponDef effect(String desc, Supplier<Effect> e) { super.effect(desc, e); return this; }
 
-    public WeaponDef skill(Skill s) { skill = s; return this; }
+    public WeaponDef skill(Skill s) {
+        if (skill(s.key()) != null) throw new IllegalStateException(id + ": 같은 키의 스킬이 둘입니다");
+        if (skill == null) skill = s;
+        skills.add(s);
+        return this;
+    }
+
+    /** 이 키로 나가는 스킬. 없으면 null. */
+    public Skill skill(Skill.Key key) {
+        for (Skill s : skills) if (s.key() == key) return s;
+        return null;
+    }
 
     public WeaponDef element(Status s) { element = s; return this; }
 

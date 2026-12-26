@@ -39,6 +39,12 @@ public final class ItemRenderer {
         // 그래서 옆 칸 무기끼리는 바탕 재료를 다르게 한다. 겉모습은 ITEM_MODEL이라 같다.
         boolean odd = java.util.Arrays.asList(f.weapons).indexOf(item) % 2 == 1;
         ItemStack s = icon(odd ? Material.FLINT : Material.PAPER, item.def, item.stats(), item.level);
+        // 손에 들 때 핫바 위에 뜨는 이름은 HUD와 겹치므로 이름을 비우고 설명 첫 줄로 옮긴다.
+        List<Component> lore = new ArrayList<>();
+        lore.add(s.effectiveName().decoration(TextDecoration.ITALIC, false));
+        if (s.lore() != null) lore.addAll(s.lore());
+        s.setData(DataComponentTypes.CUSTOM_NAME, Component.empty());
+        s.lore(lore);
         // 쿨타임이 다 차기 전에는 클라이언트가 왼클릭을 무시한다(팔도 안 움직인다).
         // 쿨타임 길이는 플레이어의 공격 속도 속성으로 정한다(Engine).
         s.setData(DataComponentTypes.MINIMUM_ATTACK_CHARGE, 1.0f);
@@ -98,10 +104,9 @@ public final class ItemRenderer {
         }
         addStats(lore, stats);
         addText(lore, def.description);
-        if (def instanceof WeaponDef w && w.skill != null) {
-            Skill k = w.skill;
+        if (def instanceof WeaponDef w) for (Skill k : w.skills) {
             lore.add(Component.empty());
-            lore.add(line("[우클릭] " + k.name() + " · 쿨타임 " + num(k.cooldownSeconds()) + "초", NamedTextColor.AQUA));
+            lore.add(line("[" + k.key().label + "] " + k.name() + " · 쿨타임 " + num(k.cooldownSeconds()) + "초", NamedTextColor.AQUA));
             for (String t : wrap(k.description())) lore.add(line(t, NamedTextColor.GRAY));
         }
         if (level > 0) {

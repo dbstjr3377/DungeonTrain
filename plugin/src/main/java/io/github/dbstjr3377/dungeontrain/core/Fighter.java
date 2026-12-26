@@ -15,8 +15,13 @@ public final class Fighter extends Combatant {
         Stat stat;
         double value;
         int stacks;
+        int maxStacks;
         long until;
+        long total;
     }
+
+    /** 화면에 보일 버프. left는 남은 시간 비율(0~1). */
+    public record BuffView(String key, Stat stat, double value, int stacks, int maxStacks, double left) {}
 
     private record Active(Object owner, Effect effect) {}
 
@@ -38,10 +43,15 @@ public final class Fighter extends Combatant {
     public int activeWeapon;
     public long attackReadyAt;
     public int attackCount;
-    private final Map<UUID, Long> skillReadyAt = new HashMap<>();
+    private final Map<String, Long> skillReadyAt = new HashMap<>();
+    /** 지금 스킬을 쓰는 무기. 보조무기 스킬은 들고 있지 않은 무기의 피해로 나간다. */
+    private ItemInstance casting;
+    /** 마지막으로 쓴 스킬과 그 무기. onSkill에서 어떤 스킬인지 볼 때 쓴다. */
+    public Skill lastSkill;
+    public ItemInstance lastSkillWeapon;
 
     private final List<Active> active = new ArrayList<>();
-    private final Map<String, Buff> buffs = new HashMap<>();
+    private final Map<String, Buff> buffs = new java.util.LinkedHashMap<>();
     private final Map<String, Long> cooldowns = new HashMap<>();
     private StatSheet sheet = new StatSheet();
     private double lastMaxHp = Stat.MAX_HP.base;
@@ -75,8 +85,18 @@ public final class Fighter extends Combatant {
     @Override public double tenacity() { return stat(Stat.TENACITY); }
 
     @Override public double baseDamage() {
-        ItemInstance w = weapon();
+        ItemInstance w = skillWeapon();
         return w == null ? 10 : ((WeaponDef) w.def).damage * w.levelMult();
+    }
+
+    /** 피해를 계산할 무기. 스킬을 쓰는 동안은 그 스킬의 무기, 아니면 든 무기. */
+    public ItemInstance skillWeapon() { return casting != null ? casting : weapon(); }
+
+    /** r을 하는 동안 w의 피해와 속성을 쓴다. 나중에 나가는 스킬 타격도 이것으로 감싼다. */
+    public void withWeapon(ItemInstance w, Runnable r) {
+        ItemInstance before = casting;
+        casting = w;
+        try { r.run(); } finally { casting = before; }
     }
 
     public ItemInstance weapon() { return weapons[Math.min(activeWeapon, weapons.length - 1)]; }
@@ -223,11 +243,27 @@ public final class Fighter extends Combatant {
     /** 같은 key를 다시 걸면 중첩이 늘고 시간이 갱신된다. stat이 null이면 중첩만 센다. */
     public void buff(String key, Stat stat, double valuePerStack, double seconds, int maxStacks) {
         Buff b = buffs.computeIfAbsent(key, k -> new Buff());
-        if (b.until <= Combat.now()) b.stacks = 0;
+        if (b.until <= Combat.now()) {
+            b.stacks = 0;
+            buffs.remove(key); // 다시 걸리면 맨 뒤로 보낸다
+            buffs.put(key, b);
+        }
         b.stat = stat;
         b.value = valuePerStack;
         b.stacks = Math.min(maxStacks, b.stacks + 1);
-        b.until = Combat.now() + Math.round(seconds * 20);
+        b.maxStacks = maxStacks;
+        b.total = Math.max(1, Math.round(seconds * 20));
+        b.until = Combat.now() + b.total;
+    }
+
+    /** 걸려 있는 버프. 먼저 걸린 것부터. */
+    public List<BuffView> buffs() {
+        long now = Combat.now();
+        List<BuffView> l = new ArrayList<>();
+        buffs.forEach((k, b) -> {
+            if (b.until > now) l.add(new BuffView(k, b.stat, b.value * b.stacks, b.stacks, b.maxStacks, (b.until - now) / (double) b.total));
+        });
+        return l;
     }
 
     public int buffStacks(String key) {
@@ -260,20 +296,49 @@ public final class Fighter extends Combatant {
         return Math.max(3, Math.round(w.cooldownSeconds * 20 * 100 / (100 + Math.max(-60, stat(Stat.ATTACK_SPEED)))));
     }
 
-    /** 남은 스킬 쿨타임(틱). 무기마다 따로 돈다. */
-    public long skillCooldownLeft(ItemInstance w) {
-        return Math.max(0, skillReadyAt.getOrDefault(w.uid, 0L) - Combat.now());
+    private static String skillId(ItemInstance w, Skill s) { return w.uid + "/" + s.key(); }
+
+    /** 남은 스킬 쿨타임(틱). 무기와 스킬마다 따로 돈다. */
+    public long skillCooldownLeft(ItemInstance w, Skill s) {
+        return Math.max(0, skillReadyAt.getOrDefault(skillId(w, s), 0L) - Combat.now());
     }
 
-    /** 든 무기의 스킬을 쓴다. 쿨타임이거나 스킬이 없으면 false. */
-    public boolean castSkill() {
+    /** 스킬의 전체 쿨타임(틱). 스킬 가속 반영. */
+    public long skillCooldownTotal(Skill s) {
+        return Math.max(1, Math.round(s.cooldownSeconds() * 20 * 100 / (100 + Math.max(0, stat(Stat.HASTE)))));
+    }
+
+    /** 들지 않은 무기. 없으면 null. */
+    public ItemInstance offWeapon() {
+        ItemInstance held = weapon();
+        for (ItemInstance w : weapons) if (w != null && w != held) return w;
+        return null;
+    }
+
+    /** 든 무기에서 이 키의 스킬을 쓴다. 없거나 쿨타임이면 false. */
+    public boolean castSkill(Skill.Key key) {
         ItemInstance w = weapon();
-        if (dead || w == null || has(Status.STUN)) return false;
-        Skill s = ((WeaponDef) w.def).skill;
-        if (s == null || skillCooldownLeft(w) > 0) return false;
-        skillReadyAt.put(w.uid, Combat.now() + Math.round(s.cooldownSeconds() * 20 * 100 / (100 + Math.max(0, stat(Stat.HASTE)))));
-        s.cast().accept(this);
-        fire(e -> e.onSkill(this));
+        return w != null && cast(w, ((WeaponDef) w.def).skill(key));
+    }
+
+    /** 든 무기의 기본 스킬을 쓴다. */
+    public boolean castSkill() { return castSkill(Skill.Key.RMB); }
+
+    /** 보조무기(들지 않은 무기)의 기본 스킬을 무기를 바꾸지 않고 쓴다. */
+    public boolean castOffSkill() {
+        ItemInstance w = offWeapon();
+        return w != null && cast(w, ((WeaponDef) w.def).skill);
+    }
+
+    private boolean cast(ItemInstance w, Skill s) {
+        if (dead || s == null || has(Status.STUN) || skillCooldownLeft(w, s) > 0) return false;
+        skillReadyAt.put(skillId(w, s), Combat.now() + skillCooldownTotal(s));
+        lastSkill = s;
+        lastSkillWeapon = w;
+        withWeapon(w, () -> {
+            s.cast().accept(this);
+            fire(e -> e.onSkill(this));
+        });
         return true;
     }
 

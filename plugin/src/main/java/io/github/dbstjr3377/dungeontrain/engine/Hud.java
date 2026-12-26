@@ -81,7 +81,7 @@ public final class Hud {
         if (f.shield() >= 1) b.append(Component.text(" (+" + Math.round(f.shield()) + ")", NamedTextColor.YELLOW));
         ItemInstance w = f.weapon();
         if (w != null && ((WeaponDef) w.def).skill != null) {
-            long left = f.skillCooldownLeft(w);
+            long left = f.skillCooldownLeft(w, ((WeaponDef) w.def).skill);
             b.appendSpace().append(bar).appendSpace().append(left == 0
                     ? Component.text("스킬 준비됨", NamedTextColor.AQUA)
                     : Component.text(String.format("스킬 %.1f초", left / 20.0), NamedTextColor.GRAY));

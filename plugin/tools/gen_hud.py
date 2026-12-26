@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""HUD 폰트(dungeontrain:hud_*)와 투명한 바닐라 하트 등을 만든다.
+
+사용: python3 plugin/tools/gen_hud.py <Gyeolui-TTF.ttf>
+아이콘 PNG는 gen_hud_icons.py가 plugin/tools/hud/ 에 만든 것을 읽는다.
+글자 번호와 폭은 plugin/src/main/resources/hud_glyphs.properties 로 플러그인에 알려준다.
+같은 묶음은 폰트 하나에 넣는다. 폰트 텍스처가 갈리면 겹치는 순서가 보장되지 않기 때문이다.
+"""
+import json
+import os
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+import gen_font
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+DT = ROOT / "resourcepack/assets/dungeontrain"
+HUD_SPRITES = ROOT / "resourcepack/assets/minecraft/textures/gui/sprites/hud"
+
+BAR_W, BAR_H = 194, 12
+GOLD, GOLD_DARK, INK, WHITE = (200, 170, 110, 255), (92, 72, 36, 255), (9, 12, 18, 255), (255, 255, 255, 255)
+
+glyphs = {}   # 이름 -> (글자, 폭)
+fonts = {}
+next_code = 0xE100
+
+
+def add(font, name, im, top):
+    """im을 화면 아래에서 top만큼 위에 윗변이 오게 등록한다. (액션바 글자 윗변 = 화면 높이 - 72, 기준선 7)"""
+    global next_code
+    path = DT / f"textures/font/hud/{name}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im = im.convert("RGBA")
+    if im.getchannel("A").crop((im.width - 1, 0, im.width, im.height)).getextrema()[1] == 0:
+        im.putpixel((im.width - 1, im.height - 1), (0, 0, 0, 1))  # 폭을 그림 크기로 고정
+    im.save(path, optimize=True)
+    ch = chr(next_code)
+    next_code += 1
+    fonts.setdefault(font, []).append({"type": "bitmap", "file": f"dungeontrain:font/hud/{path.stem}.png",
+                                       "height": im.height, "ascent": top - 65, "chars": [ch]})
+    glyphs[name] = (ord(ch), im.width)
+
+
+def canvas(w, h, size):
+    """셰이더가 칠할 칸. 텍셀에 좌표를 담는다."""
+    im = Image.new("RGBA", (w, h))
+    im.putdata([(x, y, size, 255) for y in range(h) for x in range(w)])
+    return im
+
+
+def border(w, h, fill, *rings):
+    im = Image.new("RGBA", (w, h), fill)
+    d = ImageDraw.Draw(im)
+    for i, c in enumerate(rings):
+        d.rectangle((i, i, w - 1 - i, h - 1 - i), outline=c)
+    return im
+
+
+def cut(im, n=1):
+    """네 귀퉁이를 n칸 깎는다."""
+    for x in range(n):
+        for y in range(n - x):
+            for px in (x, im.width - 1 - x):
+                for py in (y, im.height - 1 - y):
+                    im.putpixel((px, py), (0, 0, 0, 0))
+    return im
+
+
+def outlined(grid):
+    """도트 격자(0/1)에 검은 외곽선 1칸."""
+    h, w = len(grid), len(grid[0])
+    im = Image.new("RGBA", (w + 2, h + 2))
+    on = {(x, y) for y in range(h) for x in range(w) if grid[y][x]}
+    for x, y in on:
+        for dx in (0, 1, 2):
+            for dy in (0, 1, 2):
+                im.putpixel((x + dx, y + dy), (0, 0, 0, 255))
+    for x, y in on:
+        im.putpixel((x + 1, y + 1), WHITE)
+    return im
+
+
+SMALL_ROWS = {"0": "75557", "1": "26227", "2": "71747", "3": "71717", "4": "55711", "5": "74717", "6": "74757", "7": "71122",
+              "8": "75757", "9": "75717"}
+
+
+def small(c):
+    return [[(int(r) >> (2 - x)) & 1 for x in range(3)] for r in SMALL_ROWS[c]]
+
+
+def dots(font, c):
+    """본 글꼴의 도트. 기준선이 맞도록 위를 빈 줄로 채운다."""
+    tall = len(gen_font.glyph(font, "0"))
+    rows = [[1 if v else 0 for v in r] for r in gen_font.glyph(font, c)][-tall:]
+    return [[0] * len(rows[0])] * (tall - len(rows)) + rows
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    ttf = ImageFont.truetype(sys.argv[1], 16 / gen_font.EM_PX)
+    icons = Path(os.environ.get("HUD_ICONS", HERE / "hud"))
+
+    # ---- 체력바와 버프 ----
+    f = "hud_bar"
+    frame = cut(border(BAR_W + 6, BAR_H + 6, (0, 0, 0, 0), INK, GOLD_DARK, GOLD), 2)
+    ImageDraw.Draw(frame).rectangle((3, 3, BAR_W + 2, BAR_H + 2), fill=(12, 16, 20, 235))
+    add(f, "bar_frame", frame, 43)
+    add(f, "bar", canvas(BAR_W, BAR_H, BAR_H), 40)
+    for c in "0123456789/+":
+        add(f, "num_" + ("slash" if c == "/" else "plus" if c == "+" else c), outlined(dots(ttf, c)), 40)
+    block = border(18, 18, (0, 0, 0, 0), WHITE)
+    add(f, "block", block, 63)
+    add(f, "sweep16", canvas(16, 16, 16), 62)
+    for kind in ("stat", "status"):
+        for p in sorted((icons / kind).glob("*.png")):
+            add(f, f"{kind}_{p.stem}", Image.open(p), 62)
+    for c in "0123456789":
+        add(f, f"stack_{c}", outlined(small(c)), 52)
+
+    # ---- 무기 ----
+    f = "hud_weapon"
+    card = cut(border(44, 40, (74, 76, 92, 235), INK, WHITE, WHITE, (38, 40, 52, 255)), 2)
+    add(f, "card_back", card.copy(), 52)
+    add(f, "card", card, 46)
+    for p in sorted((icons / "weapon").glob("*.png")):
+        add(f, f"weapon_{p.stem}", Image.open(p), 42)
+
+    # ---- 스킬 ----
+    f = "hud_skill"
+    for p in sorted((icons / "skill").glob("*.png")):
+        add(f, f"skill_{p.stem}", Image.open(p), 32)
+    add(f, "sweep24", canvas(24, 24, 24), 32)
+    add(f, "skill_frame", cut(border(28, 28, (0, 0, 0, 0), INK, WHITE)), 34)
+    add(f, "flash", canvas(40, 40, 40), 40)
+    for p in sorted((icons / "key").glob("*.png")):
+        add(f, f"key_{p.stem}", Image.open(p), 16)
+    for c in "0123456789.":
+        add(f, "sec_" + ("dot" if c == "." else c), outlined(dots(ttf, c)), 25)
+
+    (DT / "font").mkdir(parents=True, exist_ok=True)
+    for name, providers in fonts.items():
+        (DT / f"font/{name}.json").write_text(json.dumps({"providers": providers}, separators=(",", ":")) + "\n", encoding="utf-8")
+    advances = {}
+    for i in range(10):
+        advances[chr(0xF800 + i)] = 1 << i
+        advances[chr(0xF810 + i)] = -(1 << i)
+    (DT / "font/hud_space.json").write_text(json.dumps({"providers": [{"type": "space", "advances": advances}]}) + "\n", encoding="utf-8")
+    out = ROOT / "plugin/src/main/resources/hud_glyphs.properties"
+    out.write_text("# gen_hud.py가 만든다. 이름=글자 번호,폭\n" + "".join(f"{k}={c:x},{w}\n" for k, (c, w) in glyphs.items()), encoding="utf-8")
+
+    # ---- 바닐라 하트, 허기, 경험치 등을 투명하게 ----
+    for line in (HERE / "hud/vanilla_hidden.txt").read_text().split():
+        name, size = line.split(":")
+        w, h = map(int, size.split("x"))
+        p = HUD_SPRITES / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGBA", (w, h)).save(p, optimize=True)
+    print(f"글자 {len(glyphs)}개")
+
+
+if __name__ == "__main__":
+    main()

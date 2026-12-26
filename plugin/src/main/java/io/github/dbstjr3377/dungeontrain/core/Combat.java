@@ -176,9 +176,9 @@ public final class Combat {
         return deal(new DamageInfo(source, target, DamageInfo.Kind.EFFECT, amount).element(element));
     }
 
-    /** 스킬 피해. mult는 든 무기 기본 피해에 대한 배율. */
+    /** 스킬 피해. mult는 스킬을 쓰는 무기 기본 피해에 대한 배율. */
     public static double skill(Fighter self, Combatant target, double mult) {
-        ItemInstance w = self.weapon();
+        ItemInstance w = self.skillWeapon();
         return deal(new DamageInfo(self, target, DamageInfo.Kind.SKILL, self.baseDamage() * mult)
                 .element(w == null ? null : ((WeaponDef) w.def).element));
     }

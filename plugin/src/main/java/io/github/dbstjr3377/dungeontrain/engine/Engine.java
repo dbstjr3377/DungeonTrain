@@ -6,6 +6,7 @@ import io.github.dbstjr3377.dungeontrain.core.DamageInfo;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import io.github.dbstjr3377.dungeontrain.core.Fx;
 import io.github.dbstjr3377.dungeontrain.core.ItemInstance;
+import io.github.dbstjr3377.dungeontrain.core.Skill;
 import io.github.dbstjr3377.dungeontrain.core.Stat;
 import io.github.dbstjr3377.dungeontrain.core.Status;
 import io.github.dbstjr3377.dungeontrain.core.Swing;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -123,14 +125,16 @@ public final class Engine implements Listener, Combat.Listener {
             State s = STATES.get(f.uuid);
             if (s == null || s.player != p || s.fighter != f) s = attach(f, p);
             update(s, t);
-            if (t % 5 == 0) {
-                Hud.refresh(f);
-                if (!f.dead) Hud.actionBar(f, p);
-            }
+            if (t % 5 == 0) Hud.refresh(f);
+            // 리소스팩이 없는 사람에게는 글자로만 보여준다.
+            if (p.hasResourcePack()) HudOverlay.tick(f, p);
+            else if (t % 5 == 0 && !f.dead) Hud.actionBar(f, p);
         }
         STATES.values().removeIf(s -> {
             if (fighters.contains(s.fighter)) return false;
             Hud.clear(s.fighter.uuid, s.player);
+            HudOverlay.forget(s.fighter.uuid);
+            if (s.player != null) s.player.sendActionBar(Component.empty());
             resetVanilla(s.player);
             return true;
         });
@@ -217,6 +221,11 @@ public final class Engine implements Listener, Combat.Listener {
             return;
         }
         WeaponDef w = (WeaponDef) item.def;
+        // 쉬프트+좌클릭 스킬이 준비됐으면 공격 대신 나간다.
+        if (p.isSneaking() && f.castSkill(Skill.Key.SHIFT_LMB)) {
+            f.attackReadyAt = Math.max(now, f.attackReadyAt) + f.attackCooldownTicks(w);
+            return;
+        }
         f.attackReadyAt = Math.max(now, f.attackReadyAt) + f.attackCooldownTicks(w);
 
         Swing swing = new Swing(w, ++f.attackCount);
@@ -275,7 +284,9 @@ public final class Engine implements Listener, Combat.Listener {
         long now = Combat.now();
         // 엔티티를 우클릭하면 같은 틱에 이벤트가 두 번 온다
         if (s == null || s.lastCast == now || s.player.getGameMode() == GameMode.SPECTATOR) return;
-        if (f.castSkill()) s.lastCast = now;
+        // 떠 있을 때는 점프 스킬이 먼저다. 없거나 쿨타임이면 기본 스킬이 나간다.
+        boolean done = !s.player.isOnGround() && f.castSkill(Skill.Key.AIR_RMB) || f.castSkill();
+        if (done) s.lastCast = now;
     }
 
     // ---- 입력 ----
@@ -404,7 +415,11 @@ public final class Engine implements Listener, Combat.Listener {
     public void onDrop(PlayerDropItemEvent e) { block(e, e.getPlayer()); }
 
     @EventHandler
-    public void onSwap(PlayerSwapHandItemsEvent e) { block(e, e.getPlayer()); }
+    public void onSwap(PlayerSwapHandItemsEvent e) {
+        block(e, e.getPlayer());
+        Fighter f = Combat.fighter(e.getPlayer());
+        if (f != null && e.getPlayer().getGameMode() != GameMode.SPECTATOR) f.castOffSkill(); // F: 보조무기 스킬
+    }
 
     @EventHandler
     public void onBreak(BlockBreakEvent e) { block(e, e.getPlayer()); }

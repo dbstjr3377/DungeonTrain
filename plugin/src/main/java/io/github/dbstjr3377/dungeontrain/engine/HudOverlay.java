@@ -1,0 +1,269 @@
+package io.github.dbstjr3377.dungeontrain.engine;
+
+import io.github.dbstjr3377.dungeontrain.core.Combat;
+import io.github.dbstjr3377.dungeontrain.core.Combatant;
+import io.github.dbstjr3377.dungeontrain.core.Fighter;
+import io.github.dbstjr3377.dungeontrain.core.ItemInstance;
+import io.github.dbstjr3377.dungeontrain.core.Skill;
+import io.github.dbstjr3377.dungeontrain.core.Stat;
+import io.github.dbstjr3377.dungeontrain.core.Status;
+import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.UUID;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.Style;
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.entity.Player;
+
+/**
+ * 리소스팩으로 그리는 화면: 가운데 아래 체력바와 그 위의 버프/디버프, 오른쪽 아래 무기와 스킬.
+ * 액션바 글자 하나로 전부 그린다. 글자 그림은 plugin/tools/gen_hud.py가 만들고,
+ * 원형 쿨타임과 막대는 리소스팩의 core/text 셰이더가 글자 색에 담긴 값을 읽어 칠한다.
+ */
+final class HudOverlay {
+    /** 셰이더에 알려주는 종류. 리소스팩 core/text.fsh의 kind와 같다. */
+    private static final int IMAGE = 0, SWEEP = 1, FLASH = 2, SPENT = 3, HP = 4, HP_LOST = 5, SHIELD = 6, TICKS = 7;
+    private static final int PER_ROW = 5, MAX_ROWS = 3, PITCH = 19, FLASH_TICKS = 9;
+    /** 쿨타임이 한 번에 이만큼(틱) 줄면 반짝인다. */
+    private static final int FLASH_CUT = 10;
+    private static final int BAR = 200, SKILL_PITCH = 34;
+
+    private record Glyph(String text, int width) {}
+
+    private static final Map<String, Glyph> GLYPHS = load();
+    private static final Key BAR_FONT = font("hud_bar"), WEAPON_FONT = font("hud_weapon"), SKILL_FONT = font("hud_skill");
+    private static final Key SPACE_FONT = font("hud_space");
+
+    /** 플레이어별로 움직임을 이어 가는 값. */
+    private static final class State {
+        double lost = -1;      // 방금 잃은 체력을 보여주는 막대의 오른쪽 끝(체력)
+        long lostHold;
+        double lastHp;
+        /** 스킬마다 마지막으로 본 남은 쿨타임과 반짝이기 시작한 때. */
+        final Map<String, long[]> skills = new HashMap<>();
+        Component sent;
+        long sentAt;
+    }
+
+    private static final Map<UUID, State> STATES = new HashMap<>();
+
+    private HudOverlay() {}
+
+    private static Key font(String name) { return Key.key("dungeontrain", name); }
+
+    private static Map<String, Glyph> load() {
+        Properties p = new Properties();
+        try (Reader r = new InputStreamReader(HudOverlay.class.getResourceAsStream("/hud_glyphs.properties"), StandardCharsets.UTF_8)) {
+            p.load(r);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        Map<String, Glyph> m = new HashMap<>();
+        p.forEach((k, v) -> {
+            String[] a = v.toString().split(",");
+            m.put(k.toString(), new Glyph(Character.toString(Integer.parseInt(a[0], 16)), Integer.parseInt(a[1])));
+        });
+        return m;
+    }
+
+    static void forget(UUID uuid) { STATES.remove(uuid); }
+
+    /** 글자를 원하는 가로 위치에 놓는다. 0은 화면 가운데(right면 오른쪽 끝). 전체 폭은 항상 0이다. */
+    private static final class Painter {
+        final TextComponent.Builder out = Component.text().shadowColor(ShadowColor.none());
+        int cursor;
+        /** 버프 줄. 0이 맨 아래. 셰이더가 줄마다 위로 올려 그린다. */
+        int row;
+
+        void move(int to) {
+            int d = to - cursor;
+            if (d == 0) return;
+            StringBuilder s = new StringBuilder();
+            int base = d > 0 ? 0xF800 : 0xF810;
+            for (int i = 0, n = Math.abs(d); n > 0; i++, n >>= 1) if ((n & 1) != 0) s.append((char) (base + i));
+            out.append(Component.text(s.toString(), Style.style().font(SPACE_FONT).build()));
+            cursor = to;
+        }
+
+        int draw(Key font, String name, int x, boolean right, int kind, int value) {
+            Glyph g = GLYPHS.get(name);
+            if (g == null) return 0;
+            move(x);
+            TextColor c = TextColor.color(254 - row, 64 + kind + (right ? 8 : 0), Math.clamp(value, 0, 255));
+            out.append(Component.text(g.text, Style.style().font(font).color(c).build()));
+            cursor += g.width + 1; // 비트맵 글자는 폭 뒤에 한 칸이 붙는다
+            return g.width;
+        }
+
+        void image(Key font, String name, int x, boolean right) { draw(font, name, x, right, IMAGE, 0); }
+
+        /** 외곽선이 겹치도록 한 칸씩 당겨 쓴다. anchor: 0 왼쪽, 1 가운데, 2 오른쪽 맞춤. */
+        void number(Key font, String prefix, String s, int x, int anchor, boolean right) {
+            int w = 1;
+            for (char c : s.toCharArray()) w += width(prefix, c) - 1;
+            int at = x - (anchor == 1 ? w / 2 : anchor == 2 ? w : 0);
+            for (char c : s.toCharArray()) {
+                draw(font, name(prefix, c), at, right, IMAGE, 0);
+                at += width(prefix, c) - 1;
+            }
+        }
+
+        private static String name(String prefix, char c) {
+            return prefix + (c == '/' ? "slash" : c == '+' ? "plus" : c == '.' ? "dot" : c == ' ' ? "space" : c);
+        }
+
+        private static int width(String prefix, char c) {
+            Glyph g = GLYPHS.get(name(prefix, c));
+            return g == null ? 4 : g.width;
+        }
+    }
+
+    /** 매 틱 부른다. 바뀐 것이 있을 때만 보낸다. */
+    static void tick(Fighter f, Player p) {
+        long now = Combat.now();
+        State st = STATES.computeIfAbsent(f.uuid, k -> new State());
+        Painter t = new Painter();
+        drawBar(t, f, st, now);
+        drawEffects(t, f);
+        boolean flashing = drawWeapon(t, f, st, now);
+        t.move(0);
+        // 원형 쿨타임은 0.1초마다면 충분하다. 반짝일 때만 매 틱 보낸다.
+        if (!flashing && now % 2 != 0) return;
+        Component c = t.out.build();
+        if (c.equals(st.sent) && now - st.sentAt < 20) return;
+        st.sent = c;
+        st.sentAt = now;
+        p.sendActionBar(c);
+    }
+
+    private static void drawBar(Painter t, Fighter f, State st, long now) {
+        double max = f.maxHp(), hp = Math.max(0, f.hp()), shield = f.shield();
+        if (st.lost < hp) st.lost = hp;
+        if (hp < st.lastHp - 0.5) st.lostHold = now + 8;
+        st.lastHp = hp;
+        if (now > st.lostHold && st.lost > hp) st.lost = Math.max(hp, st.lost - max * 0.025);
+
+        // 보호막이 있으면 롤처럼 막대 전체가 체력 + 보호막에 맞춰 줄어든다.
+        double full = Math.max(max, hp + shield);
+        int left = -BAR / 2, in = left + 3;
+        t.image(BAR_FONT, "bar_frame", left, false);
+        if (st.lost > hp) t.draw(BAR_FONT, "bar", in, false, HP_LOST, share(st.lost, full));
+        if (shield >= 1) t.draw(BAR_FONT, "bar", in, false, SHIELD, share(hp + shield, full));
+        t.draw(BAR_FONT, "bar", in, false, HP, share(hp, full));
+        t.draw(BAR_FONT, "bar", in, false, TICKS, (int) Math.round(full / 25));
+        t.number(BAR_FONT, "num_", (long) Math.ceil(hp) + " / " + Math.round(max), 0, 1, false);
+        long regen = Math.round(f.stat(Stat.HP_REGEN));
+        if (regen > 0) t.number(BAR_FONT, "num_", "+" + regen, BAR / 2 - 6, 2, false);
+    }
+
+    private static int share(double v, double full) {
+        int n = (int) Math.round(255 * v / full);
+        return v > 0 ? Math.max(1, n) : 0;
+    }
+
+    /** 아이콘 하나. left는 남은 시간 비율. */
+    private record Block(String icon, int stacks, boolean stacking, double left) {}
+
+    private static void drawEffects(Painter t, Fighter f) {
+        List<Block> good = new ArrayList<>(), bad = new ArrayList<>();
+        for (Fighter.BuffView b : f.buffs()) {
+            boolean harm = b.stat() != null && b.value() < 0;
+            (harm ? bad : good).add(new Block("stat_" + icon(b), b.stacks(), b.maxStacks() > 1, b.left()));
+        }
+        for (Status s : Status.values()) {
+            int n = f.stacks(s);
+            if (n == 0) continue;
+            Combatant.StatusState e = f.statuses.get(s);
+            bad.add(new Block("status_" + s.name().toLowerCase(), n, s.maxStacks > 1, (e.until - Combat.now()) / (double) Math.max(1, e.total)));
+        }
+        blocks(t, good, false);
+        blocks(t, bad, true);
+    }
+
+    /** 버프는 왼쪽부터, 디버프는 오른쪽부터 5개씩. 넘치면 윗줄로 올라간다. */
+    private static void blocks(Painter t, List<Block> list, boolean fromRight) {
+        for (int i = 0; i < Math.min(list.size(), PER_ROW * MAX_ROWS); i++) {
+            Block b = list.get(i);
+            t.row = i / PER_ROW;
+            int col = i % PER_ROW;
+            int x = fromRight ? BAR / 2 - 18 - col * PITCH : -BAR / 2 + col * PITCH;
+            t.image(BAR_FONT, GLYPHS.containsKey(b.icon) ? b.icon : "stat_generic", x + 1, false);
+            t.draw(BAR_FONT, "sweep16", x + 1, false, SPENT, (int) Math.round(255 * Math.clamp(b.left, 0, 1)));
+            t.image(BAR_FONT, "block", x, false);
+            if (b.stacking) t.number(BAR_FONT, "stack_", String.valueOf(b.stacks), x + 19, 2, false);
+        }
+        t.row = 0;
+    }
+
+    private static String icon(Fighter.BuffView b) {
+        if (b.stat() == null) return "empower";
+        return switch (b.stat()) {
+            case POWER -> "power";
+            case CRIT_CHANCE, CRIT_DAMAGE, MEGA_CRIT_CHANCE, MEGA_CRIT_DAMAGE -> "crit";
+            case ATTACK_SPEED -> "attack_speed";
+            case HASTE -> "haste";
+            case DEFENSE, TENACITY -> "defense";
+            case MAX_HP, MAX_HP_PCT -> "max_hp";
+            case HP_REGEN, HEAL_POWER -> "regen";
+            case LIFESTEAL -> "lifesteal";
+            case MOVE_SPEED -> "move_speed";
+            case REACH -> "reach";
+            case DODGE -> "dodge";
+            case FIXED_DAMAGE -> "fixed_damage";
+            case SKILL_POWER -> "skill_power";
+            case STATUS_POWER -> "status_power";
+            case DAMAGE_REDUCTION -> "damage_reduction";
+            case GOLD_GAIN -> "gold";
+            case LUCK -> "luck";
+        };
+    }
+
+    /** 오른쪽 아래. 무기 카드 왼쪽으로 든 무기의 스킬들, 맨 왼쪽에 보조무기 스킬(F). 반짝이는 중이면 true. */
+    private static boolean drawWeapon(Painter t, Fighter f, State st, long now) {
+        ItemInstance w = f.weapon(), off = f.offWeapon();
+        if (off != null) t.image(WEAPON_FONT, "card_back", -50, true);
+        t.image(WEAPON_FONT, "card", -56, true);
+        int x = -90;
+        boolean flash = false;
+        if (w != null) {
+            t.image(WEAPON_FONT, "weapon_" + w.def.id, -50, true);
+            for (Skill s : ((WeaponDef) w.def).skills) {
+                flash |= drawSkill(t, f, st, now, w, s, x, "key_" + s.key().name().toLowerCase());
+                x -= SKILL_PITCH;
+            }
+        }
+        if (off != null && ((WeaponDef) off.def).skill != null)
+            flash |= drawSkill(t, f, st, now, off, ((WeaponDef) off.def).skill, x, "key_f");
+        return flash;
+    }
+
+    private static boolean drawSkill(Painter t, Fighter f, State st, long now, ItemInstance w, Skill s, int x, String key) {
+        long left = f.skillCooldownLeft(w, s);
+        long[] seen = st.skills.computeIfAbsent(w.uid + "/" + s.key(), k -> new long[] {left, -100});
+        if (left == 0 && seen[0] > 0 || seen[0] - left > FLASH_CUT) seen[1] = now; // 준비됐거나 크게 줄었다
+        seen[0] = left;
+
+        String icon = "skill_" + w.def.id + (s.key() == Skill.Key.RMB ? "" : "_2");
+        t.image(SKILL_FONT, GLYPHS.containsKey(icon) ? icon : "skill_" + w.def.id, x + 2, true);
+        if (left > 0) {
+            t.draw(SKILL_FONT, "sweep24", x + 2, true, SWEEP, (int) Math.max(1, Math.round(255.0 * left / Math.max(left, f.skillCooldownTotal(s)))));
+            t.number(SKILL_FONT, "sec_", left >= 20 ? String.valueOf((left + 19) / 20) : String.format("%.1f", left / 20.0), x + 14, 1, true);
+        }
+        t.image(SKILL_FONT, "skill_frame", x, true);
+        long age = now - seen[1];
+        if (age >= 0 && age < FLASH_TICKS) t.draw(SKILL_FONT, "flash", x - 6, true, FLASH, (int) (255 * age / FLASH_TICKS));
+        t.image(SKILL_FONT, key, x + 28 - GLYPHS.getOrDefault(key, new Glyph("", 13)).width + 4, true);
+        return age >= 0 && age <= FLASH_TICKS;
+    }
+}

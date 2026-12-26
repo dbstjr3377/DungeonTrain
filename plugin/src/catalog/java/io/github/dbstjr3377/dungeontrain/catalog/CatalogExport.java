@@ -131,8 +131,9 @@ public final class CatalogExport {
             m.put("size", number(w.size));
             m.put("range", number(w.range));
             if (w.element != null) m.put("element", List.of(w.element.name(), w.element.label));
-            Skill s = w.skill;
-            if (s != null) m.put("skill", List.of(s.name(), number(s.cooldownSeconds()), s.description()));
+            List<Object> skills = new ArrayList<>();
+            for (Skill s : w.skills) skills.add(List.of(s.name(), number(s.cooldownSeconds()), s.description(), s.key().label));
+            m.put("skills", skills);
         }
         m.put("icon", icon);
         return m;

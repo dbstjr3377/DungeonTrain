@@ -29,16 +29,18 @@ final class WeaponKit {
 
     /**
      * interval틱마다 step을 부른다. step이 false를 돌려주면 끝난다.
-     * 죽거나, 나가거나, 월드가 바뀌거나, 무기를 바꾸면 멈춘다(바꾼 무기의 피해로 때리지 못하게).
+     * 죽거나, 나가거나, 월드가 바뀌거나, 스킬을 쓴 무기를 빼면 멈춘다. 피해는 끝까지 스킬을 쓴 무기 기준이다.
      */
     static void loop(Fighter self, int delay, int interval, IntPredicate step) {
-        ItemInstance weapon = self.weapon();
+        ItemInstance weapon = self.skillWeapon();
         World world = self.entity().getWorld();
         new BukkitRunnable() {
             int i;
 
             @Override public void run() {
-                if (!alive(self) || self.weapon() != weapon || self.entity().getWorld() != world || !step.test(i++)) cancel();
+                boolean[] on = {alive(self) && self.equipped().contains(weapon) && self.entity().getWorld() == world};
+                if (on[0]) self.withWeapon(weapon, () -> on[0] = step.test(i++));
+                if (!on[0]) cancel();
             }
         }.runTaskTimer(JavaPlugin.getProvidingPlugin(Weapons.class), delay, interval);
     }
