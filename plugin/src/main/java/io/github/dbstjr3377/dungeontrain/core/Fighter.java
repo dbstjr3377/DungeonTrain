@@ -20,8 +20,8 @@ public final class Fighter extends Combatant {
         long total;
     }
 
-    /** 화면에 보일 버프. left는 남은 시간 비율(0~1). */
-    public record BuffView(String key, Stat stat, double value, int stacks, int maxStacks, double left) {}
+    /** 화면에 보일 버프. left와 total은 남은 시간과 전체 시간(틱). */
+    public record BuffView(String key, Stat stat, double value, int stacks, int maxStacks, long left, long total) {}
 
     private record Active(Object owner, Effect effect) {}
 
@@ -271,7 +271,7 @@ public final class Fighter extends Combatant {
         long now = Combat.now();
         List<BuffView> l = new ArrayList<>();
         buffs.forEach((k, b) -> {
-            if (b.until > now) l.add(new BuffView(k, b.stat, b.value * b.stacks, b.stacks, b.maxStacks, (b.until - now) / (double) b.total));
+            if (b.until > now) l.add(new BuffView(k, b.stat, b.value * b.stacks, b.stacks, b.maxStacks, b.until - now, b.total));
         });
         return l;
     }

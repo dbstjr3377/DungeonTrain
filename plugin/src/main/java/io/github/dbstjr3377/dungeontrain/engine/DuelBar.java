@@ -14,14 +14,14 @@ import org.bukkit.entity.Player;
 
 /**
  * 결투 상대의 체력을 화면 위에 보스바처럼 보여준다. 흰 보스바의 막대는 리소스팩에서 투명하게 하고 제목 글자로 그린다.
- * 깎인 만큼 노란 막대가 남았다가 따라 줄고, 이어서 넣은 피해의 합이 오른쪽 위에 뜬다.
+ * 깎인 만큼 노란 막대가 남았다가 따라 줄고, 0.5초 안에 넣은 피해의 합이 오른쪽 위에 뜬다.
  */
 public final class DuelBar {
     private static final Key FONT = Key.key("dungeontrain", "hud_duel");
-    /** 마지막으로 때린 뒤 노란 막대가 줄기 시작할 때까지, 피해 합이 사라질 때까지의 틱. */
-    private static final int TRAIL_HOLD = 12, COMBO_HOLD = 30;
-    /** 쉬지 않고 때려도 이만큼 지나면 노란 막대가 줄기 시작하고 피해 합을 새로 센다. */
-    private static final int COMBO_MAX = 60;
+    /** 첫 피해부터 이 틱 안에 넣은 피해를 합친다. 그 뒤의 피해는 새로 센다. */
+    private static final int COMBO_TICKS = 10;
+    /** 더 때리지 않으면 피해 합이 사라질 때까지의 틱(첫 피해부터). */
+    private static final int COMBO_SHOWN = 24;
     /** 그림 왼쪽 끝의 가로 위치(가운데 기준). 막대는 머리 테두리 20칸 뒤에서 시작한다. */
     private static final int LEFT = -124, FILL = LEFT + 20, WIDTH = 220;
 
@@ -30,8 +30,9 @@ public final class DuelBar {
         final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
         Player shownTo;
         Fighter target;
-        double lost, combo;
-        long trailAt, comboAt, comboUntil;
+        final Trail lost = new Trail();
+        double combo;
+        long comboAt = -COMBO_SHOWN;
         /** 결투가 끝난 뒤 사라질 틱과 그때 남은 체력. 아직이면 0. */
         long endAt;
         double endHp;
@@ -41,7 +42,7 @@ public final class DuelBar {
         void aim(Fighter f) {
             if (target == f) return;
             target = f;
-            lost = f.hp();
+            lost.reset(f.hp());
             combo = 0;
         }
     }
@@ -77,19 +78,13 @@ public final class DuelBar {
             View v = VIEWS.get(self.uuid);
             if (v == null || v.endAt != 0 || !v.foes.contains(foe)) return;
             long now = Combat.now();
-            boolean dot = d.kind == DamageInfo.Kind.DOT;
-            if (!dot) v.aim(foe);
+            if (d.kind != DamageInfo.Kind.DOT) v.aim(foe);
             if (v.target != foe) return;
-            if (now > v.comboUntil || !dot && now - v.comboAt > COMBO_MAX) {
+            if (now - v.comboAt > COMBO_TICKS) {
                 v.combo = 0;
                 v.comboAt = now;
-                v.lost = Math.min(v.lost, foe.hp() + d.amount);
             }
             v.combo += d.amount;
-            // 지속 피해는 합에만 더하고, 시간은 직접 넣은 피해만 늘린다
-            if (dot && now <= v.comboUntil) return;
-            v.comboUntil = now + COMBO_HOLD;
-            v.trailAt = now + TRAIL_HOLD;
         }
     }
 
@@ -103,7 +98,7 @@ public final class DuelBar {
             forget(f.uuid);
             return;
         }
-        if (v.target.dead && v.endAt == 0 && now > v.comboUntil)
+        if (v.target.dead && v.endAt == 0 && now - v.comboAt > COMBO_SHOWN)
             v.foes.stream().filter(x -> !x.dead).findFirst().ifPresent(v::aim);
         if (v.shownTo != p) {
             p.showBossBar(v.bar);
@@ -111,8 +106,8 @@ public final class DuelBar {
         }
 
         double max = v.target.maxHp(), hp = v.endAt != 0 ? v.endHp : health(v.target);
-        if (v.lost < hp) v.lost = hp;
-        if (now > v.trailAt) v.lost = Math.max(hp, v.lost - Math.max(max * 0.01, (v.lost - hp) * 0.18));
+        long time = p.getWorld().getGameTime();
+        v.lost.update(hp, time);
 
         if (!p.hasResourcePack()) {
             v.bar.name(Component.text(v.target.name + "  " + Math.round(hp) + " / " + Math.round(max)));
@@ -122,9 +117,9 @@ public final class DuelBar {
         t.image(FONT, "duel_frame", LEFT, false);
         Player foe = v.target.player();
         if (foe != null) t.head(foe, LEFT + 2);
-        if (v.lost > hp) t.draw(FONT, "duel_fill", FILL, false, HudOverlay.HP_LOST, HudOverlay.share(v.lost, max));
+        if (v.lost.active(time)) t.live(FONT, "duel_fill", FILL, v.lost.code(max));
         if (hp > 0) t.draw(FONT, "duel_fill", FILL, false, HudOverlay.HP, HudOverlay.share(hp, max));
-        if (v.combo >= 0.5 && now <= v.comboUntil)
+        if (v.combo >= 0.5 && now - v.comboAt <= COMBO_SHOWN)
             t.number(FONT, "dealt_", String.valueOf(Math.max(1, Math.round(v.combo))), FILL + WIDTH, 2, false);
         t.move(0);
         v.bar.name(t.out.build());

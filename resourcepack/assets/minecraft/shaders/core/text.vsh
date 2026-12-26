@@ -27,21 +27,26 @@ layout(location = 1) out float cylindricalVertexDistance;
 layout(location = 2) out vec4 vertexColor;
 layout(location = 3) out vec2 texCoord0;
 #ifdef IS_GUI
-// DungeonTrain: x = 종류 + 1(0이면 보통 글자), y = 값(0~255)
+// DungeonTrain: x = 종류 + 1(0이면 보통 글자), y = 색에 담긴 값(0~255). hudValue는 그릴 때 쓰는 값(0~1)
 layout(location = 4) flat out ivec2 hud;
 layout(location = 5) flat out float hudFade;
+layout(location = 6) flat out float hudValue;
 
 #include <minecraft:globals.glsl>
 
 const float SWAP_TICKS = 6.0;
 const float HEAD_DOWN = 13.0;
+const float FLASH_TICKS = 9.0;
+const float TRAIL_WAIT = 2.0, TRAIL_TICKS = 4.0;
+
+float easeOutSine(float x) { return sin(clamp(x, 0.0, 1.0) * 1.57079633); }
 
 // DungeonTrain: 주무기를 바꿔 드는 움직임. motion은 플러그인 HudOverlay의 CARD_OUT..SLIDE_RIGHT, start는 시작 시각(월드 시간 16틱 안에서).
 // 돌려주는 값은 앞자리에서 떨어진 거리(xy)와 투명도(z). 두 장이 서로 비켜 가도록 조금 휘어서 움직인다.
 vec3 swapMotion(int motion, float start, int kind, int value) {
     float age = mod(GameTime * 24000.0 - start, 16.0);
     if (age > 12.0) age = 0.0; // 아직 시작 전
-    float p = smoothstep(0.0, 1.0, age / SWAP_TICKS);
+    float p = easeOutSine(age / SWAP_TICKS);
     float bow = sin(p * 3.14159265);
     float fade = 1.0;
     if (motion == 4) fade = p;
@@ -74,6 +79,29 @@ void main() {
             pos.x += width - floor(width * 0.5);
         }
     }
+    hudValue = float(c.b) / 255.0;
+    // 빨강 186~249, 초록 80~95는 18비트 값으로 매 프레임 움직이는 조각. 위치는 옮기지 않는다.
+    if (c.r >= 186 && c.r < 250 && c.g >= 80 && c.g < 96) {
+        int code = ((c.r - 186) << 12) | ((c.g - 80) << 8) | c.b;
+        float now = GameTime * 24000.0;
+        if ((code >> 17) == 0) { // 원형 쿨타임: 버프인지 1, 끝나는 시각 / 2 (960틱 안에서) 9, 전체 시간 7비트
+            float total = 10.0 * pow(96.0, float(code & 127) / 127.0);
+            float left = mod(float((code >> 7) & 511) * 2.0 - now, 960.0);
+            if (left > total * 1.1 + 40.0) left = 0.0; // 이미 끝났다
+            hudValue = clamp(left / total, 0.0, 1.0);
+            bool buff = ((code >> 16) & 1) == 1;
+            hud = ivec2(buff ? 4 : 2, 0);
+            if (!buff) { // 스킬은 화면 오른쪽 끝 기준
+                float width = 2.0 / ProjMat[0][0];
+                pos.x += width - floor(width * 0.5);
+            }
+        } else { // 노란 막대: 시작 비율 8, 끝 비율 5, 시작 시각(16틱 안에서) 4비트
+            float age = mod(now - float(code & 15), 16.0);
+            if (age > 12.0) age = 0.0;
+            hudValue = mix(float((code >> 9) & 255) / 255.0, float((code >> 4) & 31) / 31.0, easeOutSine((age - TRAIL_WAIT) / TRAIL_TICKS));
+            hud = ivec2(6, 0);
+        }
+    }
     // 초록 80은 결투 상대의 머리. 8x8 그림을 16x16으로 키워 테두리 안으로 내린다.
     // 꼭짓점이 어느 귀퉁이인지는 스킨 좌표(얼굴 8~16, 모자 40~48)로 안다.
     if (c.r == 254 && c.g == 80) {
@@ -91,6 +119,10 @@ void main() {
         pos.x += width - floor(width * 0.5) + m.x;
         pos.y += m.y;
         hudFade = m.z;
+    }
+    if (hud.x == 3) { // 반짝임은 시작 시각(월드 시간 240틱 안에서)을 받는다
+        float age = mod(GameTime * 24000.0 - float(c.b), 240.0);
+        hudValue = age > 200.0 ? 0.0 : min(age / FLASH_TICKS, 1.0);
     }
 #endif
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);

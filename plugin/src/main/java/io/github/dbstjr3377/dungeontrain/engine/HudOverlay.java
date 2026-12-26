@@ -35,7 +35,7 @@ import org.bukkit.entity.Player;
  */
 final class HudOverlay {
     /** 셰이더에 알려주는 종류. 리소스팩 core/text.fsh의 kind와 같다. */
-    static final int IMAGE = 0, SWEEP = 1, FLASH = 2, SPENT = 3, HP = 4, HP_LOST = 5, SHIELD = 6, TICKS = 7;
+    static final int IMAGE = 0, SWEEP = 1, FLASH = 2, SPENT = 3, HP = 4, SHIELD = 6, TICKS = 7;
     private static final int PER_ROW = 5, MAX_ROWS = 3, PITCH = 19, FLASH_TICKS = 9;
     /** 쿨타임이 한 번에 이만큼(틱) 줄면 반짝인다. */
     private static final int FLASH_CUT = 10;
@@ -50,6 +50,10 @@ final class HudOverlay {
     private static final int CARD_OUT = 0, CARD_IN = 1, SKILL_OUT = 2, SKILL_IN = 3, STAY_IN = 4, STAY_OUT = 5, SLIDE_LEFT = 6, SLIDE_RIGHT = 7;
     /** 바꾸는 데 걸리는 틱. 셰이더의 SWAP_TICKS와 같다. */
     private static final int SWAP_TICKS = 6;
+    /** 셰이더가 매 프레임 계산하는 값을 담은 색의 빨강과 초록 시작점. 18비트를 6, 4, 8비트로 나눠 담는다. */
+    private static final int LIVE_RED = 186, LIVE_GREEN = 80;
+    /** 셰이더가 월드 시간을 이 주기로 나눠 본다. 이보다 긴 쿨타임은 틱마다 그린다. */
+    private static final int LIVE_CYCLE = 960;
     private static final int SOLID = 0, FADE_IN = 1, FADE_OUT = 2;
 
     private record Glyph(String text, int width) {}
@@ -60,9 +64,7 @@ final class HudOverlay {
 
     /** 플레이어별로 움직임을 이어 가는 값. */
     private static final class State {
-        double lost = -1;      // 방금 잃은 체력을 보여주는 노란 막대의 오른쪽 끝(체력)
-        long lostHold;
-        double lastHp;
+        final Trail lost = new Trail();
         /** 스킬마다 마지막으로 본 남은 쿨타임과 반짝이기 시작한 때. */
         final Map<String, long[]> skills = new HashMap<>();
         /** 직전에 들고 있던 주무기와 들지 않던 주무기. 서로 바뀌면 swapAt부터 움직인다. */
@@ -130,6 +132,15 @@ final class HudOverlay {
             return g.width;
         }
 
+        /** 셰이더가 매 프레임 움직이는 그림. 값이 그대로면 다시 보내지 않아도 계속 움직인다. */
+        void live(Key font, String name, int x, int code) {
+            Glyph g = GLYPHS.get(name);
+            move(x);
+            out.append(Component.text(g.text, Style.style().font(font)
+                    .color(TextColor.color(LIVE_RED + (code >> 12), LIVE_GREEN + (code >> 8 & 15), code & 255)).build()));
+            cursor += g.width + 1;
+        }
+
         /** 플레이어 얼굴. 셰이더가 두 배로 키워 (x, 화면 위에서 16)부터 16x16으로 그린다. */
         void head(Player p, int x) {
             move(x);
@@ -172,12 +183,11 @@ final class HudOverlay {
         long now = Combat.now();
         State st = STATES.computeIfAbsent(f.uuid, k -> new State());
         Painter t = new Painter();
-        drawBar(t, f, st, now);
-        drawEffects(t, f);
-        boolean moving = drawWeapon(t, f, st, now, p.getWorld().getGameTime());
+        long time = p.getWorld().getGameTime();
+        drawBar(t, f, st, time);
+        drawEffects(t, f, time);
+        drawWeapon(t, f, st, now, time);
         t.move(0);
-        // 원형 쿨타임은 0.1초마다면 충분하다. 반짝이거나 움직일 때만 매 틱 보낸다.
-        if (!moving && now % 2 != 0) return;
         Component c = t.out.build();
         if (c.equals(st.sent) && now - st.sentAt < 20) return;
         st.sent = c;
@@ -185,18 +195,15 @@ final class HudOverlay {
         p.sendActionBar(c);
     }
 
-    private static void drawBar(Painter t, Fighter f, State st, long now) {
+    private static void drawBar(Painter t, Fighter f, State st, long time) {
         double max = f.maxHp(), hp = Math.max(0, f.hp()), shield = f.shield();
-        if (st.lost < hp) st.lost = hp;
-        if (hp < st.lastHp - 0.5) st.lostHold = now + 8;
-        st.lastHp = hp;
-        if (now > st.lostHold && st.lost > hp) st.lost = Math.max(hp, st.lost - max * 0.025);
+        st.lost.update(hp, time);
 
         // 보호막이 있으면 롤처럼 막대 전체가 체력 + 보호막에 맞춰 줄어든다.
         double full = Math.max(max, hp + shield);
         int left = -BAR / 2, in = left + 3;
         t.image(BAR_FONT, "bar_frame", left, false);
-        if (st.lost > hp) t.draw(BAR_FONT, "bar", in, false, HP_LOST, share(st.lost, full));
+        if (st.lost.active(time)) t.live(BAR_FONT, "bar", in, st.lost.code(full));
         if (shield >= 1) t.draw(BAR_FONT, "bar", in, false, SHIELD, share(hp + shield, full));
         t.draw(BAR_FONT, "bar", in, false, HP, share(hp, full));
         t.draw(BAR_FONT, "bar", in, false, TICKS, (int) Math.round(full / 25));
@@ -210,38 +217,52 @@ final class HudOverlay {
         return v > 0 ? Math.max(1, n) : 0;
     }
 
-    /** 아이콘 하나. left는 남은 시간 비율. */
-    private record Block(String icon, int stacks, boolean stacking, double left) {}
+    /** 아이콘 하나. left와 total은 틱. */
+    private record Block(String icon, int stacks, boolean stacking, long left, long total) {}
 
-    private static void drawEffects(Painter t, Fighter f) {
+    private static void drawEffects(Painter t, Fighter f, long time) {
         List<Block> good = new ArrayList<>(), bad = new ArrayList<>();
         for (Fighter.BuffView b : f.buffs()) {
             boolean harm = b.stat() != null && b.value() < 0;
-            (harm ? bad : good).add(new Block("stat_" + icon(b), b.stacks(), b.maxStacks() > 1, b.left()));
+            (harm ? bad : good).add(new Block("stat_" + icon(b), b.stacks(), b.maxStacks() > 1, b.left(), b.total()));
         }
         for (Status s : Status.values()) {
             int n = f.stacks(s);
             if (n == 0) continue;
             Combatant.StatusState e = f.statuses.get(s);
-            bad.add(new Block("status_" + s.name().toLowerCase(), n, s.maxStacks > 1, (e.until - Combat.now()) / (double) Math.max(1, e.total)));
+            bad.add(new Block("status_" + s.name().toLowerCase(), n, s.maxStacks > 1, e.until - Combat.now(), Math.max(1, e.total)));
         }
-        blocks(t, good, false);
-        blocks(t, bad, true);
+        blocks(t, good, false, time);
+        blocks(t, bad, true, time);
     }
 
     /** 버프는 왼쪽부터, 디버프는 오른쪽부터 5개씩. 넘치면 윗줄로 올라간다. */
-    private static void blocks(Painter t, List<Block> list, boolean fromRight) {
+    private static void blocks(Painter t, List<Block> list, boolean fromRight, long time) {
         for (int i = 0; i < Math.min(list.size(), PER_ROW * MAX_ROWS); i++) {
             Block b = list.get(i);
             t.row = i / PER_ROW;
             int col = i % PER_ROW;
             int x = fromRight ? BAR / 2 - 18 - col * PITCH : -BAR / 2 + col * PITCH;
             t.image(BAR_FONT, GLYPHS.containsKey(b.icon) ? b.icon : "stat_generic", x + 1, false);
-            t.draw(BAR_FONT, "sweep16", x + 1, false, SPENT, (int) Math.round(255 * Math.clamp(b.left, 0, 1)));
+            sweep(t, BAR_FONT, t.row == 0 ? "sweep16" : t.row == 1 ? "sweep16_up" : null, "sweep16", x + 1, false, SPENT, b.left, b.total, time);
             t.image(BAR_FONT, fromRight ? "block_status" : "block_stat", x, false);
             if (b.stacking) t.number(BAR_FONT, "stack_", String.valueOf(b.stacks), x + 19, 2, false);
         }
         t.row = 0;
+    }
+
+    /**
+     * 원형 쿨타임. 멈춰 있는 그림이면 셰이더가 끝나는 시각과 전체 시간을 받아 매 프레임 그린다.
+     * live가 null이거나 바꿔 드는 중이면 지금 값을 틱마다 보낸다(그때는 색에 위치도 담아야 해서 자리가 없다).
+     */
+    private static void sweep(Painter t, Key font, String live, String still, int x, boolean right, int kind, long left, long total, long time) {
+        if (live == null || t.motion >= 0 || Math.max(left, total) > LIVE_CYCLE * 0.8) {
+            t.draw(font, still, x, right, kind, (int) Math.max(1, Math.round(255.0 * Math.min(left, total) / total)));
+            return;
+        }
+        long end = (time + left) % LIVE_CYCLE / 2;
+        int length = Math.clamp(Math.round(127 * Math.log(total / 10.0) / Math.log(96)), 0, 127); // 10틱부터 960틱까지
+        t.live(font, live, x, (kind == SPENT ? 1 << 16 : 0) | (int) end << 7 | length);
     }
 
     private static String icon(Fighter.BuffView b) {
@@ -269,14 +290,14 @@ final class HudOverlay {
 
     /**
      * 오른쪽 아래. 든 무기 카드와 그 왼쪽에 스킬들. 들지 않은 주무기와 그 스킬은 뒤에 어둡게 겹친다(바꿔 들어야 쓸 수 있다).
-     * 맨 왼쪽은 보조무기 스킬(F). 반짝이거나 움직이는 중이면 true.
+     * 맨 왼쪽은 보조무기 스킬(F).
      */
-    private static boolean drawWeapon(Painter t, Fighter f, State st, long now, long worldTime) {
+    private static void drawWeapon(Painter t, Fighter f, State st, long now, long time) {
         ItemInstance w = f.weapon(), off = f.offWeapon();
         if (w != null && off != null && w == st.other && off == st.held) {
-            long wait = worldTime & 1; // 셰이더에는 시작 시각을 두 틱 단위로 알려준다
+            long wait = time & 1; // 셰이더에는 시작 시각을 두 틱 단위로 알려준다
             st.swapAt = now + wait;
-            st.swapSlot = (int) ((worldTime + wait) / 2 % 8);
+            st.swapSlot = (int) ((time + wait) / 2 % 8);
         }
         st.held = w;
         st.other = off;
@@ -285,11 +306,13 @@ final class HudOverlay {
         t.slot = st.swapSlot;
 
         int card = -72, x = -118;
-        boolean flash = false;
         if (swapping) {
-            // 가운데서 엇갈릴 때 앞뒤를 바꾼다
-            boolean crossed = age >= SWAP_TICKS / 2;
-            for (int i = 0; i < 2; i++) flash |= (i == 0) == crossed ? leaving(t, f, st, now, off, card, x) : arriving(t, f, st, now, w, card, x);
+            // 가운데서 엇갈릴 때 앞뒤를 바꾼다. easeOutSine은 1/3 지점에서 절반을 지난다
+            boolean crossed = age >= SWAP_TICKS / 3;
+            for (int i = 0; i < 2; i++) {
+                if ((i == 0) == crossed) leaving(t, f, st, now, time, off, card, x);
+                else arriving(t, f, st, now, time, w, card, x);
+            }
         } else {
             if (off != null) {
                 t.row = LIFT_CARD;
@@ -298,59 +321,56 @@ final class HudOverlay {
                 t.image(WEAPON_FONT, "card_shade", card + 22, true);
                 Skill s = ((WeaponDef) off.def).skill;
                 t.row = LIFT_SKILL;
-                if (s != null) flash = drawSkill(t, f, st, now, off, s, x + 14, false, true);
+                if (s != null) drawSkill(t, f, st, now, time, off, s, x + 14, false, true);
                 t.row = 0;
             }
             t.image(WEAPON_FONT, "card", card, true);
-            if (w == null) return flash;
+            if (w == null) return;
             t.image(WEAPON_FONT, "weapon_" + w.def.id, card + 6, true);
             int at = x;
             for (Skill s : ((WeaponDef) w.def).skills) {
-                flash |= drawSkill(t, f, st, now, w, s, at, true, false);
+                drawSkill(t, f, st, now, time, w, s, at, true, false);
                 at -= SKILL_PITCH;
             }
         }
         if (f.offhand[0] != null) {
             int skills = ((WeaponDef) w.def).skills.size(), before = swapping ? ((WeaponDef) off.def).skills.size() : skills;
             if (skills != before) t.motion = skills > before ? SLIDE_LEFT : SLIDE_RIGHT;
-            flash |= drawSkill(t, f, st, now, f.offhand[0], ((OffhandDef) f.offhand[0].def).skill, x - skills * SKILL_PITCH, true, false);
+            drawSkill(t, f, st, now, time, f.offhand[0], ((OffhandDef) f.offhand[0].def).skill, x - skills * SKILL_PITCH, true, false);
             t.motion = -1;
         }
-        return flash || swapping;
     }
 
     /** 방금 내려놓은 무기가 뒤로 물러난다. */
-    private static boolean leaving(Painter t, Fighter f, State st, long now, ItemInstance w, int card, int x) {
+    private static void leaving(Painter t, Fighter f, State st, long now, long time, ItemInstance w, int card, int x) {
         t.motion = CARD_OUT;
         t.image(WEAPON_FONT, "card", card, true);
         t.image(WEAPON_FONT, "weapon_" + w.def.id, card + 6, true);
         t.fading(WEAPON_FONT, "card_shade", card, FADE_IN);
-        return swapSkills(t, f, st, now, w, x, SKILL_OUT, STAY_OUT);
+        swapSkills(t, f, st, now, time, w, x, SKILL_OUT, STAY_OUT);
     }
 
     /** 새로 든 무기가 앞으로 나온다. */
-    private static boolean arriving(Painter t, Fighter f, State st, long now, ItemInstance w, int card, int x) {
+    private static void arriving(Painter t, Fighter f, State st, long now, long time, ItemInstance w, int card, int x) {
         t.motion = CARD_IN;
         t.image(WEAPON_FONT, "card", card, true);
         t.image(WEAPON_FONT, "weapon_" + w.def.id, card + 6, true);
         t.fading(WEAPON_FONT, "card_shade", card, FADE_OUT);
-        return swapSkills(t, f, st, now, w, x, SKILL_IN, STAY_IN);
+        swapSkills(t, f, st, now, time, w, x, SKILL_IN, STAY_IN);
     }
 
     /** 첫 스킬은 카드와 함께 움직이고, 뒤에 있을 때 안 보이는 나머지는 제자리에서 나타나거나 사라진다. */
-    private static boolean swapSkills(Painter t, Fighter f, State st, long now, ItemInstance w, int x, int first, int rest) {
-        boolean flash = false;
+    private static void swapSkills(Painter t, Fighter f, State st, long now, long time, ItemInstance w, int x, int first, int rest) {
         t.motion = first;
         for (Skill s : ((WeaponDef) w.def).skills) {
-            flash |= drawSkill(t, f, st, now, w, s, x, true, false);
+            drawSkill(t, f, st, now, time, w, s, x, true, false);
             t.motion = rest;
             x -= SKILL_PITCH;
         }
         t.motion = -1;
-        return flash;
     }
 
-    private static boolean drawSkill(Painter t, Fighter f, State st, long now, ItemInstance w, Skill s, int x, boolean showKey, boolean behind) {
+    private static void drawSkill(Painter t, Fighter f, State st, long now, long time, ItemInstance w, Skill s, int x, boolean showKey, boolean behind) {
         long left = f.skillCooldownLeft(w, s);
         long[] seen = st.skills.computeIfAbsent(w.uid + "/" + s.key(), k -> new long[] {left, -100});
         if (left == 0 && seen[0] > 0 || seen[0] - left > FLASH_CUT) seen[1] = now; // 준비됐거나 크게 줄었다
@@ -364,18 +384,17 @@ final class HudOverlay {
         t.image(SKILL_FONT, GLYPHS.containsKey(icon) ? icon : "skill_" + w.def.id, x + 2, true);
         if (behind || out || in) t.fading(SKILL_FONT, "skill_shade", x + 2, back);
         if (left > 0) {
-            t.draw(SKILL_FONT, "sweep24", x + 2, true, SWEEP, (int) Math.max(1, Math.round(255.0 * left / Math.max(left, f.skillCooldownTotal(s)))));
+            sweep(t, SKILL_FONT, behind ? "sweep24_up" : "sweep24", "sweep24", x + 2, true, SWEEP, left, Math.max(left, f.skillCooldownTotal(s)), time);
             if (!behind) t.number(SKILL_FONT, "sec_", left >= 20 ? String.valueOf((left + 19) / 20) : String.format("%.1f", left / 20.0), x + 14, 1, true, front);
             // 뒤에 있으면 가리지 않는 오른쪽에 쓴다
             if (behind || out || in) t.number(SKILL_FONT, "sec_", String.valueOf((left + 19) / 20), x + 21, 1, true, back);
         }
         t.image(SKILL_FONT, "skill_frame", x, true);
         long age = now - seen[1];
-        if (age >= 0 && age < FLASH_TICKS) t.draw(SKILL_FONT, "flash", x - 6, true, FLASH, (int) (255 * age / FLASH_TICKS));
+        if (age >= 0 && age <= FLASH_TICKS) t.draw(SKILL_FONT, "flash", x - 6, true, FLASH, (int) ((time - age) % 240)); // 셰이더는 시작 시각을 받는다
         if (showKey) {
             String key = "key_" + s.key().name().toLowerCase();
             t.fading(SKILL_FONT, key, x + 28 - GLYPHS.getOrDefault(key, new Glyph("", 13)).width + 4, front);
         }
-        return age >= 0 && age <= FLASH_TICKS;
     }
 }

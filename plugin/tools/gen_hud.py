@@ -47,6 +47,16 @@ def add(font, name, im, top):
     glyphs[name] = (ord(ch), im.width)
 
 
+def lifted(font, name, up):
+    """이미 넣은 그림을 up만큼 위에 그리는 글자를 하나 더 만든다. 이름은 <name>_up."""
+    global next_code
+    code, width = glyphs[name]
+    base = next(p for p in fonts[font] if p["chars"] == [chr(code)])
+    fonts[font].append({**base, "ascent": base["ascent"] + up, "chars": [chr(next_code)]})
+    glyphs[name + "_up"] = (next_code, width)
+    next_code += 1
+
+
 def canvas(w, h, size):
     """셰이더가 칠할 칸. 텍셀에 좌표를 담는다."""
     im = Image.new("RGBA", (w, h))
@@ -168,6 +178,7 @@ def main():
     add(f, "block_stat", border(18, 18, (0, 0, 0, 0), BUFF), 63)
     add(f, "block_status", border(18, 18, (0, 0, 0, 0), DEBUFF), 63)
     add(f, "sweep16", canvas(16, 16, 16), 62)
+    lifted(f, "sweep16", 19)  # 버프 둘째 줄
     for kind in ("stat", "status"):
         for p in sorted((icons / kind).glob("*.png")):
             add(f, f"{kind}_{p.stem}", backdrop(Image.open(p), BUFF if kind == "stat" else DEBUFF), 62)
@@ -207,6 +218,7 @@ def main():
     for p in sorted((icons / "skill").glob("*.png")):
         add(f, f"skill_{p.stem}", Image.open(p), 32)
     add(f, "sweep24", canvas(24, 24, 24), 32)
+    lifted(f, "sweep24", 14)  # 뒤에 있는 주무기의 스킬
     add(f, "skill_frame", cut(border(28, 28, (0, 0, 0, 0), INK, WHITE)), 34)
     add(f, "skill_shade", Image.new("RGBA", (24, 24), (6, 7, 14, 120)), 32)
     add(f, "flash", canvas(40, 40, 40), 40)
