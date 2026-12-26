@@ -1,5 +1,6 @@
 package io.github.dbstjr3377.dungeontrain.core;
 
+import java.util.function.LongUnaryOperator;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -401,9 +402,23 @@ public final class Fighter extends Combatant {
         return true;
     }
 
-    /** 스킬 쿨타임을 줄인다. */
+    /** 스킬의 남은 쿨타임을 줄인다. 지금 든 주무기와 보조무기의 스킬만 줄고, 들지 않은 주무기는 그대로다. */
     public void reduceSkillCooldown(double seconds) {
-        skillReadyAt.replaceAll((k, v) -> v - Math.round(seconds * 20));
+        changeCooldown(left -> left - Math.round(seconds * 20));
+    }
+
+    /** 남은 쿨타임에 ratio를 곱한다. 줄어드는 범위는 reduceSkillCooldown과 같다. */
+    public void scaleSkillCooldown(double ratio) {
+        changeCooldown(left -> Math.round(left * ratio));
+    }
+
+    private void changeCooldown(LongUnaryOperator change) {
+        long now = Combat.now();
+        for (ItemInstance w : new ItemInstance[] {weapon(), offhand[0]}) {
+            if (w == null) continue;
+            String own = w.uid + "/";
+            skillReadyAt.replaceAll((k, v) -> k.startsWith(own) && v > now ? now + change.applyAsLong(v - now) : v);
+        }
     }
 
     // ---- 체력 ----

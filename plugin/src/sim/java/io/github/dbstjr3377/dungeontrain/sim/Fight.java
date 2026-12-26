@@ -46,6 +46,15 @@ final class Fight {
         Source.now = null;
     }
 
+    /** 빈 결투장에 혼자 세운다. */
+    static Fighter alone(Build b) {
+        begin();
+        SimPlayer p = player(0, 0);
+        Fighter f = b.fighter(p, 0);
+        enter(f, p);
+        return f;
+    }
+
     private static void tick(Pilot... pilots) {
         SimWorld.tick++;
         Combat.tick();

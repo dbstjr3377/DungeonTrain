@@ -72,7 +72,25 @@ public final class Phases {
             sum = Math.max(sum, Math.abs(h.at12() - h.by().values().stream().mapToDouble(Double::doubleValue).sum()));
         }
         out.add("출처 합계와 전체 피해의 가장 큰 차이 " + sum);
+        out.add("쿨타임 감소(든 무기, 안 든 무기, 보조무기): " + cooldowns(x -> x.reduceSkillCooldown(2)) + " / 절반: " + cooldowns(x -> x.scaleSkillCooldown(0.5)));
         return out;
+    }
+
+    /** 스킬 셋을 모두 쓴 다음 change를 했을 때 남은 쿨타임(틱)이 어떻게 바뀌는지. 안 든 무기는 그대로여야 한다. */
+    private static String cooldowns(java.util.function.Consumer<Fighter> change) {
+        Fighter f = Fight.alone(Build.parse("nothung,frost_katana,throwing_knife"));
+        f.activeWeapon = 1;
+        f.castSkill();
+        f.activeWeapon = 0;
+        f.castSkill();
+        f.castOffhand();
+        ToDoubleFunction<ItemInstance> left = w -> f.skillCooldownLeft(w, w.def instanceof WeaponDef d ? d.skill(Skill.Key.RMB) : ((OffhandDef) w.def).skill);
+        List<ItemInstance> l = List.of(f.weapons[0], f.weapons[1], f.offhand[0]);
+        double[] before = l.stream().mapToDouble(left).toArray();
+        change.accept(f);
+        List<String> r = new ArrayList<>();
+        for (int i = 0; i < 3; i++) r.add((long) before[i] + "→" + (long) left.applyAsDouble(l.get(i)));
+        return String.join(", ", r);
     }
 
     /** 보고서에 쓸 이름, 등급, 태그, 설명. */

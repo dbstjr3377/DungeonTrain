@@ -176,14 +176,14 @@ final class AccessoriesBGuard {
                         stats((self, s) -> s.add(Stat.SKILL_POWER, 12 * self.countTag(Tag.SKILL))));
 
         add(Rarity.LEGENDARY, "chrono_ring", "시간의 고리").tag(Tag.SKILL, Tag.SPEED)
-                .effect("공격이 맞을 때마다\n스킬 쿨타임 0.2초 감소\n스킬을 쓰면 25% 확률로\n쿨타임이 바로 돌아온다", () -> new Effect() {
+                .effect("공격이 맞을 때마다\n스킬 쿨타임 0.2초 감소\n스킬을 쓰면 25% 확률로\n남은 쿨타임이 절반이 된다", () -> new Effect() {
                     @Override public void onSwingEnd(Fighter self, Swing swing) {
                         if (!swing.hits.isEmpty()) self.reduceSkillCooldown(0.2);
                     }
 
                     @Override public void onSkill(Fighter self) {
                         if (!Combat.chance(25)) return;
-                        self.reduceSkillCooldown(1000);
+                        self.scaleSkillCooldown(0.5);
                         Fx.burst(self.center(), Particle.END_ROD, 12, 0.4);
                         Fx.sound(self.location(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8, 1.6);
                     }
