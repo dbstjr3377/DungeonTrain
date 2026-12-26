@@ -1,4 +1,4 @@
-package io.github.dbstjr3377.dungeontrain;
+package io.github.dbstjr3377.dungeontrain.pack;
 
 import java.util.List;
 import net.kyori.adventure.text.Component;
@@ -12,7 +12,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /** 아트 확인용 /dtitem. 모델이나 아이템 표에 없는 id도 받는다. */
-final class ModelItemCommand implements TabExecutor {
+public final class ModelItemCommand implements TabExecutor {
     private static final String NAMESPACE = "dungeontrain";
 
     @Override

@@ -1,0 +1,231 @@
+package io.github.dbstjr3377.dungeontrain.core;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.entity.Entity;
+import org.bukkit.util.Vector;
+
+/** 전투 계산의 중심. 모든 피해는 {@link #deal}을 거친다. 서버 메인 스레드에서만 쓴다. */
+public final class Combat {
+    public interface Listener {
+        /** 피해가 들어간 뒤. d.amount는 실제 피해. */
+        default void onDamage(DamageInfo d) {}
+
+        default void onDeath(Combatant victim, DamageInfo last) {}
+
+        default void onDodge(DamageInfo d) {}
+    }
+
+    private static final Map<UUID, Combatant> UNITS = new LinkedHashMap<>();
+    private static final List<Listener> LISTENERS = new ArrayList<>();
+    /** 플레이어끼리 싸울 때 피해 배율. */
+    public static double pvpMultiplier = 0.35;
+    private static int depth;
+
+    private Combat() {}
+
+    public static long now() { return Bukkit.getCurrentTick(); }
+
+    public static void addListener(Listener l) { LISTENERS.add(l); }
+
+    public static void register(Combatant c, UUID entityId) { UNITS.put(entityId, c); }
+
+    public static void unregister(UUID entityId) { UNITS.remove(entityId); }
+
+    public static Combatant of(Entity e) { return e == null ? null : UNITS.get(e.getUniqueId()); }
+
+    public static Fighter fighter(Entity e) { return of(e) instanceof Fighter f ? f : null; }
+
+    public static Collection<Combatant> units() { return List.copyOf(UNITS.values()); }
+
+    public static List<Fighter> fighters() {
+        return UNITS.values().stream().filter(Fighter.class::isInstance).map(Fighter.class::cast).toList();
+    }
+
+    private static boolean usable(Combatant c) {
+        return !c.dead && c.entity() != null && c.entity().isValid();
+    }
+
+    /** 매 틱 엔진이 부른다. */
+    public static void tick() {
+        long t = now();
+        for (Combatant c : units()) {
+            if (!usable(c)) continue;
+            c.statuses.values().removeIf(s -> s.until <= t);
+            if (t % 10 == 0) c.tickDots();
+            if (c instanceof Fighter f) {
+                if (t % 2 == 0) f.recalc();
+                if (t % 5 == 0 && !f.dead) f.fire(e -> e.onTick(f));
+                if (t % 20 == 0 && f.stat(Stat.HP_REGEN) > 0) f.heal(f.stat(Stat.HP_REGEN));
+            }
+        }
+    }
+
+    // ---- 피해 ----
+
+    /**
+     * 던그리드 방어력. 나무위키에 적힌 실측값(10→10.5%, 20→20.1%, 40→36.8%, 80→63.6%, 100.5→75%)을 잇는다.
+     * 최대 75%. 음수면 1마다 받는 피해가 1% 늘어난다.
+     */
+    public static double defenseReduction(double def) {
+        double[] x = {0, 10, 20, 40, 80, 100.5};
+        double[] y = {0, 0.105, 0.201, 0.368, 0.636, 0.75};
+        if (def <= 0) return def / 100;
+        for (int i = 1; i < x.length; i++)
+            if (def <= x[i]) return y[i - 1] + (y[i] - y[i - 1]) * (def - x[i - 1]) / (x[i] - x[i - 1]);
+        return 0.75;
+    }
+
+    /** 피해를 준다. 실제로 줄어든 체력(보호막 포함)을 돌려준다. */
+    public static double deal(DamageInfo d) {
+        Combatant t = d.target;
+        if (t == null || !usable(t) || t.invulnerable || depth > 6) return 0;
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        depth++;
+        try {
+            Fighter src = d.source instanceof Fighter f ? f : null;
+            Fighter tgt = t instanceof Fighter f ? f : null;
+            double fixed = 0;
+            if (src != null) {
+                src.fire(e -> e.onDealing(src, d));
+                d.amount *= (100 + src.stat(Stat.POWER)) / 100;
+                if (d.kind == DamageInfo.Kind.SKILL) d.amount *= 1 + src.stat(Stat.SKILL_POWER) / 100;
+                if (d.canCrit && r.nextDouble(100) < src.stat(Stat.CRIT_CHANCE) + d.bonusCritChance) d.crit = true;
+                if (d.crit) d.amount *= Math.max(100, src.stat(Stat.CRIT_DAMAGE) + d.bonusCritDamage) / 100;
+                if (d.kind == DamageInfo.Kind.ATTACK) fixed = src.stat(Stat.FIXED_DAMAGE);
+            }
+            if (d.source != null && d.source.has(Status.WEAK)) d.amount *= 0.75;
+            if (tgt != null) {
+                if (d.isDirect() && r.nextDouble(100) < Math.min(60, tgt.stat(Stat.DODGE))) {
+                    tgt.fire(e -> e.onDodge(tgt, d));
+                    LISTENERS.forEach(l -> l.onDodge(d));
+                    return 0;
+                }
+                tgt.fire(e -> e.onTaking(tgt, d));
+                d.amount *= 1 - Math.min(60, tgt.stat(Stat.DAMAGE_REDUCTION)) / 100;
+            }
+            if (d.cancelled) return 0;
+            d.amount *= 1 + 0.03 * t.stacks(Status.SHOCK) + (t.has(Status.VULNERABLE) ? 0.25 : 0);
+            if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.defense());
+            d.amount = Math.max(1, d.amount + fixed);
+            if (src != null && tgt != null) d.amount = Math.max(1, d.amount * pvpMultiplier);
+
+            double left = d.amount;
+            double sh = t.shield();
+            if (sh > 0) {
+                double absorbed = Math.min(sh, left);
+                t.shield = sh - absorbed;
+                left -= absorbed;
+            }
+            t.hp -= left;
+            LISTENERS.forEach(l -> l.onDamage(d));
+            if (src != null && d.isDirect()) {
+                double ls = src.stat(Stat.LIFESTEAL);
+                if (ls > 0) src.heal(d.amount * ls / 100);
+                src.fire(e -> e.onHit(src, d));
+            }
+            if (tgt != null && !tgt.dead) tgt.fire(e -> e.onHurt(tgt, d));
+            if (t.hp <= 0 && !t.dead) {
+                if (tgt != null) {
+                    boolean[] saved = {false};
+                    tgt.fire(e -> { if (!saved[0]) saved[0] = e.onLethal(tgt, d); });
+                    if (saved[0]) {
+                        if (t.hp < 1) t.hp = 1;
+                        return d.amount;
+                    }
+                }
+                t.hp = 0;
+                t.dead = true;
+                t.die(d);
+                LISTENERS.forEach(l -> l.onDeath(t, d));
+                if (src != null) src.fire(e -> e.onKill(src, t));
+            }
+            return d.amount;
+        } finally {
+            depth--;
+        }
+    }
+
+    /** 효과로 주는 추가 피해. 위력은 적용되고, 치명타와 onHit 발동은 없다. */
+    public static double effect(Combatant source, Combatant target, double amount) {
+        return deal(new DamageInfo(source, target, DamageInfo.Kind.EFFECT, amount));
+    }
+
+    /** 스킬 피해. mult는 든 무기 기본 피해에 대한 배율. */
+    public static double skill(Fighter self, Combatant target, double mult) {
+        return deal(new DamageInfo(self, target, DamageInfo.Kind.SKILL, self.baseDamage() * mult));
+    }
+
+    // ---- 범위 ----
+
+    public static boolean isEnemy(Combatant a, Combatant b) { return a.side() != b.side(); }
+
+    /** 원 안의 적. 거리는 대상 몸 크기만큼 넉넉하게 잰다. */
+    public static List<Combatant> circle(Combatant self, Location at, double radius) {
+        List<Combatant> l = new ArrayList<>();
+        for (Combatant c : units()) {
+            if (!usable(c) || !isEnemy(self, c) || c.entity().getWorld() != at.getWorld()) continue;
+            Location p = c.location();
+            double dx = p.getX() - at.getX(), dz = p.getZ() - at.getZ();
+            double reach = radius + c.entity().getWidth() / 2;
+            if (dx * dx + dz * dz <= reach * reach && Math.abs(p.getY() - at.getY()) < 4) l.add(c);
+        }
+        return l;
+    }
+
+    /** 보는 방향(수평)의 부채꼴 안의 적. */
+    public static List<Combatant> sector(Combatant self, double range, double angleDeg) {
+        Location o = self.location();
+        Vector dir = flat(o);
+        List<Combatant> l = circle(self, o, range);
+        l.removeIf(c -> {
+            Vector v = c.location().toVector().subtract(o.toVector()).setY(0);
+            double dist = v.length();
+            if (dist < 0.8) return false;
+            double slack = Math.toDegrees(Math.atan2(c.entity().getWidth() / 2, dist));
+            return Math.toDegrees(v.angle(dir)) > angleDeg / 2 + slack;
+        });
+        return l;
+    }
+
+    /** 보는 방향(수평)의 직선 안의 적. width는 전체 폭. */
+    public static List<Combatant> line(Combatant self, double length, double width) {
+        Location o = self.location();
+        Vector dir = flat(o);
+        List<Combatant> l = circle(self, o, length);
+        l.removeIf(c -> {
+            Vector v = c.location().toVector().subtract(o.toVector()).setY(0);
+            double along = v.dot(dir);
+            double off = v.clone().subtract(dir.clone().multiply(along)).length();
+            return along < -0.5 || off > width / 2 + c.entity().getWidth() / 2;
+        });
+        return l;
+    }
+
+    /** 가장 가까운 적. 없으면 null. */
+    public static Combatant nearest(Combatant self, Location at, double radius, Combatant except) {
+        Combatant best = null;
+        double bd = Double.MAX_VALUE;
+        for (Combatant c : circle(self, at, radius)) {
+            double dd = c.location().distanceSquared(at);
+            if (c != except && dd < bd) { bd = dd; best = c; }
+        }
+        return best;
+    }
+
+    /** 수평 시선 방향(길이 1). */
+    public static Vector flat(Location o) {
+        double yaw = Math.toRadians(o.getYaw());
+        return new Vector(-Math.sin(yaw), 0, Math.cos(yaw));
+    }
+
+    /** 확률(%) 판정. */
+    public static boolean chance(double percent) { return ThreadLocalRandom.current().nextDouble(100) < percent; }
+}

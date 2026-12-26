@@ -1,4 +1,4 @@
-package io.github.dbstjr3377.dungeontrain;
+package io.github.dbstjr3377.dungeontrain.pack;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -13,7 +13,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 
 /** 접속한 플레이어에게 config.yml에 적힌 리소스팩을 보낸다. */
-final class ResourcePackSender implements Listener {
+public final class ResourcePackSender implements Listener {
     // 팩이 갱신되어도 같은 id를 써야 클라이언트가 이전 팩을 교체한다.
     private static final UUID PACK_ID =
             UUID.nameUUIDFromBytes("dungeontrain".getBytes(StandardCharsets.UTF_8));
@@ -25,7 +25,7 @@ final class ResourcePackSender implements Listener {
     }
 
     /** 설정이 비어 있거나 잘못되었으면 이유를 로그에 남기고 null을 돌려준다. */
-    static ResourcePackSender fromConfig(ConfigurationSection config, Logger logger) {
+    public static ResourcePackSender fromConfig(ConfigurationSection config, Logger logger) {
         String url = config.getString("resource-pack.url", "").trim();
         String sha1 = config.getString("resource-pack.sha1", "").trim().toLowerCase(Locale.ROOT);
 

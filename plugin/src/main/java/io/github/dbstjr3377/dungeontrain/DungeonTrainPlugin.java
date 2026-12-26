@@ -1,17 +1,44 @@
 package io.github.dbstjr3377.dungeontrain;
 
+import io.github.dbstjr3377.dungeontrain.arena.Arena;
+import io.github.dbstjr3377.dungeontrain.augments.AugmentsA;
+import io.github.dbstjr3377.dungeontrain.augments.AugmentsB;
+import io.github.dbstjr3377.dungeontrain.core.Combat;
+import io.github.dbstjr3377.dungeontrain.engine.Engine;
+import io.github.dbstjr3377.dungeontrain.game.Game;
+import io.github.dbstjr3377.dungeontrain.items.AccessoriesA;
+import io.github.dbstjr3377.dungeontrain.items.AccessoriesB;
+import io.github.dbstjr3377.dungeontrain.items.Weapons;
+import io.github.dbstjr3377.dungeontrain.mob.Mobs;
+import io.github.dbstjr3377.dungeontrain.pack.ModelItemCommand;
+import io.github.dbstjr3377.dungeontrain.pack.PackServer;
+import io.github.dbstjr3377.dungeontrain.ui.Menus;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class DungeonTrainPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        Combat.pvpMultiplier = getConfig().getDouble("combat.pvp-damage-multiplier", 0.35);
 
-        var pack = ResourcePackSender.fromConfig(getConfig(), getLogger());
-        if (pack != null) {
-            getServer().getPluginManager().registerEvents(pack, this);
-        }
+        Weapons.register();
+        AccessoriesA.register();
+        AccessoriesB.register();
+        AugmentsA.register();
+        AugmentsB.register();
 
+        Arena.start(this);
+        Engine.start(this);
+        Mobs.start(this);
+        Menus.start(this);
+        Game.start(this);
+        PackServer.start(this);
         getCommand("dtitem").setExecutor(new ModelItemCommand());
+    }
+
+    @Override
+    public void onDisable() {
+        PackServer.stop();
+        Mobs.removeAll();
     }
 }
