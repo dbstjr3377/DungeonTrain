@@ -16,24 +16,33 @@ public enum Status {
     CHILL("냉기", 5),
     /** 행동 불가. 겹치면 더 긴 쪽이 남는다. */
     STUN("기절", 1),
-    /** 기절과 같지만 직접 맞으면 풀리면서 최대 체력에 비례한 피해를 입는다. */
-    FREEZE("빙결", 1);
+    /** 기절과 같지만 직접 맞으면 풀리면서 피해를 입는다. */
+    FREEZE("빙결", 1),
+    /** 받는 피해가 늘어난다. 걸 때 중첩 수 자리에 %를 적는다. 여러 개가 걸리면 가장 높은 %만 적용된다. */
+    VULNERABLE("취약", 1),
+    /** 주는 피해가 줄어든다. 거는 방법은 취약과 같다. */
+    WEAK("약화", 1);
 
     // ---- 기획에서 정한 값 ----
     static final double BURN_DAMAGE = 5, BURN_POWER = 15;
     static final double BLEED_DAMAGE = 1;
     /** 출혈이 터질 때의 피해: 최대 체력의 비율(보스와 플레이어는 따로) + 고정값. */
     static final double BURST_RATIO = 0.15, BURST_RATIO_STURDY = 0.105, BURST_FLAT = 100;
+    static final double SHOCK_DAMAGE = 18;
     static final double FREEZE_SECONDS = 3, FREEZE_SECONDS_PLAYER = 2;
+    /** 빙결이 풀릴 때의 피해. */
+    static final double THAW_DAMAGE = 200;
 
     // ---- 기획 미정. 임시값 ----
-    static final double SHOCK_DAMAGE = 8;
     static final double POISON_RATIO = 0.04;
-    /** 빙결이 풀릴 때의 피해: 최대 체력의 비율. */
-    static final double THAW_RATIO = 0.10, THAW_RATIO_STURDY = 0.07;
+    /** 취약과 약화의 %. 아이템마다 정해지면 거는 곳에서 바꾼다. */
+    public static final int MARK_PERCENT = 25;
 
     public final String label;
     public final int maxStacks;
+
+    /** 중첩 대신 %를 가지는 상태. */
+    public boolean isMark() { return this == VULNERABLE || this == WEAK; }
 
     Status(String label, int maxStacks) {
         this.label = label;

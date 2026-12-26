@@ -229,6 +229,8 @@ public record Attack(Shape shape, double range, double size, double start, doubl
             case CHILL -> 0x8FD8FF;
             case STUN -> 0xFFE98A;
             case FREEZE -> 0xD8F4FF;
+            case VULNERABLE -> 0xA04AD0;
+            case WEAK -> 0x808080;
         });
     }
 
@@ -242,6 +244,8 @@ public record Attack(Shape shape, double range, double size, double start, doubl
             case CHILL -> Particle.SNOWFLAKE;
             case STUN -> Particle.CRIT;
             case FREEZE -> Particle.SNOWFLAKE;
+            case VULNERABLE -> Particle.WITCH;
+            case WEAK -> Particle.SMOKE;
         };
     }
 }

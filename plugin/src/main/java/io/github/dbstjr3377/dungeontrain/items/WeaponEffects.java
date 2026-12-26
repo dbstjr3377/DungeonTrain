@@ -55,7 +55,7 @@ final class WeaponEffects {
             if (swing.count % n != 0) return;
             for (Combatant t : swing.hits) {
                 if (!WeaponKit.alive(t)) continue;
-                if (status != null) t.inflict(self, status, seconds, stacks);
+                t.inflict(self, status, seconds, stacks);
                 show(t);
             }
         }
@@ -89,7 +89,7 @@ final class WeaponEffects {
     }
 
     static final class EyeWhip extends EveryNth {
-        EyeWhip() { super(4, 1.3, 1.25, null, 0, 0); }
+        EyeWhip() { super(4, 1.3, 1.25, Status.VULNERABLE, 2, Status.MARK_PERCENT); }
 
         @Override void show(Combatant t) { Fx.ring(t.location(), 0.8, Weapons.EYE_COLOR); }
     }

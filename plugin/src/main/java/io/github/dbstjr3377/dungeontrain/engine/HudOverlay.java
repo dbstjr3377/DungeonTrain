@@ -250,7 +250,7 @@ final class HudOverlay {
             int n = f.stacks(s);
             if (n == 0) continue;
             Combatant.StatusState e = f.statuses.get(s);
-            bad.add(new Block("status_" + s.name().toLowerCase(), n, s.maxStacks > 1, e.until - Combat.now(), Math.max(1, e.total)));
+            bad.add(new Block("status_" + s.name().toLowerCase(), s.isMark() ? f.percent(s) : n, s.maxStacks > 1 || s.isMark(), e.until - Combat.now(), Math.max(1, e.total)));
         }
         blocks(t, good, false, time);
         blocks(t, bad, true, time);

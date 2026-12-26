@@ -591,7 +591,7 @@ public final class Features {
         if (v.curse == null) v.curse = Curse.values()[ThreadLocalRandom.current().nextInt(Curse.values().length)];
         String cost = switch (v.curse) {
             case MAX_HP -> "최대 체력 -" + CURSE_MAX_HP;
-            case VULNERABLE -> "몬스터 " + CURSE_KILLS + "마리를 처치할 때까지 받는 피해 +" + CURSE_VULNERABLE + "%";
+            case VULNERABLE -> "몬스터 " + CURSE_KILLS + "마리를 처치할 때까지 " + CURSE_VULNERABLE + "%의 취약";
             case FIGHT -> "몬스터 " + FIGHT_COUNT + "마리와 싸워 이겨야 열린다";
         };
         Menus.choose(f.player(), "저주상자", List.of(

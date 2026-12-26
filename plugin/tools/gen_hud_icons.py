@@ -923,6 +923,35 @@ olllllllllld
 olllllldddod
 .dddddddddd.
 """, dict(o="#BFEFFF", w="#FFFFFF", l="#7CCBF2", d="#3E86C4")),
+    "vulnerable": ("""
+lllll..oooo
+looood.lood
+loooo..lood
+looood.oood
+loood.loood
+looood.oood
+loooood.ood
+.looood.od.
+.loood.lod.
+..lood.od..
+...lod.d...
+....d......
+""", dict(o="#C86AE0", l="#F0B8FF", d="#8A36A8")),
+    "weak": ("""
+..........lll
+.........lood
+........loood
+.........ood.
+......l...d..
+..l.lloo.....
+..loooood....
+a.looood.....
+aaloood......
+.aaood.......
+..aaad.......
+.bbaaaa......
+bb...........
+""", dict(o="#B9C0CC", l="#F2F6FF", d="#7A8494", a="#C89A4A", b="#8A5A3A")),
 }
 # 키캡 안쪽 9줄만 적는다. 테두리와 여백은 keycap이 두른다.
 KEYS = {

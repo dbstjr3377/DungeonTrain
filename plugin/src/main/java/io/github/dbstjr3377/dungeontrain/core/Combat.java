@@ -105,6 +105,7 @@ public final class Combat {
                 if (d.kind == DamageInfo.Kind.ATTACK) fixed = src.stat(Stat.FIXED_DAMAGE);
             }
             else if (d.source != null && !d.flat && d.source.has(Status.BURN)) d.amount *= 1 - Status.BURN_POWER / 100; // 몬스터는 위력이 0이다
+            if (d.source != null) d.amount *= 1 - d.source.percent(Status.WEAK) / 100.0;
             if (tgt != null) {
                 if (d.isDirect() && r.nextDouble(100) < Math.min(60, tgt.stat(Stat.DODGE))) {
                     tgt.fire(e -> e.onDodge(tgt, d));
@@ -115,6 +116,7 @@ public final class Combat {
                 d.amount *= 1 - Math.min(60, tgt.stat(Stat.DAMAGE_REDUCTION)) / 100;
             }
             if (d.cancelled) return 0;
+            d.amount *= 1 + t.percent(Status.VULNERABLE) / 100.0;
             // 방어력을 무시하는 상태이상은 감전뿐이다. 대상의 방어력은 그대로다.
             if (d.kind == DamageInfo.Kind.EFFECT && d.element == Status.SHOCK) d.ignoreDefense = true;
             if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.defense());

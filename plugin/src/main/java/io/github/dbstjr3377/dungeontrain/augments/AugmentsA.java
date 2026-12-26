@@ -360,7 +360,7 @@ public final class AugmentsA {
             Combatant t = d.target;
             if (t.dead || t.hp() <= 0 || t.hpRatio() > (t instanceof Fighter ? 0.08 : 0.15)) return;
             // 남은 체력만큼만 들어가도록 뒤에 곱해질 배율을 미리 나눈다
-            double m = self.powerMult();
+            double m = self.powerMult() * (1 + t.percent(Status.VULNERABLE) / 100.0) * (1 - self.percent(Status.WEAK) / 100.0);
             if (t instanceof Fighter f) m *= (1 - Math.min(60, f.stat(Stat.DAMAGE_REDUCTION)) / 100);
             DamageInfo kill = new DamageInfo(self, t, Kind.EFFECT, (t.hp() + t.shield() + 1) / m);
             kill.ignoreDefense = true;

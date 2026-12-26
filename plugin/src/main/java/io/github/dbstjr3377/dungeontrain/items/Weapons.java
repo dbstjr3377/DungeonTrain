@@ -122,12 +122,13 @@ public final class Weapons {
         Registry.add(new WeaponDef("whip", "채찍", Rarity.UNCOMMON, 46, 0.85, Shape.LINE, 6, 1.4)
                 .tag(Tag.CRIT).knockback(0.15)
                 .effect("3.5블록 밖의 적을 맞히면\n치명타 확률 +25%", WeaponEffects.Whip::new)
-                .skill(new Skill("휘감아 당기기", 8, "앞 7블록 적을 끌어와 200% 피해", self -> {
+                .skill(new Skill("휘감아 당기기", 8, "앞 7블록 적을 끌어와 200% 피해, 25%의 약화를 3초 남긴다", self -> {
                     Location o = self.location();
                     Fx.line(o, 7, WOOD);
                     Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.7);
                     hit(self, Combat.line(self, 7, 1.6), 2, t -> {
                         pull(self, t);
+                        t.inflict(self, Status.WEAK, 3, Status.MARK_PERCENT);
                     });
                 })));
 
@@ -217,8 +218,8 @@ public final class Weapons {
 
         Registry.add(new WeaponDef("eye_whip", "눈 채찍", Rarity.RARE, 64, 0.85, Shape.LINE, 6.5, 1.6)
                 .tag(Tag.SKILL).stat(Stat.HASTE, 10).knockback(0.15)
-                .effect("4번째 공격마다 피해 130%,\n사거리 125%", WeaponEffects.EyeWhip::new)
-                .skill(new Skill("응시", 11, "앞 9블록 직선에 270% 피해, 1초 기절", self -> {
+                .effect("4번째 공격마다 피해 130%,\n사거리 125%\n25%의 취약을 2초 남긴다", WeaponEffects.EyeWhip::new)
+                .skill(new Skill("응시", 11, "앞 9블록 직선에 270% 피해, 1초 기절, 25%의 취약을 4초 남긴다", self -> {
                     Location o = self.location();
                     Fx.line(o, 9, EYE_COLOR);
                     Fx.burst(ahead(o, 1.5).add(0, 1.3, 0), Particle.SONIC_BOOM, 1, 0);
@@ -226,9 +227,10 @@ public final class Weapons {
                     hit(self, Combat.line(self, 9, 2), 2.7, t -> {
                         Fx.ring(t.location(), 1, EYE_COLOR);
                         t.inflict(self, Status.STUN, 1, 1);
+                        t.inflict(self, Status.VULNERABLE, 4, Status.MARK_PERCENT);
                     });
                 }))
-                .skill(new Skill("눈길 도약", 10, "앞 10블록의 가장 먼 적에게 붙어 2.5블록에 220% 피해",
+                .skill(new Skill("눈길 도약", 10, "앞 10블록의 가장 먼 적에게 붙어 2.5블록에 220% 피해, 25%의 취약을 4초 남긴다",
                         Weapons::gazeLeap, Skill.Key.SHIFT_LMB)));
 
         Registry.add(new WeaponDef("thunder_katana", "뇌절도", Rarity.RARE, 36, 0.5, Shape.ARC, 3.9, 100)
@@ -335,6 +337,7 @@ public final class Weapons {
         Fx.sound(o, Sound.ENTITY_PLAYER_TELEPORT, 0.8, 1.3);
         hit(self, Combat.circle(self, o, 2.5), 2.2, t -> {
             Fx.ring(t.location(), 0.8, EYE_COLOR);
+            t.inflict(self, Status.VULNERABLE, 4, Status.MARK_PERCENT);
         });
     }
 

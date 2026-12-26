@@ -284,6 +284,8 @@ public final class Engine implements Listener, Combat.Listener {
             case CHILL -> 0x9CE4FF;
             case STUN -> 0xFFF0A0;
             case FREEZE -> 0xD8F4FF;
+            case VULNERABLE -> 0xE68CFF;
+            case WEAK -> 0x9696A0;
         });
     }
 

@@ -42,7 +42,7 @@ final class MobList {
     static final MobDef VENOM_SPIDER = mob("venom_spider", "독거미", EntityType.CAVE_SPIDER, 95, 30,
             sector(2.5, 100, 1, 11, 30).inflict(Status.POISON, 4, 4)).body(0.33, 1.3, 1);
     static final MobDef SAND_HUSK = mob("sand_husk", "사막 망자", EntityType.HUSK, 130, 36,
-            sector(3, 120, 1, 12, 36))
+            sector(3, 120, 1, 12, 36).inflict(Status.WEAK, Status.MARK_PERCENT, 2))
             .wear(Material.GOLDEN_SWORD, null, null, null);
     static final MobDef AXE_RAIDER = mob("axe_raider", "도끼 약탈자", EntityType.VINDICATOR, 125, 40,
             dash(7, 1.6, 1, 14, 50), sector(3, 90, 1, 12, 36)).body(0.29, 1, 0.8)
@@ -79,7 +79,7 @@ final class MobList {
     static final MobDef EMBER_SPIRIT = mob("ember_spirit", "불꽃 정령", EntityType.BLAZE, 100, 34,
             blast(2.2, 11, 1, 13, 50).inflict(Status.BURN, 3, 3)).body(0.26, 1, 1).keep(7);
     static final MobDef DARK_PRIEST = mob("dark_priest", "암흑 사제", EntityType.EVOKER, 105, 34,
-            blast(2, 11, 1, 14, 56).count(3)).body(0.25, 1, 1).keep(7.5);
+            blast(2, 11, 1, 14, 56).count(3).inflict(Status.VULNERABLE, Status.MARK_PERCENT, 3)).body(0.25, 1, 1).keep(7.5);
     static final MobDef FLAME_BRUTE = mob("flame_brute", "화염 거한", EntityType.ZOMBIFIED_PIGLIN, 160, 50,
             slam(3.4, 1, 14, 48).inflict(Status.BURN, 3, 3).push(0.5), line(5, 2, 0.9, 14, 40)).body(0.23, 1.5, 0.3)
             .wear(Material.MACE, Material.GOLDEN_HELMET, Material.NETHERITE_CHESTPLATE, null);
@@ -107,7 +107,7 @@ final class MobList {
                     blast(2.5, 13, 0.9, 20, 34).count(4).inflict(Status.POISON, 6, 4))
                     .body(0.33, 2, 0),
             boss("boss_desert_tyrant", "사막의 폭군", EntityType.HUSK, 1900, 78,
-                    slam(4.8, 1.3, 21, 36).push(0.6), cross(9, 2, 1, 18, 34),
+                    slam(4.8, 1.3, 21, 36).inflict(Status.WEAK, Status.MARK_PERCENT, 3).push(0.6), cross(9, 2, 1, 18, 34),
                     dash(9, 2.2, 1.1, 17, 36), sector(4.2, 120, 0.9, 15, 30))
                     .body(0.29, 2, 0)
                     .wear(Material.MACE, Material.GOLDEN_HELMET, Material.GOLDEN_CHESTPLATE, null),
@@ -131,7 +131,7 @@ final class MobList {
                     .body(0.32, 1.6, 0)
                     .wear(Material.NETHERITE_SWORD, Material.NETHERITE_HELMET, Material.NETHERITE_CHESTPLATE, null),
             boss("boss_abyss_priest", "심연의 대사제", EntityType.EVOKER, 1850, 76,
-                    blast(2.4, 14, 1, 19, 34).count(6),
+                    blast(2.4, 14, 1, 19, 34).count(6).inflict(Status.VULNERABLE, Status.MARK_PERCENT, 4),
                     donut(3.2, 9, 1.1, 21, 36), cross(11, 1.8, 1.1, 18, 34),
                     slam(4.8, 1.3, 19, 34).push(0.6))
                     .body(0.28, 1.8, 0).keep(6));

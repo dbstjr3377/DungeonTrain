@@ -22,6 +22,11 @@ public abstract class Combatant {
         long since;
         /** 화상은 중첩마다, 감전은 하나. 초당 피해. 큰 것부터. */
         final List<Double> damage = new ArrayList<>();
+        /** 취약과 약화. 걸린 것마다 %와 끝나는 틱. */
+        final List<Mark> marks = new ArrayList<>();
+    }
+
+    record Mark(int percent, long until) {
     }
 
     /** 편. 몬스터는 {@link #MOB_SIDE}, 플레이어는 팀 번호(0부터). */
@@ -94,10 +99,16 @@ public abstract class Combatant {
     /** 기절을 물으면 빙결도 센다. 빙결은 기절의 한 종류다. */
     public boolean has(Status s) { return stacks(s) > 0 || s == Status.STUN && stacks(Status.FREEZE) > 0; }
 
+    /** 지금 적용되는 취약이나 약화의 %. 여러 개면 가장 높은 것. 없으면 0. */
+    public int percent(Status s) {
+        StatusState st = statuses.get(s);
+        return st == null ? 0 : st.marks.stream().filter(m -> m.until > Combat.now()).mapToInt(Mark::percent).max().orElse(0);
+    }
+
     /** 보스와 플레이어. 최대 체력에 비례한 피해를 덜 받는다. */
     protected boolean sturdy() { return false; }
 
-    /** 상태이상을 건다. 시간은 강인함만큼 줄어들고, 이미 걸려 있으면 더 긴 쪽이 남는다. */
+    /** 상태이상을 건다. 시간은 강인함만큼 줄어들고, 이미 걸려 있으면 더 긴 쪽이 남는다. 취약과 약화는 stacks에 %를 적는다. */
     public void inflict(Combatant source, Status s, double seconds, int stacks) {
         if (dead || invulnerable || stacks <= 0) return;
         if (s == Status.CHILL && stacks(Status.FREEZE) > 0) return; // 얼어 있는 동안에는 쌓이지 않는다
@@ -106,7 +117,7 @@ public abstract class Combatant {
         StatusState st = statuses.computeIfAbsent(s, k -> new StatusState());
         double power = source instanceof Fighter f ? 1 + f.stat(Stat.STATUS_POWER) / 100 : 1;
         boolean full = false;
-        for (int i = 0; i < stacks; i++) {
+        for (int i = 0; i < (s.isMark() ? 1 : stacks); i++) {
             if (s == Status.BURN) burn(st, Status.BURN_DAMAGE * power, total);
             if (total < s.maxStacks) total++;
             else if (s == Status.BLEED || s == Status.CHILL) { // 꽉 찬 데 또 들어왔다. 중첩은 0이 된다
@@ -124,7 +135,12 @@ public abstract class Combatant {
         else {
             if (st.stacks == 0) st.since = Combat.now();
             st.stacks = total;
-            st.until = Math.max(st.until, Combat.now() + Math.max(1, Math.round(seconds * 20 * (100 - tenacity()) / 100)));
+            long until = Combat.now() + Math.max(1, Math.round(seconds * 20 * (100 - tenacity()) / 100));
+            if (s.isMark()) {
+                st.marks.removeIf(m -> m.until <= Math.max(until, Combat.now()) && m.percent <= stacks); // 새것이 완전히 덮는 것
+                st.marks.add(new Mark(stacks, until));
+            }
+            st.until = Math.max(st.until, until);
             st.total = Math.max(1, st.until - Combat.now());
             st.source = source;
         }
@@ -162,7 +178,7 @@ public abstract class Combatant {
         statuses.remove(Status.FREEZE);
         Fx.burst(center(), Particle.SNOWFLAKE, 40, 0.7);
         Fx.sound(location(), Sound.BLOCK_GLASS_BREAK, 1, 0.8);
-        flat(source, maxHp() * (sturdy() ? Status.THAW_RATIO_STURDY : Status.THAW_RATIO), Status.CHILL);
+        flat(source, Status.THAW_DAMAGE, Status.CHILL);
     }
 
     private void flat(Combatant source, double amount, Status s) {
