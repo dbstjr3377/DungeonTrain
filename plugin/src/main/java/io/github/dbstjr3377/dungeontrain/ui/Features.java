@@ -425,12 +425,7 @@ public final class Features {
     private static void replace(Fighter f, ItemInstance old, ItemDef now) {
         ItemInstance item = new ItemInstance(now);
         item.level = old.level;
-        ItemInstance[] slots = f.slotsFor(old.def);
-        int slot = Arrays.asList(slots).indexOf(old);
-        if (slot >= 0) slots[slot] = item;
-        else if (!f.bag.remove(old)) return;
-        else f.bag.add(item);
-        f.refresh();
+        if (!f.swap(old, item)) return;
         Icons.msg(f, Component.text("변화: ", NamedTextColor.GRAY).append(Icons.name(old.def))
                 .append(Component.text(" → ")).append(Icons.name(now)));
         Icons.sound(f, Sound.BLOCK_NOTE_BLOCK_CHIME, 1.2f);

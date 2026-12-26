@@ -1,5 +1,6 @@
 package io.github.dbstjr3377.dungeontrain.game;
 
+import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -10,6 +11,8 @@ final class Rules {
     final int maxTeams;
     final int weaponSlots;
     final int accessorySlots;
+    final Fighter.Storage storage;
+    final int reserveSlots;
     final int maxAugments;
     final int stages;
     final List<Integer> duelStages;
@@ -47,6 +50,8 @@ final class Rules {
         maxTeams = Math.max(1, c.getInt("game.max-teams"));
         weaponSlots = Math.max(1, c.getInt("game.weapon-slots"));
         accessorySlots = Math.max(1, c.getInt("game.accessory-slots"));
+        storage = "reserve".equalsIgnoreCase(c.getString("game.storage")) ? Fighter.Storage.RESERVE : Fighter.Storage.DROP;
+        reserveSlots = Math.max(0, c.getInt("game.reserve-slots", 16));
         maxAugments = c.getInt("game.max-augments");
         stages = Math.max(1, c.getInt("game.stages"));
         duelStages = c.getIntegerList("game.duel-stages");

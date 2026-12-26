@@ -146,9 +146,12 @@ public final class Rewards {
 
     /** 아이템을 주고 알린다. */
     static void give(Fighter f, ItemDef def) {
-        boolean equipped = f.obtain(new ItemInstance(def));
-        Icons.msg(f, Component.text("획득: ", NamedTextColor.GRAY).append(Icons.name(def)));
-        if (!equipped) Icons.msg(f, Component.text("칸이 가득 차 가방에 넣었다. 장비 아이템이나 /dt gear로 바꿔 낀다.", NamedTextColor.YELLOW));
+        String where = switch (f.obtain(new ItemInstance(def))) {
+            case EQUIPPED -> " 착용했다";
+            case STORED -> " 예비칸에 넣었다";
+            default -> " 바닥에 떨어졌다";
+        };
+        Icons.msg(f, Component.text("획득: ", NamedTextColor.GRAY).append(Icons.name(def)).append(Component.text(where, NamedTextColor.GRAY)));
         Icons.sound(f, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.2f);
     }
 

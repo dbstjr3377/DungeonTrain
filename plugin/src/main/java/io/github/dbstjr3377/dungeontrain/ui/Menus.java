@@ -79,6 +79,7 @@ public final class Menus {
         Menus.plugin = plugin;
         Bukkit.getPluginManager().registerEvents(new Events(), plugin);
         Features.init(plugin);
+        Drops.start(plugin);
     }
 
     static JavaPlugin plugin() { return plugin; }

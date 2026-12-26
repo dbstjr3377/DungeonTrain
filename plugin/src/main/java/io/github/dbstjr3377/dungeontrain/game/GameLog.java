@@ -77,7 +77,7 @@ final class GameLog {
             for (Member m : t.members) {
                 players.add(map("name", m.fighter.name, "deaths", m.deaths, "money", m.fighter.money,
                         "weapons", ids(Arrays.asList(m.fighter.weapons)),
-                        "offhand", ids(Arrays.asList(m.fighter.offhand)), "accessories", ids(Arrays.asList(m.fighter.accessories)), "bag", ids(m.fighter.bag),
+                        "offhand", ids(Arrays.asList(m.fighter.offhand)), "accessories", ids(Arrays.asList(m.fighter.accessories)), "spare", ids(m.fighter.bag),
                         "augments", m.fighter.augments.stream().map(a -> a.id).toList(),
                         "permanent", m.fighter.permanent,
                         "accessorySlotsFullStage", slotsFullStage.get(m.fighter.uuid)));
@@ -88,7 +88,7 @@ final class GameLog {
         Object root = map("startedAt", startedAt.toString(), "endedAt", LocalDateTime.now().toString(),
                 "finished", finished,
                 "config", map("teamSize", rules.teamSize, "weaponSlots", rules.weaponSlots,
-                        "accessorySlots", rules.accessorySlots, "maxAugments", rules.maxAugments,
+                        "accessorySlots", rules.accessorySlots, "storage", rules.storage.name(), "maxAugments", rules.maxAugments,
                         "stages", rules.stages, "duelStages", rules.duelStages, "augmentStages", rules.augmentStages),
                 "teams", teams, "stages", stages, "duels", duels, "items", items);
         File dir = new File(plugin.getDataFolder(), "logs");

@@ -33,9 +33,11 @@ public final class Hud {
         Player p = f.player();
         if (p == null) return;
         int n = Math.min(f.weapons.length, GEAR_SLOT);
-        Slot[] shown = SHOWN.computeIfAbsent(f.uuid, k -> new Slot[n]);
-        for (int i = 0; i < n; i++) {
-            ItemInstance w = f.weapons[i];
+        // 무기 칸 바로 뒤에는 예비 무기를 보여준다. 고를 수는 없고 장비 메뉴에서 바꾼다.
+        int spare = f.storage == Fighter.Storage.DROP && n < GEAR_SLOT ? 1 : 0;
+        Slot[] shown = SHOWN.computeIfAbsent(f.uuid, k -> new Slot[n + spare]);
+        for (int i = 0; i < shown.length; i++) {
+            ItemInstance w = i < n ? f.weapons[i] : f.bag.isEmpty() ? null : f.bag.getFirst();
             Slot old = shown[i];
             if (w == null) {
                 shown[i] = null;

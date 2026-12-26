@@ -35,7 +35,23 @@ public final class Fighter extends Combatant {
     public final ItemInstance[] accessories;
     /** 보조무기 칸. 하나뿐이다. */
     public final ItemInstance[] offhand = new ItemInstance[1];
-    /** 장착하지 않은 아이템. 효과 없음. */
+    /** 얻은 아이템을 다루는 방식. 프로토타입 두 갈래이고 config.yml의 game.storage로 고른다. */
+    public enum Storage {
+        /** 바닥에 떨어진다. 보관은 예비 무기 1개만. */
+        DROP,
+        /** 바로 장착하고, 칸이 없으면 무기와 장신구가 함께 쓰는 예비칸에 넣는다. */
+        RESERVE
+    }
+
+    /** 아이템을 얻은 결과. */
+    public enum Got { EQUIPPED, STORED, DROPPED, NO_ROOM }
+
+    public Storage storage = Storage.DROP;
+    /** 예비칸 수(RESERVE). */
+    public int reserveSlots = 16;
+    /** 바닥에 떨어뜨리는 일. 게임 쪽에서 정한다. */
+    public Consumer<ItemInstance> onDrop = i -> {};
+    /** 예비칸. 장착하지 않은 아이템이고 효과가 없다. */
     public final List<ItemInstance> bag = new ArrayList<>();
     public final List<AugmentDef> augments = new ArrayList<>();
     /** 식당, 석상 등으로 얻은 영구 스탯. */
@@ -110,22 +126,49 @@ public final class Fighter extends Combatant {
     /** 이 아이템이 들어가는 칸들. */
     public ItemInstance[] slotsFor(ItemDef d) { return d.isWeapon() ? weapons : d instanceof OffhandDef ? offhand : accessories; }
 
-    /** 빈 칸이 있으면 장착하고 없으면 가방에 넣는다. 장착했으면 true. */
-    public boolean obtain(ItemInstance item) {
+    /** 지금 예비칸에 하나 더 넣을 수 있는지. */
+    public boolean canStore(ItemDef d) {
+        return storage == Storage.RESERVE ? bag.size() < reserveSlots : d.isWeapon() && bag.isEmpty();
+    }
+
+    /** 보상으로 아이템을 얻는다. DROP이면 바닥에 떨어진다. 무기가 하나도 없을 때 얻은 무기만 바로 든다. */
+    public Got obtain(ItemInstance item) {
+        boolean unarmed = item.def.isWeapon() && java.util.Arrays.stream(weapons).allMatch(java.util.Objects::isNull);
+        Got got = storage == Storage.RESERVE || unarmed ? take(item) : Got.NO_ROOM;
+        if (got != Got.NO_ROOM) return got;
+        onDrop.accept(item);
+        return Got.DROPPED;
+    }
+
+    /** 빈 칸에 장착하고, 없으면 예비칸에 넣는다. 둘 다 없으면 NO_ROOM이고 아무것도 바뀌지 않는다. */
+    public Got take(ItemInstance item) {
         ItemInstance[] slots = slotsFor(item.def);
         for (int i = 0; i < slots.length; i++) {
             if (slots[i] == null) {
                 slots[i] = item;
                 refresh();
-                return true;
+                return Got.EQUIPPED;
             }
         }
+        if (!canStore(item.def)) return Got.NO_ROOM;
         bag.add(item);
         onChanged.run();
-        return false;
+        return Got.STORED;
     }
 
-    /** 가방의 아이템을 칸에 끼운다. 원래 있던 것은 가방으로 간다. */
+    /** 가진 아이템 old가 있던 자리(장착 칸이나 예비칸)에 now를 넣는다. old는 돌려받은 쪽이 챙긴다. old가 없으면 false. */
+    public boolean swap(ItemInstance old, ItemInstance now) {
+        if (old == null) return false;
+        ItemInstance[] slots = slotsFor(old.def);
+        int slot = java.util.Arrays.asList(slots).indexOf(old), spare = bag.indexOf(old);
+        if (slot >= 0) slots[slot] = now;
+        else if (spare >= 0) bag.set(spare, now);
+        else return false;
+        refresh();
+        return true;
+    }
+
+    /** 예비칸의 아이템을 칸에 끼운다. 원래 있던 것은 예비칸으로 간다. */
     public void equipFromBag(ItemInstance item, int slot) {
         ItemInstance[] slots = slotsFor(item.def);
         if (slot < 0 || slot >= slots.length || !bag.remove(item)) return;
@@ -134,7 +177,7 @@ public final class Fighter extends Combatant {
         refresh();
     }
 
-    /** 장착 칸과 가방 어디에 있든 없앤다. */
+    /** 장착 칸과 예비칸 어디에 있든 없앤다. */
     public boolean remove(ItemInstance item) {
         boolean r = bag.remove(item);
         for (ItemInstance[] slots : List.of(weapons, accessories, offhand))

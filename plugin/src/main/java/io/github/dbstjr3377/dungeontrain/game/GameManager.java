@@ -11,6 +11,7 @@ import io.github.dbstjr3377.dungeontrain.engine.DamageText;
 import io.github.dbstjr3377.dungeontrain.engine.Hud;
 import io.github.dbstjr3377.dungeontrain.mob.MobUnit;
 import io.github.dbstjr3377.dungeontrain.mob.Mobs;
+import io.github.dbstjr3377.dungeontrain.ui.Drops;
 import io.github.dbstjr3377.dungeontrain.ui.Features;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -86,6 +87,9 @@ final class GameManager {
             Combat.register(f, f.uuid);
             f.onDeath = d -> onDeath(m);
             f.onChanged = () -> onChanged(m);
+            f.storage = rules.storage;
+            f.reserveSlots = rules.reserveSlots;
+            f.onDrop = i -> Drops.add(f, i);
             resetPlayer(m.player());
             m.teleport(Arena.lobby());
             f.refresh();
@@ -156,7 +160,8 @@ final class GameManager {
         if (Combat.now() % 10 == 0) online().forEach(m -> m.sidebar.show(m.player(), sidebar(m)));
     }
 
-    private boolean choosing() { return teams.stream().anyMatch(Team::choosing); }
+    /** 고르는 중이거나 방금 떨어진 아이템을 아직 줍지 않은 사람이 있다. */
+    private boolean choosing() { return teams.stream().anyMatch(Team::choosing) || members.stream().anyMatch(m -> Drops.fresh(m.fighter)); }
 
     private void beginStage() {
         phase = Phase.STAGE;
@@ -200,6 +205,7 @@ final class GameManager {
 
     private void nextStage() {
         duel = null;
+        members.forEach(m -> Drops.hold(m.fighter, false));
         toLobby();
         if (stage >= rules.stages) {
             finish();
@@ -242,6 +248,7 @@ final class GameManager {
             f.onChanged = () -> {};
             m.offers.clear();
             f.dispose();
+            Drops.clear(f);
             Combat.unregister(f.uuid);
             Player p = m.player();
             if (p == null) continue;
@@ -257,6 +264,7 @@ final class GameManager {
         Mobs.removeAll();
         duel = null;
         for (Member m : members) {
+            Drops.hold(m.fighter, false);
             m.endBattle(1);
             m.revive(1);
             ghost(m, false);

@@ -25,7 +25,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 
-/** 장비 화면. 첫 줄은 무기와 요약, 다음은 장신구, 증강, 나머지는 가방. */
+/** 장비 화면. 첫 줄은 무기와 요약, 다음은 장신구, 증강, 나머지는 예비칸. */
 final class GearMenu extends Menus.Menu {
     private static final int SIZE = 54;
     private static final int TAG_SLOT = 7;
@@ -67,10 +67,11 @@ final class GearMenu extends Menus.Menu {
         int perPage = SIZE - bagStart;
         int pages = Math.max(1, (f.bag.size() + perPage - 1) / perPage);
         page = Math.min(page, pages - 1);
-        if (page > 0) button(augRow + 7, Icons.of(Material.ARROW, "가방 이전 페이지"), t -> page--);
-        if (page < pages - 1) button(augRow + 8, Icons.of(Material.ARROW, "가방 다음 페이지"), t -> page++);
-        else if (page == 0) inv.setItem(augRow + 8, Icons.of(Material.BUNDLE, "아래는 가방 (" + f.bag.size() + "개)",
-                "가방의 아이템은 효과가 없다.", "좌클릭하면 장착한다."));
+        if (page > 0) button(augRow + 7, Icons.of(Material.ARROW, "예비칸 이전 페이지"), t -> page--);
+        if (page < pages - 1) button(augRow + 8, Icons.of(Material.ARROW, "예비칸 다음 페이지"), t -> page++);
+        else if (page == 0) inv.setItem(augRow + 8, dropMode()
+                ? Icons.of(Material.BUNDLE, "아래는 예비 무기 (" + f.bag.size() + "/1)", "예비 무기는 효과가 없다.", "좌클릭하면 든 무기와 바꾼다.")
+                : Icons.of(Material.BUNDLE, "아래는 예비칸 (" + f.bag.size() + "/" + f.reserveSlots + ")", "예비칸의 아이템은 효과가 없다.", "좌클릭하면 장착한다."));
         for (int i = page * perPage; i < Math.min(f.bag.size(), (page + 1) * perPage); i++) {
             ItemInstance item = f.bag.get(i);
             button(bagStart + i - page * perPage, Icons.with(ItemRenderer.icon(item),
@@ -88,11 +89,11 @@ final class GearMenu extends Menus.Menu {
 
     private void equippedIcon(int slot, ItemInstance item, String emptyName) {
         if (item == null) {
-            inv.setItem(slot, Icons.of(Material.LIGHT_GRAY_STAINED_GLASS_PANE, emptyName, "가방에서 좌클릭하면 채워진다."));
+            inv.setItem(slot, Icons.of(Material.LIGHT_GRAY_STAINED_GLASS_PANE, emptyName, dropMode() ? "바닥의 아이템을 보고 주우면 채워진다." : "예비칸에서 좌클릭하면 채워진다."));
             return;
         }
         button(slot, Icons.with(ItemRenderer.icon(item),
-                Icons.text("장착 중 - 클릭: 가방으로 빼기", NamedTextColor.YELLOW), sellLine(item)), t -> {
+                Icons.text("장착 중 - 클릭: " + (f.canStore(item.def) ? "예비칸으로 빼기" : "바닥에 내려놓기"), NamedTextColor.YELLOW), sellLine(item)), t -> {
             if (t == ClickType.SHIFT_RIGHT) sell(item);
             else if (t.isLeftClick() || t == ClickType.RIGHT) unequip(item);
         });
@@ -131,6 +132,8 @@ final class GearMenu extends Menus.Menu {
         if (lore.isEmpty()) lore.add(Icons.text("아직 없음", NamedTextColor.GRAY));
         return Icons.of(Material.NAME_TAG, Icons.text("모은 태그", NamedTextColor.YELLOW), lore);
     }
+
+    private boolean dropMode() { return f.storage == Fighter.Storage.DROP; }
 
     // ---- 조작 ----
 
@@ -195,8 +198,10 @@ final class GearMenu extends Menus.Menu {
             Icons.deny(f, "마지막 무기는 뺄 수 없다.");
             return;
         }
+        boolean store = f.canStore(item.def);
         if (!takeOff(item)) return;
-        f.bag.add(item);
+        if (store) f.bag.add(item);
+        else f.onDrop.accept(item);
         f.refresh();
         Icons.sound(f, Sound.ITEM_ARMOR_EQUIP_GENERIC, 0.8f);
     }

@@ -4,6 +4,7 @@ import io.github.dbstjr3377.dungeontrain.arena.Arena;
 import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import io.github.dbstjr3377.dungeontrain.engine.DuelBar;
+import io.github.dbstjr3377.dungeontrain.ui.Drops;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -76,6 +77,7 @@ final class DuelPhase {
                 if (m.player() != null) m.fighter.clearTemporary();
                 m.fighter.revive(1);
                 m.freeze(true);
+                Drops.hold(m.fighter, true);
                 m.teleport(home(match, m));
             }
         }

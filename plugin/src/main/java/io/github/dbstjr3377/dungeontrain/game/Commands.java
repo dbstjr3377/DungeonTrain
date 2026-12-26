@@ -106,7 +106,7 @@ final class Commands implements TabExecutor {
             case "give" -> {
                 ItemDef d = Registry.item(arg);
                 if (d == null) fail(p, "없는 아이템입니다: " + arg);
-                else ok(p, d.name + (f.obtain(new ItemInstance(d)) ? " 장착" : " 가방에 넣음"));
+                else ok(p, d.name + switch (f.obtain(new ItemInstance(d))) { case EQUIPPED -> " 착용"; case STORED -> " 예비칸에 넣음"; default -> " 바닥에 떨어짐"; });
             }
             case "augment" -> {
                 AugmentDef a = Registry.augment(arg);

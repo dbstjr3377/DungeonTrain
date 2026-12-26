@@ -11,6 +11,7 @@ import io.github.dbstjr3377.dungeontrain.core.Stat;
 import io.github.dbstjr3377.dungeontrain.core.Status;
 import io.github.dbstjr3377.dungeontrain.core.Swing;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
+import io.github.dbstjr3377.dungeontrain.ui.Drops;
 import io.github.dbstjr3377.dungeontrain.ui.Menus;
 import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
@@ -433,7 +434,9 @@ public final class Engine implements Listener, Combat.Listener {
     public void onSwap(PlayerSwapHandItemsEvent e) {
         block(e, e.getPlayer());
         Fighter f = Combat.fighter(e.getPlayer());
-        if (f != null && e.getPlayer().getGameMode() != GameMode.SPECTATOR) f.castOffhand(); // F: 보조무기 스킬
+        if (f != null && e.getPlayer().getGameMode() != GameMode.SPECTATOR) {
+            if (!Drops.pickLooked(f)) f.castOffhand(); // F: 바닥 아이템을 보고 있으면 착용, 아니면 보조무기 스킬
+        }
     }
 
     @EventHandler

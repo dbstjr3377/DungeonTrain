@@ -4,7 +4,13 @@ game:
   team-size: 1
   max-teams: 12
   weapon-slots: 2
-  accessory-slots: 4
+  accessory-slots: 8
+  # 얻은 아이템을 다루는 방식 (프로토타입 두 갈래)
+  #   drop: 바닥에 떨어진다. 보고 F를 누르면 착용. 보관은 예비 무기 1개만
+  #   reserve: 바로 장착하고, 칸이 없으면 예비칸에 넣는다
+  storage: drop
+  # reserve일 때 무기와 장신구가 함께 쓰는 예비칸 수
+  reserve-slots: 16
   max-augments: 4
   # 한 판의 스테이지 수. 짧은 판 6, 긴 판 9
   stages: 6
