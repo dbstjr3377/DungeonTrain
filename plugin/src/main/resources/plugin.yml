@@ -4,6 +4,9 @@ main: io.github.dbstjr3377.dungeontrain.DungeonTrainPlugin
 api-version: '26.3'
 
 commands:
+  dt:
+    description: 게임 진행과 장비 메뉴
+    usage: /dt <gear|info|start|stop|skip|stage|give|augment|money>
   dtitem:
     description: 아트 확인용. item_model이 dungeontrain:<id>인 아이템을 받는다.
     usage: /dtitem <id>
