@@ -15,6 +15,12 @@ public final class DamageInfo {
     public boolean crit;
     public boolean ignoreDefense;
     public boolean cancelled;
+    /** 속성. 피해 숫자 색을 정한다. null이면 일반 피해. */
+    public Status element;
+    /** 강화된 공격(n번째 공격, 다음 공격 강화 등). 피해 숫자에 아이콘이 붙는다. */
+    public boolean empowered;
+    /** amount에 포함된 고정 피해. 피해가 들어간 뒤에만 채워진다. */
+    public double fixed;
 
     public DamageInfo(Combatant source, Combatant target, Kind kind, double amount) {
         this.source = source;
@@ -29,6 +35,18 @@ public final class DamageInfo {
         return kind == Kind.ATTACK || kind == Kind.SKILL;
     }
 
+    /** 순간적으로 강화된 공격일 때 쓴다. 피해를 곱하고 강화 아이콘을 붙인다. */
+    public DamageInfo empower(double m) {
+        empowered = true;
+        return multiply(m);
+    }
+
+    public DamageInfo element(Status s) {
+        element = s;
+        return this;
+    }
+
+    /** 상시 배율처럼 표시할 필요가 없을 때 쓴다. */
     public DamageInfo multiply(double m) {
         amount *= m;
         return this;

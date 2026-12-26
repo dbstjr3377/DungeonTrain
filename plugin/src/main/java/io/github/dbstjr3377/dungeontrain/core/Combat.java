@@ -114,8 +114,12 @@ public final class Combat {
             if (d.cancelled) return 0;
             d.amount *= 1 + 0.03 * t.stacks(Status.SHOCK) + (t.has(Status.VULNERABLE) ? 0.25 : 0);
             if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.defense());
+            if (src != null && tgt != null) {
+                d.amount *= pvpMultiplier;
+                fixed *= pvpMultiplier;
+            }
+            d.fixed = fixed;
             d.amount = Math.max(1, d.amount + fixed);
-            if (src != null && tgt != null) d.amount = Math.max(1, d.amount * pvpMultiplier);
 
             double left = d.amount;
             double sh = t.shield();
@@ -158,9 +162,16 @@ public final class Combat {
         return deal(new DamageInfo(source, target, DamageInfo.Kind.EFFECT, amount));
     }
 
+    /** 속성이 있는 추가 피해. 피해 숫자 색만 바뀐다. */
+    public static double effect(Combatant source, Combatant target, double amount, Status element) {
+        return deal(new DamageInfo(source, target, DamageInfo.Kind.EFFECT, amount).element(element));
+    }
+
     /** 스킬 피해. mult는 든 무기 기본 피해에 대한 배율. */
     public static double skill(Fighter self, Combatant target, double mult) {
-        return deal(new DamageInfo(self, target, DamageInfo.Kind.SKILL, self.baseDamage() * mult));
+        ItemInstance w = self.weapon();
+        return deal(new DamageInfo(self, target, DamageInfo.Kind.SKILL, self.baseDamage() * mult)
+                .element(w == null ? null : ((WeaponDef) w.def).element));
     }
 
     // ---- 범위 ----

@@ -114,6 +114,7 @@ public abstract class Combatant {
             double base = src == null ? 10 : src.baseDamage();
             double bonus = src instanceof Fighter f ? 1 + f.stat(Stat.STATUS_POWER) / 100 : 1;
             DamageInfo d = new DamageInfo(src, this, DamageInfo.Kind.DOT, base * perSec * n * bonus * 0.5);
+            d.element = s;
             d.ignoreDefense = s == Status.POISON;
             Combat.deal(d);
         }

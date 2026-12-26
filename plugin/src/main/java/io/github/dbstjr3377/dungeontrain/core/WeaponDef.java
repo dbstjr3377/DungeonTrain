@@ -18,6 +18,8 @@ public final class WeaponDef extends ItemDef {
     public final double size;
     public double knockback = 0.35;
     public Skill skill;
+    /** 무기 속성. 공격과 스킬의 피해 숫자 색이 바뀐다. null이면 일반. */
+    public Status element;
 
     public WeaponDef(String id, String name, Rarity rarity, double damage, double cooldownSeconds,
                      Shape shape, double range, double size) {
@@ -36,6 +38,8 @@ public final class WeaponDef extends ItemDef {
     @Override public WeaponDef effect(String desc, Supplier<Effect> e) { super.effect(desc, e); return this; }
 
     public WeaponDef skill(Skill s) { skill = s; return this; }
+
+    public WeaponDef element(Status s) { element = s; return this; }
 
     public WeaponDef knockback(double k) { knockback = k; return this; }
 }

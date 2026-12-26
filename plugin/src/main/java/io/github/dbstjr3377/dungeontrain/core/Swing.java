@@ -9,6 +9,8 @@ public final class Swing {
     public final int count;
     public double mult = 1;
     public double rangeMult = 1;
+    /** true면 이 휘두르기의 피해 숫자에 강화 아이콘이 붙는다. "3번째 공격마다 강화" 같은 효과에 쓴다. */
+    public boolean empowered;
     /** onSwingEnd에서만 채워진다. 맞은 적 목록. */
     public List<Combatant> hits = List.of();
 
