@@ -98,6 +98,11 @@ public final class Fighter extends Combatant {
 
     @Override public double maxHp() { return lastMaxHp; }
 
+    @Override protected boolean sturdy() { return true; }
+
+    /** 위력으로 곱해지는 값. 화상에 걸려 있으면 위력이 15 줄어든다. */
+    public double powerMult() { return Math.max(0, 100 + stat(Stat.POWER) - (has(Status.BURN) ? Status.BURN_POWER : 0)) / 100; }
+
     @Override public double defense() { return stat(Stat.DEFENSE); }
 
     @Override public double tenacity() { return stat(Stat.TENACITY); }

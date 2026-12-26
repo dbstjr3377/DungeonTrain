@@ -116,6 +116,7 @@ public class MobUnit extends Combatant {
     @Override public int side() { return MOB_SIDE; }
     @Override public double maxHp() { return maxHp; }
     @Override public double defense() { return 0; }
+    @Override protected boolean sturdy() { return def.boss(); }
     @Override public double baseDamage() { return damage; }
 
     @Override public void knockback(Location from, double strength) {

@@ -55,7 +55,7 @@ final class WeaponEffects {
             if (swing.count % n != 0) return;
             for (Combatant t : swing.hits) {
                 if (!WeaponKit.alive(t)) continue;
-                t.inflict(self, status, seconds, stacks);
+                if (status != null) t.inflict(self, status, seconds, stacks);
                 show(t);
             }
         }
@@ -70,7 +70,7 @@ final class WeaponEffects {
     }
 
     static final class StormMaul extends EveryNth {
-        StormMaul() { super(3, 1.3, 1, Status.SHOCK, 4, 3); }
+        StormMaul() { super(3, 1.3, 1, Status.SHOCK, 4, 1); }
 
         @Override void show(Combatant t) { WeaponKit.bolt(t.location(), Weapons.SHOCK_COLOR); }
     }
@@ -89,7 +89,7 @@ final class WeaponEffects {
     }
 
     static final class EyeWhip extends EveryNth {
-        EyeWhip() { super(4, 1.3, 1.25, Status.VULNERABLE, 2, 1); }
+        EyeWhip() { super(4, 1.3, 1.25, null, 0, 0); }
 
         @Override void show(Combatant t) { Fx.ring(t.location(), 0.8, Weapons.EYE_COLOR); }
     }

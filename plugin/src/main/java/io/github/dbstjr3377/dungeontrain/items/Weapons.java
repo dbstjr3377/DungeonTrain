@@ -122,13 +122,12 @@ public final class Weapons {
         Registry.add(new WeaponDef("whip", "채찍", Rarity.UNCOMMON, 46, 0.85, Shape.LINE, 6, 1.4)
                 .tag(Tag.CRIT).knockback(0.15)
                 .effect("3.5블록 밖의 적을 맞히면\n치명타 확률 +25%", WeaponEffects.Whip::new)
-                .skill(new Skill("휘감아 당기기", 8, "앞 7블록 적을 끌어와 200% 피해, 약화 3초", self -> {
+                .skill(new Skill("휘감아 당기기", 8, "앞 7블록 적을 끌어와 200% 피해", self -> {
                     Location o = self.location();
                     Fx.line(o, 7, WOOD);
                     Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.7);
                     hit(self, Combat.line(self, 7, 1.6), 2, t -> {
                         pull(self, t);
-                        t.inflict(self, Status.WEAK, 3, 1);
                     });
                 })));
 
@@ -163,11 +162,11 @@ public final class Weapons {
 
         Registry.add(new WeaponDef("storm_maul", "폭풍 망치", Rarity.UNCOMMON, 76, 1.4, Shape.CIRCLE, 3.4, 0)
                 .tag(Tag.SHOCK, Tag.TANK).stat(Stat.DEFENSE, 5).knockback(0.6)
-                .effect("3번째 공격마다 피해 130%,\n감전 3중첩(4초)", WeaponEffects.StormMaul::new)
-                .skill(new Skill("낙뢰", 10, "7블록 안 가까운 적 3명에게 170% 피해, 감전 3중첩", self -> {
+                .effect("3번째 공격마다 피해 130%,\n감전(4초)", WeaponEffects.StormMaul::new)
+                .skill(new Skill("낙뢰", 10, "7블록 안 가까운 적 3명에게 170% 피해, 감전(4초)", self -> {
                     for (Combatant t : closest(self, self.location(), 7, 3)) {
                         bolt(t.location(), SHOCK_COLOR);
-                        hit(self, List.of(t), 1.7, Status.SHOCK, x -> x.inflict(self, Status.SHOCK, 4, 3));
+                        hit(self, List.of(t), 1.7, Status.SHOCK, x -> x.inflict(self, Status.SHOCK, 4, 1));
                     }
                 })));
 
@@ -218,8 +217,8 @@ public final class Weapons {
 
         Registry.add(new WeaponDef("eye_whip", "눈 채찍", Rarity.RARE, 64, 0.85, Shape.LINE, 6.5, 1.6)
                 .tag(Tag.SKILL).stat(Stat.HASTE, 10).knockback(0.15)
-                .effect("4번째 공격마다 피해 130%,\n사거리 125%, 취약 2초", WeaponEffects.EyeWhip::new)
-                .skill(new Skill("응시", 11, "앞 9블록 직선에 270% 피해, 1초 기절, 취약 4초", self -> {
+                .effect("4번째 공격마다 피해 130%,\n사거리 125%", WeaponEffects.EyeWhip::new)
+                .skill(new Skill("응시", 11, "앞 9블록 직선에 270% 피해, 1초 기절", self -> {
                     Location o = self.location();
                     Fx.line(o, 9, EYE_COLOR);
                     Fx.burst(ahead(o, 1.5).add(0, 1.3, 0), Particle.SONIC_BOOM, 1, 0);
@@ -227,15 +226,14 @@ public final class Weapons {
                     hit(self, Combat.line(self, 9, 2), 2.7, t -> {
                         Fx.ring(t.location(), 1, EYE_COLOR);
                         t.inflict(self, Status.STUN, 1, 1);
-                        t.inflict(self, Status.VULNERABLE, 4, 1);
                     });
                 }))
-                .skill(new Skill("눈길 도약", 10, "앞 10블록의 가장 먼 적에게 붙어 2.5블록에 220% 피해, 취약 4초",
+                .skill(new Skill("눈길 도약", 10, "앞 10블록의 가장 먼 적에게 붙어 2.5블록에 220% 피해",
                         Weapons::gazeLeap, Skill.Key.SHIFT_LMB)));
 
         Registry.add(new WeaponDef("thunder_katana", "뇌절도", Rarity.RARE, 36, 0.5, Shape.ARC, 3.9, 100)
                 .tag(Tag.KATANA, Tag.SHOCK, Tag.SPEED).element(Status.SHOCK).stat(Stat.MOVE_SPEED, 6).knockback(0.2)
-                .effect("맞히면 감전 1중첩(4초)\n5번째 공격마다 적 3명에게\n60% 번개 피해", WeaponEffects.ThunderKatana::new)
+                .effect("맞히면 감전(4초)\n5번째 공격마다 적 3명에게\n60% 번개 피해", WeaponEffects.ThunderKatana::new)
                 .skill(new Skill("뇌절", 9, "5블록 돌진하며 250% 피해, 잠시 뒤 번개가 또 250%", self -> {
                     Fx.sound(self.location(), Sound.ITEM_TRIDENT_RIPTIDE_2, 0.8, 1.6);
                     List<Combatant> marked = new ArrayList<>();
@@ -251,7 +249,7 @@ public final class Weapons {
                         }
                     });
                 }))
-                .skill(new Skill("일섬", 10, "앞 10블록 직선을 한 번에 베어 400% 피해, 감전 3중첩(4초)",
+                .skill(new Skill("일섬", 10, "앞 10블록 직선을 한 번에 베어 400% 피해, 감전(4초)",
                         Weapons::flashCut, Skill.Key.SHIFT_LMB)));
 
         Registry.add(new WeaponDef("bounty_greatsword", "현상금 대검", Rarity.RARE, 108, 1.35, Shape.ARC, 4.5, 140)
@@ -337,7 +335,6 @@ public final class Weapons {
         Fx.sound(o, Sound.ENTITY_PLAYER_TELEPORT, 0.8, 1.3);
         hit(self, Combat.circle(self, o, 2.5), 2.2, t -> {
             Fx.ring(t.location(), 0.8, EYE_COLOR);
-            t.inflict(self, Status.VULNERABLE, 4, 1);
         });
     }
 
@@ -349,7 +346,7 @@ public final class Weapons {
         Fx.sound(o, Sound.ITEM_TRIDENT_THUNDER, 0.35, 1.9);
         hit(self, Combat.line(self, 10, 2), 4, t -> {
             Fx.burst(t.center(), Particle.ELECTRIC_SPARK, 10, 0.3);
-            t.inflict(self, Status.SHOCK, 4, 3);
+            t.inflict(self, Status.SHOCK, 4, 1);
         });
     }
 

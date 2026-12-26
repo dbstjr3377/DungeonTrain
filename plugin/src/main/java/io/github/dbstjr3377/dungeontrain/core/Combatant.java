@@ -1,5 +1,10 @@
 package io.github.dbstjr3377.dungeontrain.core;
 
+import org.bukkit.Sound;
+import org.bukkit.Particle;
+import java.util.List;
+import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Map;
 import org.bukkit.Location;
@@ -13,15 +18,15 @@ public abstract class Combatant {
         public long until; // Combat.now() 기준 틱
         public long total; // 마지막으로 걸렸을 때의 전체 시간
         public Combatant source;
+        /** 걸린 틱. */
+        long since;
+        /** 화상은 중첩마다, 감전은 하나. 초당 피해. 큰 것부터. */
+        final List<Double> damage = new ArrayList<>();
     }
 
     /** 편. 몬스터는 {@link #MOB_SIDE}, 플레이어는 팀 번호(0부터). */
     public static final int MOB_SIDE = -1;
 
-    /** 기절이 걸린 순간부터 이 시간 동안 다시 기절하지 않는다. 기절 반복을 막는 임시 규칙. */
-    private static final int STUN_IMMUNITY_TICKS = 100;
-
-    private long stunImmuneUntil;
     protected double hp;
     protected double shield;
     protected long shieldUntil;
@@ -86,28 +91,85 @@ public abstract class Combatant {
         return st != null && st.until > Combat.now() ? st.stacks : 0;
     }
 
-    public boolean has(Status s) { return stacks(s) > 0; }
+    /** 기절을 물으면 빙결도 센다. 빙결은 기절의 한 종류다. */
+    public boolean has(Status s) { return stacks(s) > 0 || s == Status.STUN && stacks(Status.FREEZE) > 0; }
 
-    /** 상태이상을 건다. 시간은 강인함만큼 줄어든다. */
+    /** 보스와 플레이어. 최대 체력에 비례한 피해를 덜 받는다. */
+    protected boolean sturdy() { return false; }
+
+    /** 상태이상을 건다. 시간은 강인함만큼 줄어들고, 이미 걸려 있으면 더 긴 쪽이 남는다. */
     public void inflict(Combatant source, Status s, double seconds, int stacks) {
         if (dead || invulnerable || stacks <= 0) return;
-        if (s == Status.STUN) {
-            if (Combat.now() < stunImmuneUntil) return;
-            stunImmuneUntil = Combat.now() + STUN_IMMUNITY_TICKS;
-        }
-        int now = stacks(s);
-        int total = Math.min(s.maxStacks, now + stacks);
-        long until = Combat.now() + Math.max(1, Math.round(seconds * 20 * (100 - tenacity()) / 100));
+        if (s == Status.CHILL && stacks(Status.FREEZE) > 0) return; // 얼어 있는 동안에는 쌓이지 않는다
+        int total = stacks(s);
+        if (total == 0) statuses.remove(s);
         StatusState st = statuses.computeIfAbsent(s, k -> new StatusState());
-        st.stacks = total;
-        st.until = now > 0 ? Math.max(st.until, until) : until;
-        st.total = Math.max(1, st.until - Combat.now());
-        st.source = source;
-        if (s == Status.CHILL && total >= s.maxStacks) {
-            statuses.remove(Status.CHILL);
-            inflict(source, Status.STUN, 1.5, 1);
+        double power = source instanceof Fighter f ? 1 + f.stat(Stat.STATUS_POWER) / 100 : 1;
+        boolean full = false;
+        for (int i = 0; i < stacks; i++) {
+            if (s == Status.BURN) burn(st, Status.BURN_DAMAGE * power, total);
+            if (total < s.maxStacks) total++;
+            else if (s == Status.BLEED || s == Status.CHILL) { // 꽉 찬 데 또 들어왔다. 중첩은 0이 된다
+                full = true;
+                total = 0;
+                if (s == Status.CHILL) break;
+            }
+        }
+        if (s == Status.SHOCK) {
+            double now = Status.SHOCK_DAMAGE * power;
+            if (st.damage.isEmpty()) st.damage.add(now);
+            else st.damage.set(0, Math.max(st.damage.getFirst(), now));
+        }
+        if (total == 0) statuses.remove(s);
+        else {
+            if (st.stacks == 0) st.since = Combat.now();
+            st.stacks = total;
+            st.until = Math.max(st.until, Combat.now() + Math.max(1, Math.round(seconds * 20 * (100 - tenacity()) / 100)));
+            st.total = Math.max(1, st.until - Combat.now());
+            st.source = source;
         }
         if (source instanceof Fighter f) f.fire(e -> e.onInflict(f, this, s, stacks));
+        if (full && s == Status.BLEED) burst(source);
+        if (full && s == Status.CHILL) {
+            Fx.burst(center(), Particle.SNOWFLAKE, 30, 0.5);
+            Fx.sound(location(), Sound.BLOCK_GLASS_PLACE, 1, 0.6);
+            inflict(source, Status.FREEZE, this instanceof Fighter ? Status.FREEZE_SECONDS_PLAYER : Status.FREEZE_SECONDS, 1);
+        }
+    }
+
+    /** 화상 중첩 하나를 넣는다. 꽉 찼으면 새것보다 약한 중첩을 밀어내고, 그런 중첩이 없으면 버린다. */
+    private static void burn(StatusState st, double damage, int stacks) {
+        while (st.damage.size() > stacks) st.damage.removeLast(); // 다른 효과가 중첩을 소모했다
+        if (st.damage.size() >= Status.BURN.maxStacks) {
+            if (st.damage.getLast() >= damage) return;
+            st.damage.removeLast();
+        }
+        st.damage.add(damage);
+        st.damage.sort(Comparator.reverseOrder());
+    }
+
+    /** 꽉 찬 출혈이 터진다. */
+    private void burst(Combatant source) {
+        Fx.burst(center(), Particle.DAMAGE_INDICATOR, 14, 0.5);
+        Fx.sound(location(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1, 0.5);
+        flat(source, maxHp() * (sturdy() ? Status.BURST_RATIO_STURDY : Status.BURST_RATIO) + Status.BURST_FLAT, Status.BLEED);
+    }
+
+    /** 얼어 있을 때 직접 맞으면 풀린다. 얼린 공격과 같은 틱에 들어온 것은 세지 않는다. */
+    void thaw(Combatant source) {
+        StatusState st = statuses.get(Status.FREEZE);
+        if (st == null || stacks(Status.FREEZE) == 0 || st.since >= Combat.now()) return;
+        statuses.remove(Status.FREEZE);
+        Fx.burst(center(), Particle.SNOWFLAKE, 40, 0.7);
+        Fx.sound(location(), Sound.BLOCK_GLASS_BREAK, 1, 0.8);
+        flat(source, maxHp() * (sturdy() ? Status.THAW_RATIO_STURDY : Status.THAW_RATIO), Status.CHILL);
+    }
+
+    private void flat(Combatant source, double amount, Status s) {
+        DamageInfo d = new DamageInfo(source, this, DamageInfo.Kind.EFFECT, amount).element(s);
+        d.flat = true;
+        d.empowered = true;
+        Combat.deal(d);
     }
 
     public void clear(Status s) { statuses.remove(s); }
@@ -116,16 +178,20 @@ public abstract class Combatant {
 
     /** 0.5초마다 지속 피해를 준다. */
     void tickDots() {
-        for (Status s : new Status[] {Status.BURN, Status.POISON, Status.BLEED}) {
+        for (Status s : new Status[] {Status.BURN, Status.POISON, Status.BLEED, Status.SHOCK}) {
             int n = stacks(s);
             if (n == 0 || dead) continue;
-            Combatant src = statuses.get(s).source;
-            double perSec = switch (s) { case BURN -> 0.08; case POISON -> 0.04; default -> 0.06; };
-            double base = src == null ? 10 : src.baseDamage();
-            double bonus = src instanceof Fighter f ? 1 + f.stat(Stat.STATUS_POWER) / 100 : 1;
-            DamageInfo d = new DamageInfo(src, this, DamageInfo.Kind.DOT, base * perSec * n * bonus * 0.5);
-            d.element = s;
-            d.ignoreDefense = s != Status.BLEED; // 던그리드처럼 화상과 중독은 방어력으로 줄지 않는다
+            StatusState st = statuses.get(s);
+            Combatant src = st.source;
+            double power = src instanceof Fighter f ? 1 + f.stat(Stat.STATUS_POWER) / 100 : 1;
+            double perSecond = switch (s) {
+                case BURN, SHOCK -> st.damage.stream().limit(n).mapToDouble(Double::doubleValue).sum();
+                case BLEED -> Status.BLEED_DAMAGE * n * power;
+                default -> (src == null ? 10 : src.baseDamage()) * Status.POISON_RATIO * n * power;
+            };
+            DamageInfo d = new DamageInfo(src, this, DamageInfo.Kind.DOT, perSecond * 0.5).element(s);
+            d.flat = s != Status.POISON;
+            d.ignoreDefense = s == Status.SHOCK;
             Combat.deal(d);
         }
     }

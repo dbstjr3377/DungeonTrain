@@ -16,6 +16,8 @@ public final class DamageInfo {
     /** 메가 크리티컬. true면 crit도 true다. */
     public boolean megaCrit;
     public boolean ignoreDefense;
+    /** 정해진 피해. 위력, 스킬 피해가 적용되지 않는다(상태이상 피해, 출혈 폭발, 빙결 해제). */
+    public boolean flat;
     public boolean cancelled;
     /** 속성. 피해 숫자 색을 정한다. null이면 일반 피해. */
     public Status element;

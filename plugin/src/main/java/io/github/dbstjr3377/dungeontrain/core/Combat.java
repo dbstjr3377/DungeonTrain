@@ -94,7 +94,7 @@ public final class Combat {
             double fixed = 0;
             if (src != null) {
                 src.fire(e -> e.onDealing(src, d));
-                d.amount *= (100 + src.stat(Stat.POWER)) / 100;
+                if (!d.flat) d.amount *= src.powerMult();
                 if (d.kind == DamageInfo.Kind.SKILL) d.amount *= 1 + src.stat(Stat.SKILL_POWER) / 100;
                 if (d.canCrit && r.nextDouble(100) < src.stat(Stat.CRIT_CHANCE) + d.bonusCritChance) d.crit = true;
                 if (d.crit) {
@@ -104,7 +104,7 @@ public final class Combat {
                 }
                 if (d.kind == DamageInfo.Kind.ATTACK) fixed = src.stat(Stat.FIXED_DAMAGE);
             }
-            if (d.source != null && d.source.has(Status.WEAK)) d.amount *= 0.75;
+            else if (d.source != null && !d.flat && d.source.has(Status.BURN)) d.amount *= 1 - Status.BURN_POWER / 100; // 몬스터는 위력이 0이다
             if (tgt != null) {
                 if (d.isDirect() && r.nextDouble(100) < Math.min(60, tgt.stat(Stat.DODGE))) {
                     tgt.fire(e -> e.onDodge(tgt, d));
@@ -115,12 +115,9 @@ public final class Combat {
                 d.amount *= 1 - Math.min(60, tgt.stat(Stat.DAMAGE_REDUCTION)) / 100;
             }
             if (d.cancelled) return 0;
-            if (t.has(Status.VULNERABLE)) d.amount *= 1.25;
-            // 감전으로 늘어난 피해와 감전 속성 추가 피해는 방어력을 무시한다. 대상의 방어력은 그대로다.
-            double shock = d.amount * 0.03 * t.stacks(Status.SHOCK);
+            // 방어력을 무시하는 상태이상은 감전뿐이다. 대상의 방어력은 그대로다.
             if (d.kind == DamageInfo.Kind.EFFECT && d.element == Status.SHOCK) d.ignoreDefense = true;
             if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.defense());
-            d.amount += shock;
             d.amount += fixed;
             if (d.kind != DamageInfo.Kind.DOT) d.amount = Math.max(1, d.amount); // 지속 피해는 잘게 나뉘어 들어가서 최소 1을 두지 않는다
             // 속성 없이 방어력을 무시하는 추가 피해는 전부 고정 피해로 본다.
@@ -141,6 +138,7 @@ public final class Combat {
                 src.fire(e -> e.onHit(src, d));
             }
             if (tgt != null && !tgt.dead) tgt.fire(e -> e.onHurt(tgt, d));
+            if (d.isDirect() && !t.dead && t.hp > 0) t.thaw(d.source);
             if (t.hp <= 0 && !t.dead) {
                 if (tgt != null) {
                     boolean[] saved = {false};

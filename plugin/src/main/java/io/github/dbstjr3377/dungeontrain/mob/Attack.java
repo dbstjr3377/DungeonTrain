@@ -76,7 +76,7 @@ public record Attack(Shape shape, double range, double size, double start, doubl
         return new Attack(shape, range, size, start, mult, windup, cooldown, status, stacks, seconds, count, repeat, p);
     }
 
-    /** 피해 숫자 색에 쓸 속성. 속성이 아닌 상태이상(출혈, 약화 등)은 null. */
+    /** 피해 숫자 색에 쓸 속성. 속성이 아닌 상태이상(출혈 등)은 null. */
     Status element() {
         return status == Status.BURN || status == Status.POISON || status == Status.CHILL || status == Status.SHOCK ? status : null;
     }
@@ -228,8 +228,7 @@ public record Attack(Shape shape, double range, double size, double start, doubl
             case SHOCK -> 0xF5E663;
             case CHILL -> 0x8FD8FF;
             case STUN -> 0xFFE98A;
-            case VULNERABLE -> 0xA04AD0;
-            case WEAK -> 0x808080;
+            case FREEZE -> 0xD8F4FF;
         });
     }
 
@@ -242,8 +241,7 @@ public record Attack(Shape shape, double range, double size, double start, doubl
             case SHOCK -> Particle.ELECTRIC_SPARK;
             case CHILL -> Particle.SNOWFLAKE;
             case STUN -> Particle.CRIT;
-            case VULNERABLE -> Particle.WITCH;
-            case WEAK -> Particle.SMOKE;
+            case FREEZE -> Particle.SNOWFLAKE;
         };
     }
 }

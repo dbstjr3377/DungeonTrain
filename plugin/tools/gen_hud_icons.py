@@ -909,35 +909,20 @@ llllloooooood
 ..lod...ddd..
 .ld.......dd.
 """, dict(o="#FFD23A", l="#FFF6B0", d="#D8921E")),
-    "vulnerable": ("""
-lllll..oooo
-looood.lood
-loooo..lood
-looood.oood
-loood.loood
-looood.oood
-loooood.ood
-.looood.od.
-.loood.lod.
-..lood.od..
-...lod.d...
-....d......
-""", dict(o="#C86AE0", l="#F0B8FF", d="#8A36A8")),
-    "weak": ("""
-..........lll
-.........lood
-........loood
-.........ood.
-......l...d..
-..l.lloo.....
-..loooood....
-a.looood.....
-aaloood......
-.aaood.......
-..aaad.......
-.bbaaaa......
-bb...........
-""", dict(o="#B9C0CC", l="#F2F6FF", d="#7A8494", a="#C89A4A", b="#8A5A3A")),
+    "freeze": ("""
+.oooooooooo.
+owwwllllllld
+owwllllwlldd
+owlllwwllldd
+olllwwllllld
+olllwllllwld
+ollllllwwlld
+olllllwwllld
+olwllllllldd
+olllllllllld
+olllllldddod
+.dddddddddd.
+""", dict(o="#BFEFFF", w="#FFFFFF", l="#7CCBF2", d="#3E86C4")),
 }
 # 키캡 안쪽 9줄만 적는다. 테두리와 여백은 keycap이 두른다.
 KEYS = {
@@ -1017,8 +1002,8 @@ def build():
     return {
         "weapon": {i: weapon(i) for i in ids},
         "skill": {i: draw().image() for i, draw in skills.items()},
-        "stat": {k: Icon(16, "#2C4878", "#131E3A").art(*v, outline="#0B1226").image() for k, v in STATS.items()},
-        "status": {k: Icon(16, "#6A2230", "#2A0C14").art(*v, outline="#17050A").image() for k, v in STATUSES.items()},
+        "stat": {k: Icon(16, "#3A3C44", "#16171B").art(*v, outline="#0B0B0E").image() for k, v in STATS.items()},
+        "status": {k: Icon(16, "#3A3C44", "#16171B").art(*v, outline="#0B0B0E").image() for k, v in STATUSES.items()},
         "key": {k: keycap(v) for k, v in KEYS.items()},
     }
 

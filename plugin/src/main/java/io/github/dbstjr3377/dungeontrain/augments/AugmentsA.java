@@ -108,14 +108,10 @@ public final class AugmentsA {
 
         Registry.add(new AugmentDef("firebrand", "불씨 묻히기", Tier.SILVER, Material.BLAZE_POWDER)
                 .tag(Tag.BURN)
-                .effect("공격이 맞으면 3초 동안 화상 1중첩\n이 효과로는 5중첩까지만 쌓인다", () -> new Effect() {
+                .effect("공격이 맞으면 3초 동안 화상 1중첩", () -> new Effect() {
                     @Override public void onHit(Fighter self, DamageInfo d) {
                         if (d.kind != Kind.ATTACK) return;
-                        int before = d.target.stacks(Status.BURN);
                         d.target.inflict(self, Status.BURN, 3, 1);
-                        // 이미 5중첩 이상이면 시간만 늘린다
-                        Combatant.StatusState st = d.target.statuses.get(Status.BURN);
-                        if (before >= 5 && st != null) st.stacks = before;
                     }
                 }));
     }
@@ -364,9 +360,7 @@ public final class AugmentsA {
             Combatant t = d.target;
             if (t.dead || t.hp() <= 0 || t.hpRatio() > (t instanceof Fighter ? 0.08 : 0.15)) return;
             // 남은 체력만큼만 들어가도록 뒤에 곱해질 배율을 미리 나눈다
-            double m = (100 + self.stat(Stat.POWER)) / 100
-                    * (1 + 0.03 * t.stacks(Status.SHOCK) + (t.has(Status.VULNERABLE) ? 0.25 : 0));
-            if (self.has(Status.WEAK)) m *= 0.75;
+            double m = self.powerMult();
             if (t instanceof Fighter f) m *= (1 - Math.min(60, f.stat(Stat.DAMAGE_REDUCTION)) / 100);
             DamageInfo kill = new DamageInfo(self, t, Kind.EFFECT, (t.hp() + t.shield() + 1) / m);
             kill.ignoreDefense = true;

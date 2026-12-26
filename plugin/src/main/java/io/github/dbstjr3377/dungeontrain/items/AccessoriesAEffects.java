@@ -29,11 +29,10 @@ final class AccessoriesAEffects {
 
     // ---- 공통 ----
 
-    /** 속성 추가 피해. 지속 피해처럼 "상태이상 피해" 스탯이 적용되고, 독은 방어력을 무시한다. */
+    /** 속성 추가 피해. 지속 피해처럼 "상태이상 피해" 스탯이 적용된다. */
     private static void elem(Fighter self, Combatant target, double mult, Status s) {
         DamageInfo d = new DamageInfo(self, target, DamageInfo.Kind.EFFECT,
                 self.baseDamage() * mult * (1 + self.stat(Stat.STATUS_POWER) / 100)).element(s);
-        d.ignoreDefense = s == Status.POISON;
         Combat.deal(d);
     }
 
@@ -197,17 +196,23 @@ final class AccessoriesAEffects {
         }
     }
 
+    /** 감전에 중첩이 없어져서 임시로 이 효과가 감전을 건 횟수를 센다. */
     static final class ThunderheadCrown implements Effect {
+        private int charge;
+
         @Override public void onHit(Fighter self, DamageInfo d) {
             Combatant t = d.target;
-            if (Combat.chance(60)) t.inflict(self, Status.SHOCK, 3, 1);
-            if (t.stacks(Status.SHOCK) < 10 || !self.ready("thunderhead_crown", 6)) return;
+            if (Combat.chance(60)) {
+                t.inflict(self, Status.SHOCK, 3, 1);
+                charge++;
+            }
+            if (charge < 10 || !self.ready("thunderhead_crown", 6)) return;
+            charge = 0;
             Location at = t.location();
             Fx.beam(at.clone().add(0, 6, 0), at, BOLT);
             Fx.ring(at, 3, BOLT);
             Fx.sound(at, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.7, 1.2);
             for (Combatant c : Combat.circle(self, at, 3)) elem(self, c, 1.5, Status.SHOCK);
-            consume(t, Status.SHOCK, 5);
         }
     }
 
@@ -215,7 +220,7 @@ final class AccessoriesAEffects {
         @Override public void onHit(Fighter self, DamageInfo d) { d.target.inflict(self, Status.CHILL, 3, 1); }
 
         @Override public void onInflict(Fighter self, Combatant target, Status status, int stacks) {
-            if (status != Status.STUN || !self.ready("glacier_heart", 3)) return;
+            if (status != Status.STUN && status != Status.FREEZE || !self.ready("glacier_heart", 3)) return;
             Location at = target.location();
             Fx.ring(at, 3, ICE);
             Fx.burst(target.center(), Particle.SNOWFLAKE, 30, 0.6);
@@ -318,7 +323,7 @@ final class AccessoriesAEffects {
             double line = 0.05 + 0.015 * self.countTag(Tag.EXECUTE);
             if (t.dead || t.hp() <= 0 || t.hpRatio() > line) return;
             // 남은 체력만큼 피해를 준다. 위력이 다시 곱해지므로 미리 나눈다.
-            double amount = (t.hp() + t.shield()) * 100 / (100 + self.stat(Stat.POWER));
+            double amount = (t.hp() + t.shield()) / self.powerMult();
             DamageInfo x = new DamageInfo(self, t, DamageInfo.Kind.EFFECT, amount + 1);
             x.ignoreDefense = true;
             x.empowered = true;
