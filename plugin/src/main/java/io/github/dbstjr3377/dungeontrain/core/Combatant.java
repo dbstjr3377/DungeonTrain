@@ -17,6 +17,10 @@ public abstract class Combatant {
     /** 편. 몬스터는 {@link #MOB_SIDE}, 플레이어는 팀 번호(0부터). */
     public static final int MOB_SIDE = -1;
 
+    /** 기절이 걸린 순간부터 이 시간 동안 다시 기절하지 않는다. 기절 반복을 막는 임시 규칙. */
+    private static final int STUN_IMMUNITY_TICKS = 100;
+
+    private long stunImmuneUntil;
     protected double hp;
     protected double shield;
     protected long shieldUntil;
@@ -86,6 +90,10 @@ public abstract class Combatant {
     /** 상태이상을 건다. 시간은 강인함만큼 줄어든다. */
     public void inflict(Combatant source, Status s, double seconds, int stacks) {
         if (dead || invulnerable || stacks <= 0) return;
+        if (s == Status.STUN) {
+            if (Combat.now() < stunImmuneUntil) return;
+            stunImmuneUntil = Combat.now() + STUN_IMMUNITY_TICKS;
+        }
         int now = stacks(s);
         int total = Math.min(s.maxStacks, now + stacks);
         long until = Combat.now() + Math.max(1, Math.round(seconds * 20 * (100 - tenacity()) / 100));
@@ -115,7 +123,7 @@ public abstract class Combatant {
             double bonus = src instanceof Fighter f ? 1 + f.stat(Stat.STATUS_POWER) / 100 : 1;
             DamageInfo d = new DamageInfo(src, this, DamageInfo.Kind.DOT, base * perSec * n * bonus * 0.5);
             d.element = s;
-            d.ignoreDefense = s == Status.POISON;
+            d.ignoreDefense = s != Status.BLEED; // 던그리드처럼 화상과 중독은 방어력으로 줄지 않는다
             Combat.deal(d);
         }
     }

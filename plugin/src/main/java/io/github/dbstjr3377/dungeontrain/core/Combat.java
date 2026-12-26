@@ -98,7 +98,11 @@ public final class Combat {
                 d.amount *= (100 + src.stat(Stat.POWER)) / 100;
                 if (d.kind == DamageInfo.Kind.SKILL) d.amount *= 1 + src.stat(Stat.SKILL_POWER) / 100;
                 if (d.canCrit && r.nextDouble(100) < src.stat(Stat.CRIT_CHANCE) + d.bonusCritChance) d.crit = true;
-                if (d.crit) d.amount *= Math.max(100, src.stat(Stat.CRIT_DAMAGE) + d.bonusCritDamage) / 100;
+                if (d.crit) {
+                    d.megaCrit = r.nextDouble(100) < src.stat(Stat.MEGA_CRIT_CHANCE);
+                    double cd = src.stat(Stat.CRIT_DAMAGE) + d.bonusCritDamage + (d.megaCrit ? src.stat(Stat.MEGA_CRIT_DAMAGE) : 0);
+                    d.amount *= Math.max(100, cd) / 100;
+                }
                 if (d.kind == DamageInfo.Kind.ATTACK) fixed = src.stat(Stat.FIXED_DAMAGE);
             }
             if (d.source != null && d.source.has(Status.WEAK)) d.amount *= 0.75;
@@ -112,14 +116,19 @@ public final class Combat {
                 d.amount *= 1 - Math.min(60, tgt.stat(Stat.DAMAGE_REDUCTION)) / 100;
             }
             if (d.cancelled) return 0;
-            d.amount *= 1 + 0.03 * t.stacks(Status.SHOCK) + (t.has(Status.VULNERABLE) ? 0.25 : 0);
+            if (t.has(Status.VULNERABLE)) d.amount *= 1.25;
+            // 감전으로 늘어난 피해와 감전 속성 추가 피해는 방어력을 무시한다. 대상의 방어력은 그대로다.
+            double shock = d.amount * 0.03 * t.stacks(Status.SHOCK);
+            if (d.kind == DamageInfo.Kind.EFFECT && d.element == Status.SHOCK) d.ignoreDefense = true;
             if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.defense());
+            d.amount += shock;
             if (src != null && tgt != null) {
                 d.amount *= pvpMultiplier;
                 fixed *= pvpMultiplier;
             }
-            d.fixed = fixed;
             d.amount = Math.max(1, d.amount + fixed);
+            // 속성 없이 방어력을 무시하는 추가 피해는 전부 고정 피해로 본다.
+            d.fixed = d.kind == DamageInfo.Kind.EFFECT && d.ignoreDefense && d.element == null ? d.amount : fixed;
 
             double left = d.amount;
             double sh = t.shield();

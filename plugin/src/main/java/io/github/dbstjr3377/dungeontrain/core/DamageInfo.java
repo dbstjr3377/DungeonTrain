@@ -13,6 +13,8 @@ public final class DamageInfo {
     public double bonusCritChance;
     public double bonusCritDamage;
     public boolean crit;
+    /** 메가 크리티컬. true면 crit도 true다. */
+    public boolean megaCrit;
     public boolean ignoreDefense;
     public boolean cancelled;
     /** 속성. 피해 숫자 색을 정한다. null이면 일반 피해. */
