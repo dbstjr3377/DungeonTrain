@@ -115,7 +115,7 @@ public abstract class Combatant {
             double bonus = src instanceof Fighter f ? 1 + f.stat(Stat.STATUS_POWER) / 100 : 1;
             DamageInfo d = new DamageInfo(src, this, DamageInfo.Kind.DOT, base * perSec * n * bonus * 0.5);
             d.element = s;
-            d.ignoreDefense = s == Status.POISON;
+            d.ignoreDefense = s != Status.BLEED; // 던그리드처럼 화상과 중독은 방어력으로 줄지 않는다
             Combat.deal(d);
         }
     }

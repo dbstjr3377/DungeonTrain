@@ -113,7 +113,7 @@ public final class Combat {
             }
             if (d.cancelled) return 0;
             d.amount *= 1 + 0.03 * t.stacks(Status.SHOCK) + (t.has(Status.VULNERABLE) ? 0.25 : 0);
-            if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.defense());
+            if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.has(Status.SHOCK) ? Math.min(0, t.defense()) : t.defense());
             if (src != null && tgt != null) {
                 d.amount *= pvpMultiplier;
                 fixed *= pvpMultiplier;
