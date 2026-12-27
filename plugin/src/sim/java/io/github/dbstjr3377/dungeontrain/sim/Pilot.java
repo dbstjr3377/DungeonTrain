@@ -81,6 +81,15 @@ final class Pilot {
         ItemInstance o = f.offhand[0];
         if (o != null && now >= offhandAt && ready(o, ((OffhandDef) o.def).skill, dist) && f.castOffhand()) offhandAt = now + CLICK;
 
+        // 자세를 잡았으면 더 센 우클릭 기술로 끝낸다
+        if (now >= clickAt && f.inStance() && dist <= 5.2) {
+            Source.with("스킬:거합", () -> f.castSkill(Skill.Key.RMB));
+            f.attackReadyAt = now + 7 + cooldown;
+            clickAt = now + CLICK;
+            return;
+        }
+        if (f.inStance()) return;
+
         // 스킬
         if (now >= clickAt) {
             Skill s = pick(f.weapon(), dist);

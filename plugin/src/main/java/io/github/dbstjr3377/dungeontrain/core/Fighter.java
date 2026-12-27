@@ -340,6 +340,7 @@ public final class Fighter extends Combatant {
 
     /** 전투가 끝날 때 임시 버프, 쿨타임, 상태이상, 보호막을 지운다. */
     public void clearTemporary() {
+        stance = null;
         buffs.clear();
         cooldowns.clear();
         skillReadyAt.clear();
@@ -393,6 +394,7 @@ public final class Fighter extends Combatant {
     /** 든 무기에서 이 키의 스킬을 쓴다. 없거나 쿨타임이면 false. */
     public boolean castSkill(Skill.Key key) {
         ItemInstance w = weapon();
+        if (key == Skill.Key.RMB && strike(true)) return true;
         return w != null && cast(w, w, ((WeaponDef) w.def).skill(key));
     }
 
@@ -411,11 +413,74 @@ public final class Fighter extends Combatant {
         skillReadyAt.put(skillId(owner, s), Combat.now() + skillCooldownTotal(s));
         lastSkill = s;
         lastSkillWeapon = w;
+        Stance before = stance;
+        withWeapon(w, () -> {
+            s.cast().accept(this);
+            if (stance == before) fire(e -> e.onSkill(this)); // 자세를 잡는 스킬은 그 기술이 나갈 때 한 번만 친다
+        });
+        return true;
+    }
+
+    // ---- 자세 ----
+
+    /** 스킬로 잡은 자세. 시간 안에 좌클릭이나 우클릭을 누르면 공격이나 스킬 대신 그 기술이 나간다. */
+    private static final class Stance {
+        final ItemInstance weapon;
+        final Skill attack, use;
+        final long readyAt, until;
+        Skill queued;
+
+        Stance(ItemInstance weapon, Skill attack, Skill use, long readyAt, long until) {
+            this.weapon = weapon;
+            this.attack = attack;
+            this.use = use;
+            this.readyAt = readyAt;
+            this.until = until;
+        }
+    }
+
+    private Stance stance;
+    private static final String STANCE_BUFF = "stance";
+
+    /** 든 무기로 자세를 잡는다. draw초 동안은 자세를 잡는 중이라 눌러 둔 기술이 그 뒤에 나간다. */
+    public void takeStance(double draw, double hold, Skill attack, Skill use) {
+        long ready = Combat.now() + Math.round(draw * 20);
+        stance = new Stance(skillWeapon(), attack, use, ready, ready + Math.round(hold * 20));
+        buff(STANCE_BUFF, null, 0, draw + hold, 1);
+    }
+
+    /** 자세를 잡고 있는지. 기절하거나, 무기를 바꾸거나, 시간이 지나면 풀린다. */
+    public boolean inStance() {
+        if (stance == null) return false;
+        if (!dead && !has(Status.STUN) && weapon() == stance.weapon && (stance.queued != null || Combat.now() < stance.until)) return true;
+        endStance();
+        return false;
+    }
+
+    /** 자세에서 기술을 쓴다. use면 우클릭, 아니면 좌클릭. 자세가 아니면 false. */
+    public boolean strike(boolean use) {
+        if (!inStance()) return false;
+        if (stance.queued == null) stance.queued = use ? stance.use : stance.attack;
+        tickStance();
+        return true;
+    }
+
+    void tickStance() {
+        if (!inStance() || stance.queued == null || Combat.now() < stance.readyAt) return;
+        Skill s = stance.queued;
+        ItemInstance w = stance.weapon;
+        endStance();
+        lastSkill = s;
+        lastSkillWeapon = w;
         withWeapon(w, () -> {
             s.cast().accept(this);
             fire(e -> e.onSkill(this));
         });
-        return true;
+    }
+
+    private void endStance() {
+        stance = null;
+        clearBuff(STANCE_BUFF);
     }
 
     /** 스킬의 남은 쿨타임을 줄인다. 지금 든 주무기와 보조무기의 스킬만 줄고, 들지 않은 주무기는 그대로다. */

@@ -60,6 +60,7 @@ public final class Combat {
             c.statuses.values().removeIf(s -> s.until <= t);
             if (t % 10 == 0) c.tickDots();
             if (c instanceof Fighter f) {
+                f.tickStance();
                 if (t % 2 == 0) f.recalc();
                 if (t % 5 == 0 && !f.dead) f.fire(e -> e.onTick(f));
                 if (t % 20 == 0 && f.stat(Stat.HP_REGEN) > 0) f.heal(f.stat(Stat.HP_REGEN));

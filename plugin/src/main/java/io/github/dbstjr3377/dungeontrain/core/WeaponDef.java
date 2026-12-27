@@ -19,6 +19,8 @@ public final class WeaponDef extends ItemDef {
     public final double range;
     public final double size;
     public double knockback = 0.35;
+    /** 자세(Fighter.takeStance)를 잡는 동안 손에 든 모습을 모델 <id>_stance로 바꾼다. */
+    public boolean stanceModel;
     /** 기본 스킬(우클릭). */
     public Skill skill;
     /** 기본 스킬을 포함한 모든 스킬. */
@@ -62,6 +64,8 @@ public final class WeaponDef extends ItemDef {
     }
 
     public WeaponDef element(Status s) { element = s; return this; }
+
+    public WeaponDef stance() { stanceModel = true; return this; }
 
     public WeaponDef knockback(double k) { knockback = k; return this; }
 }

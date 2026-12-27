@@ -66,6 +66,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 /** 플레이어 입력(공격, 스킬), 바닐라 전투 차단, 체력 표시, 매 틱 처리. */
 public final class Engine implements Listener, Combat.Listener {
     /** 클라이언트와 서버의 시간 오차로 이만큼 이른 공격은 받아 준다(틱). 다음 공격 시각은 당겨지지 않는다. */
+    /** 자세에서 기술을 쓴 뒤 다음 공격 쿨타임이 돌기 시작할 때까지(틱). 기술의 선딜레이만큼. */
+    private static final int STANCE_RECOVERY = 7;
     private static final int EARLY_TICKS = 2;
     /** 그보다 더 이르면(서버 렉) 이 안에서는 버리지 않고 준비되는 순간에 나가게 미룬다. */
     private static final int QUEUE_TICKS = 6;
@@ -74,6 +76,7 @@ public final class Engine implements Listener, Combat.Listener {
 
     /** 접속해 있는 참가자 한 명의 표시 상태. */
     private static final class State {
+        boolean stance;
         final Fighter fighter;
         final Player player;
         long cooldown;
@@ -176,7 +179,13 @@ public final class Engine implements Listener, Combat.Listener {
             s.cooldown = cd;
         }
         // 기절 중에는 쿨타임이 차지 않은 것으로 보이게 해서 팔도 휘두르지 못하게 한다
-        base(p, Attribute.ATTACK_SPEED, stunned ? 0.01 : 20.0 / cd);
+        // 자세를 잡고 있으면 언제든 좌클릭으로 기술을 쓸 수 있어야 한다
+        boolean stance = f.inStance();
+        if (stance != s.stance) {
+            s.stance = stance;
+            Hud.refresh(f);
+        }
+        base(p, Attribute.ATTACK_SPEED, stunned ? 0.01 : stance ? 100 : 20.0 / cd);
         if (f.dead) {
             s.queued = false;
             return;
@@ -223,6 +232,10 @@ public final class Engine implements Listener, Combat.Listener {
         ItemInstance item = f.weapon();
         if (p == null || item == null || f.dead || f.has(Status.STUN) || p.getGameMode() == GameMode.SPECTATOR) return;
         long now = Combat.now();
+        if (f.strike(false)) {
+            f.attackReadyAt = now + STANCE_RECOVERY + f.attackCooldownTicks((WeaponDef) item.def);
+            return;
+        }
         long early = f.attackReadyAt - now;
         if (early > EARLY_TICKS) {
             State s = STATES.get(f.uuid);
@@ -300,8 +313,10 @@ public final class Engine implements Listener, Combat.Listener {
         if (!held) s.castThisPress = false;
         if (s.castThisPress) return;
         // 떠 있을 때는 점프 스킬이 먼저다. 없거나 쿨타임이면 기본 스킬이 나간다.
+        boolean stance = f.inStance();
         boolean done = !s.player.isOnGround() && f.castSkill(Skill.Key.AIR_RMB) || f.castSkill();
         if (!done) return;
+        if (stance) f.attackReadyAt = now + STANCE_RECOVERY + f.attackCooldownTicks((WeaponDef) f.weapon().def);
         s.lastCast = now;
         s.castThisPress = true;
     }

@@ -41,7 +41,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.util.Vector;
 
 /**
- * 무기 20개. 수치는 전부 임시값이다.
+ * 무기 21개. 수치는 전부 임시값이다.
  * 기본 스킬은 우클릭이고, 희귀와 전설은 점프 중 우클릭이나 쉬프트+좌클릭 스킬이 하나 더 있다.
  * F는 보조무기의 기본 스킬이 나가는 키다. 두 번째 스킬은 무기를 들고 있을 때만 쓴다.
  */
@@ -137,6 +137,11 @@ public final class Weapons {
                 .effect("맞히면 화상 1중첩(4초)", WeaponEffects.inflict(Status.BURN, 4, 1))
                 .skill(new Skill("잿불 창격", 9, "앞 6블록에 180% 피해, 남은 불길이 2초간 30%씩 4번", Weapons::ashenThrust)));
 
+        Registry.add(new WeaponDef("uchigatana", "타도", Rarity.UNCOMMON, 28, 0.55, Shape.ARC, 3.4, 100)
+                .tag(Tag.KATANA, Tag.BLEED).knockback(0.2).stance()
+                .effect("맞히면 출혈 1중첩(4초)", WeaponEffects.inflict(Status.BLEED, 4, 1))
+                .skill(new Skill("거합", 11, "2초 동안 납도 자세. 좌클릭하면 앞 4.2블록을 넓게 횡베기 195% 피해, 다시 우클릭하면 앞 5블록 직선에 종베기 245% 피해", Weapons::iaiStance)));
+
         Registry.add(new WeaponDef("frost_katana", "서리 카타나", Rarity.UNCOMMON, 34, 0.6, Shape.ARC, 3.4, 100)
                 .tag(Tag.KATANA, Tag.CHILL).knockback(0.2)
                 .effect("맞히면 냉기 1중첩(4초)", WeaponEffects.inflict(Status.CHILL, 4, 1))
@@ -197,6 +202,46 @@ public final class Weapons {
                 in.addAll(Combat.circle(self, p, 0.9));
             }
             hit(self, in, 0.3, Status.BURN, t -> {});
+        });
+    }
+
+    /**
+     * 거합. 우클릭하면 칼을 넣고 자세를 잡는다. 2초 안에 좌클릭이면 횡베기, 우클릭이면 종베기.
+     * 칼을 넣을 때와 벨 때 모두 짧은 선딜레이가 있다.
+     */
+    private static void iaiStance(Fighter self) {
+        Fx.sound(self.location(), Sound.ITEM_ARMOR_EQUIP_IRON, 0.9, 1.7);
+        Fx.sound(self.location(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.35, 2);
+        self.takeStance(0.25, 2, new Skill("횡베기", 11, "", Weapons::iaiAcross), new Skill("종베기", 11, "", Weapons::iaiDown));
+    }
+
+    private static void iaiAcross(Fighter self) {
+        Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 2);
+        later(self, 4, () -> {
+            Location o = self.location();
+            for (double r = 3.2; r <= 4.2; r += 0.5) Fx.arc(o, r, 170, r > 4 ? STEEL : BLOOD_COLOR);
+            Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.8);
+            Fx.sound(o, Sound.ITEM_TRIDENT_HIT, 0.6, 1.6);
+            hit(self, Combat.sector(self, 4.2, 170), 1.95);
+        });
+    }
+
+    private static void iaiDown(Fighter self) {
+        Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 1.6);
+        later(self, 7, () -> {
+            Location o = self.location();
+            Vector f = Combat.flat(o);
+            Location last = null;
+            for (int a = 110; a >= -10; a -= 12) { // 머리 위에서 앞 바닥으로 내려오는 궤적
+                double t = Math.toRadians(a);
+                Location p = o.clone().add(f.clone().multiply(Math.max(0.6, Math.cos(t) * 5))).add(0, 0.6 + Math.sin(t) * 2.6, 0);
+                if (last != null) Fx.beam(last, p, a > 30 ? STEEL : BLOOD_COLOR);
+                last = p;
+            }
+            self.entity().swingMainHand();
+            Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1, 0.7);
+            Fx.sound(o, Sound.ITEM_TRIDENT_HIT, 0.7, 1.2);
+            hit(self, Combat.line(self, 5.2, 1.8), 2.45);
         });
     }
 

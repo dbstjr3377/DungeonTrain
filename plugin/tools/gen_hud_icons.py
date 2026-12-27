@@ -66,7 +66,7 @@ def texture(model, ref, cache={}):
     return cache[ref]
 
 
-def weapon(item_id):
+def weapon(item_id, inner=30):
     """손잡이가 왼쪽 아래, 날이 오른쪽 위로 가게 눕힌 무기."""
     fat, tilt = FATTEN.get(item_id, 1.2), math.radians(TILT.get(item_id, 0))
 
@@ -76,7 +76,15 @@ def weapon(item_id):
         x, y = along + across, along - across
         return x * math.cos(tilt) - y * math.sin(tilt), x * math.sin(tilt) + y * math.cos(tilt), z
 
-    return shoot(item_id, project, 30)
+    return shoot(item_id, project, inner)
+
+
+def weapon_skill(item_id):
+    """새 스킬 아이콘은 따로 그리지 않는다. 무기 모델을 찍어 어두운 바탕에 얹는다."""
+    im = Icon(24, "#4A3A48", "#1A121C").image()
+    art = weapon(item_id, 22)
+    im.alpha_composite(art)
+    return im
 
 
 def accessory(item_id):
@@ -1040,12 +1048,12 @@ def build():
     ids = re.findall(r'WeaponDef\("([a-z_]+)"', WEAPONS_JAVA.read_text("utf-8"))
     skills = {f.__name__: f for f in SKILLS}
     known = {i.removesuffix("_2") for i in skills}  # 두 번째 스킬은 없는 무기도 있다
-    assert set(ids) <= set(skills) and known == set(ids), f"무기와 스킬 아이콘이 다름: {(set(ids) - set(skills)) | (known - set(ids))}"
+    assert known <= set(ids), f"없는 무기의 스킬 아이콘: {known - set(ids)}"
     java = "".join(f.read_text("utf-8") for f in WEAPONS_JAVA.parent.glob("*.java"))
     accessories = sorted(set(re.findall(r'ready\("([a-z_]+)"', java)))  # 자체 쿨타임이 있는 장신구
     return {
         "weapon": {i: weapon(i) for i in ids},
-        "skill": {i: draw().image() for i, draw in skills.items()},
+        "skill": {i: draw().image() for i, draw in skills.items()} | {i: weapon_skill(i) for i in ids if i not in skills},
         "stat": {k: Icon(16, "#3A3C44", "#16171B").art(*v, outline="#0B0B0E").image() for k, v in STATS.items()},
         "status": {k: Icon(16, "#3A3C44", "#16171B").art(*v, outline="#0B0B0E").image() for k, v in STATUSES.items()},
         "item": {i: accessory(i) for i in accessories},

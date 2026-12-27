@@ -175,10 +175,8 @@ public abstract class Combatant {
         st.damage.sort(Comparator.reverseOrder());
     }
 
-    /** 꽉 찬 출혈이 터진다. */
+    /** 꽉 찬 출혈이 터진다. 연출은 engine/BloodBurst가 한다. */
     private void burst(Combatant source) {
-        Fx.burst(center(), Particle.DAMAGE_INDICATOR, 14, 0.5);
-        Fx.sound(location(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1, 0.5);
         flat(source, maxHp() * (sturdy() ? Status.BURST_RATIO_STURDY : Status.BURST_RATIO) + Status.BURST_FLAT, Status.BLEED);
     }
 

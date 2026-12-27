@@ -37,6 +37,8 @@ public abstract class SimPlayer implements Player {
         vz *= drag;
     }
 
+    @Override public void swingMainHand() {}
+
     void jump() { if (isOnGround()) { vy = 0.42; y = 1e-3; } }
 
     @Override public UUID getUniqueId() { return id; }
