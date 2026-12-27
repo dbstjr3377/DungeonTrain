@@ -11,6 +11,8 @@ import java.util.UUID;
 import java.util.logging.Level;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -37,7 +39,9 @@ public final class Menus {
         Choice id(String id) { return new Choice(icon, onPick, id); }
 
         String label() {
-            return id != null ? id : PlainTextComponentSerializer.plainText().serialize(icon.effectiveName());
+            if (id != null) return id;
+            Key model = icon.getData(DataComponentTypes.ITEM_MODEL);
+            return model != null && model.namespace().equals("dungeontrain") ? model.value() : PlainTextComponentSerializer.plainText().serialize(icon.effectiveName());
         }
     }
 

@@ -16,6 +16,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 HIGH, LOW = 0.55, 0.45  # 결투 승률이 이보다 확실히 높거나 낮으면 후보
+NOT_OFFER = ("변경할", "강화할", "바꿀", "변화시킬", "계약할까")  # 가진 것 중에서 고르는 화면은 선택률이 아니다
 BIG_MENU = 12  # 이보다 많이 나오는 화면(악마의 계약)은 선택률에서 뺀다
 
 
@@ -67,19 +68,20 @@ def load(folder, source, balance):
 
 def offers(g):
     """고르기 화면. 상점과 식당은 하나 살 때마다 다시 뜨므로 같은 진열이 이어지면 한 번으로 친다."""
-    open_ = {}
+    open_, out = {}, []
     for c in g["choices"]:
         opts = [o for o in c["options"]]
-        if not opts or len(opts) > BIG_MENU:
+        if not opts or len(opts) > BIG_MENU or c["title"].startswith(NOT_OFFER):
             continue
         key = (c["player"], c["stage"], c["room"], c["title"])
         last = open_.get(key)
         again = last and set(opts) <= set(last["options"]) and (last["again"] or c["title"] in ("상점", "식당"))
         if not again:
             last = open_[key] = dict(options=opts, picked=set(), title=c["title"], again=c["title"] in ("상점", "식당"), money=c["money"])
-            yield last
-        if c["picked"] in opts:
+            out.append(last)
+        if c.get("picked") in opts:
             last["picked"].add(c["picked"])
+    return out
 
 
 def main():
