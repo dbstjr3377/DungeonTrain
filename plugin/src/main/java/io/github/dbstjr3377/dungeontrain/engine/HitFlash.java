@@ -22,6 +22,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
@@ -40,8 +41,8 @@ import org.bukkit.scoreboard.Team;
  * 옷은 보이는 것만 바꾸는 패킷이라 실제 장비는 그대로다.
  */
 public final class HitFlash implements Combat.Listener, Listener {
-    /** 깜빡이는 시간과, 다음 깜빡임까지 원래 모습으로 있는 최소 시간(틱). */
-    private static final int ON = 2, OFF = 2;
+    /** 깜빡이는 시간(0.05초)과, 다음 깜빡임까지 원래 모습으로 있는 최소 시간(틱). */
+    private static final int ON = 1, OFF = 2;
     private static final double VIEW_SQ = 64 * 64;
     private static final String TEAM = "dt_flash";
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -53,11 +54,24 @@ public final class HitFlash implements Combat.Listener, Listener {
     /** 숫자가 클수록 먼저다. 흰색은 색 깜빡임을 끊고 나온다. */
     private static final int DOT = 0, EFFECT = 1, DIRECT = 2;
 
+    /** 플레이어 몸을 대신하는 것(스킬 애니메이션 등)을 칠하는 방법. */
+    public interface Painter {
+        /** 몸 전체를 이 색으로 칠한다. */
+        void on(int rgb);
+
+        /** 원래 모습으로 되돌린다. */
+        void off();
+    }
+
+    /** 이번 틱에 켤 것. */
+    private record Hit(LivingEntity body, int level, int rgb) {}
+
     private static final class Flash {
         final LivingEntity body;
         final int level;
         final long end;
         boolean on = true, ghost;
+        Painter painter;
         Set<Player> dressed = Set.of();
 
         Flash(LivingEntity body, int level) {
@@ -67,14 +81,18 @@ public final class HitFlash implements Combat.Listener, Listener {
         }
     }
 
+    private static HitFlash instance;
+
     private final JavaPlugin plugin;
+    private final Map<UUID, Hit> hits = new HashMap<>();
+    private final Map<UUID, Painter> painters = new HashMap<>();
     private final Map<UUID, Flash> flashes = new HashMap<>();
     private final Map<Integer, Map<EquipmentSlot, ItemStack>> suits = new HashMap<>();
 
     private HitFlash(JavaPlugin plugin) { this.plugin = plugin; }
 
     public static void start(JavaPlugin plugin) {
-        HitFlash h = new HitFlash(plugin);
+        HitFlash h = instance = new HitFlash(plugin);
         Combat.addListener(h);
         Bukkit.getPluginManager().registerEvents(h, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, h::tick, 1, 1);
@@ -84,22 +102,17 @@ public final class HitFlash implements Combat.Listener, Listener {
         LivingEntity body = d.target.entity();
         if (body == null || !body.isValid()) return;
         int level = d.isDirect() ? DIRECT : d.kind == DamageInfo.Kind.DOT ? DOT : EFFECT;
-        boolean colored = level != DIRECT && d.element != null, wears = WEARS.contains(body.getType());
-        if (level == DOT && !(colored && wears)) return; // 색을 입힐 수 없는 몸은 지속 피해로 깜빡이지 않는다
-        Flash old = flashes.get(body.getUniqueId());
-        if (old != null && old.level >= level) return; // 계속 맞아도 색이 켜진 채로 있지 않게 한 번 끝나고 다시 켠다
-        if (old != null) off(old);
-        Flash f = new Flash(body, level);
-        flashes.put(body.getUniqueId(), f);
-        if (colored && wears) dress(f, DamageTextStyle.element(d.element).value(), true);
-        else {
-            joinTeams(body);
-            f.ghost = true;
-            body.setInvisible(true);
-            dress(f, WHITE, false);
-        }
+        int rgb = level == DIRECT || d.element == null ? WHITE : DamageTextStyle.element(d.element).value();
+        if (level == DOT && (rgb == WHITE || !canPaint(body))) return; // 색을 입힐 수 없는 몸은 지속 피해로 깜빡이지 않는다
+        hits.merge(body.getUniqueId(), new Hit(body, level, rgb), (x, y) -> x.level >= y.level ? x : y);
     }
 
+    private boolean canPaint(LivingEntity body) { return WEARS.contains(body.getType()) || painters.containsKey(body.getUniqueId()); }
+
+    /**
+     * 켜고 끄는 것을 모두 여기서만 한다. 엔티티 상태는 이 뒤에 틱마다 한 번 나가므로, 한 틱짜리 깜빡임도
+     * 때린 시점과 상관없이 꼭 한 번은 보인다.
+     */
     private void tick() {
         long now = Combat.now();
         for (Iterator<Flash> i = flashes.values().iterator(); i.hasNext();) {
@@ -107,11 +120,60 @@ public final class HitFlash implements Combat.Listener, Listener {
             if (f.on && now >= f.end) off(f);
             if (now >= f.end + OFF) i.remove();
         }
+        for (Hit h : hits.values()) {
+            Flash old = flashes.get(h.body.getUniqueId());
+            if (!h.body.isValid() || old != null && old.level >= h.level) continue; // 계속 맞아도 색이 켜진 채로 있지 않게 한 번 끝나고 다시 켠다
+            if (old != null) off(old);
+            on(h);
+        }
+        hits.clear();
+    }
+
+    private void on(Hit h) {
+        Flash f = new Flash(h.body, h.level);
+        flashes.put(h.body.getUniqueId(), f);
+        f.painter = painters.get(h.body.getUniqueId());
+        if (f.painter != null) f.painter.on(h.rgb);
+        else if (h.rgb != WHITE && WEARS.contains(h.body.getType())) dress(f, h.rgb, true);
+        else {
+            joinTeams(h.body);
+            f.ghost = !h.body.isInvisible();
+            if (f.ghost) h.body.setInvisible(true);
+            dress(f, WHITE, false);
+        }
+    }
+
+    /**
+     * 플레이어 몸을 다른 것(스킬 애니메이션 모델 등)이 대신하는 동안 깜빡임을 그쪽에 맡긴다. 그동안은 몸의 투명 상태와
+     * 장비 모습을 건드리지 않고, setInvisible로 몸을 숨기면 다른 사람에게 정말로 안 보인다
+     * (자기 3인칭 화면에서는 하얗게 보인다). 끝나면 {@link #release}를 부른다.
+     */
+    public static void takeOver(Player p, Painter painter) {
+        instance.stop(p);
+        instance.painters.put(p.getUniqueId(), painter);
+        for (Player v : Bukkit.getOnlinePlayers()) {
+            Team t = v == p ? null : v.getScoreboard().getTeam(TEAM);
+            if (t != null) t.removeEntry(p.getName()); // 같은 팀이면 투명한 몸이 하얗게 보인다
+        }
+    }
+
+    public static void release(Player p) {
+        instance.stop(p);
+        instance.painters.remove(p.getUniqueId());
+    }
+
+    private void stop(Player p) {
+        Flash f = flashes.remove(p.getUniqueId());
+        if (f != null) off(f);
     }
 
     private static void off(Flash f) {
         if (!f.on) return;
         f.on = false;
+        if (f.painter != null) {
+            f.painter.off();
+            return;
+        }
         if (f.ghost) f.body.setInvisible(false);
         EntityEquipment eq = f.body.getEquipment();
         if (f.dressed.isEmpty() || eq == null || !f.body.isValid()) return;
@@ -154,7 +216,7 @@ public final class HitFlash implements Combat.Listener, Listener {
         String entry = body instanceof Player p ? p.getName() : body.getUniqueId().toString();
         for (Player p : Bukkit.getOnlinePlayers()) {
             Team t = team(p.getScoreboard());
-            if (!t.hasEntry(p.getName())) t.addEntry(p.getName());
+            if (!t.hasEntry(p.getName())) t.addEntry(p.getName()); // 보는 사람 자신도 있어야 남의 깜빡임이 보인다
             if (!t.hasEntry(entry)) t.addEntry(entry);
         }
     }
@@ -181,6 +243,8 @@ public final class HitFlash implements Combat.Listener, Listener {
 
     /** 깜빡이는 중에 서버가 꺼졌으면 투명한 채로 저장됐을 수 있다. */
     @EventHandler void onJoin(PlayerJoinEvent e) { e.getPlayer().setInvisible(false); }
+
+    @EventHandler void onQuit(PlayerQuitEvent e) { release(e.getPlayer()); }
 
     @EventHandler void onDisable(PluginDisableEvent e) {
         if (e.getPlugin() != plugin) return;
