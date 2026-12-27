@@ -165,6 +165,8 @@ public final class HitFlash implements Combat.Listener, Listener {
             t = b.registerNewTeam(TEAM);
             t.setCanSeeFriendlyInvisibles(true);
             t.setAllowFriendlyFire(true);
+            // 팀에 들어가면 바닐라 이름표가 되살아나 HeadBar의 이름과 겹친다
+            t.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.NEVER);
         }
         return t;
     }
