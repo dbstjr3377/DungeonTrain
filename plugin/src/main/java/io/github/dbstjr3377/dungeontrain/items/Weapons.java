@@ -203,17 +203,17 @@ public final class Weapons {
     // ---- 희귀: 사거리 3.8~4.5(채찍은 6.5), 초당 약 85 ----
 
     private static void rare() {
-        Registry.add(new WeaponDef("crimson_scythe", "진홍 낫", Rarity.RARE, 70, 1.0, Shape.ARC, 4.2, 220)
+        Registry.add(new WeaponDef("crimson_scythe", "진홍 낫", Rarity.RARE, 60, 1.0, Shape.ARC, 4.2, 220)
                 .tag(Tag.BLEED, Tag.LIFESTEAL).knockback(0.25)
                 .effect("맞히면 출혈 1중첩(4초)\n출혈 중인 적을 맞히면 체력 3 회복", WeaponEffects.CrimsonScythe::new)
-                .skill(new Skill("핏빛 수확", 10, "주변 4.5블록을 3번 돌려 베어 90%씩 피해", self ->
-                        repeat(self, 0, 3, 6, i -> {
+                .skill(new Skill("핏빛 수확", 10, "주변 4.5블록을 2번 돌려 베어 90%씩 피해", self ->
+                        repeat(self, 0, 2, 6, i -> {
                             Location o = self.location();
                             Fx.arc(o, 4.5, 360, BLOOD_COLOR);
                             Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.7 + i * 0.15);
                             hit(self, Combat.circle(self, o, 4.5), 0.9);
                         })))
-                .skill(new Skill("사신 강림", 11, "착지한 곳 주변 4.5블록에 210% 피해, 출혈 3중첩(4초)",
+                .skill(new Skill("사신 강림", 11, "착지한 곳 주변 4.5블록에 160% 피해, 출혈 1중첩(4초)",
                         Weapons::reaperDescent, Skill.Key.AIR_RMB)));
 
         Registry.add(new WeaponDef("eye_whip", "눈 채찍", Rarity.RARE, 64, 0.85, Shape.LINE, 6.5, 1.6)
@@ -311,7 +311,7 @@ public final class Weapons {
             around(o, 3.5, 8, p -> Fx.burst(p.add(0, 0.4, 0), Particle.SOUL, 2, 0.2));
             Fx.sound(o, Sound.ITEM_MACE_SMASH_GROUND, 0.8, 0.7);
             Fx.sound(o, Sound.ENTITY_WITHER_SKELETON_HURT, 0.7, 0.6);
-            hit(self, Combat.circle(self, o, 4.5), 2.1, t -> t.inflict(self, Status.BLEED, 4, 3));
+            hit(self, Combat.circle(self, o, 4.5), 1.6, t -> t.inflict(self, Status.BLEED, 4, 1));
         });
     }
 
