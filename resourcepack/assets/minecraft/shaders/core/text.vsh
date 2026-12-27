@@ -81,9 +81,11 @@ void main() {
         }
     }
     hudValue = float(c.b) / 255.0;
+    // 초록 96~111은 80~95와 같고, 디버프 칸에 있는 자체 쿨타임이라는 뜻이다(스킬처럼 밝아지지만 자리는 화면 가운데 기준).
     // 빨강 186~249, 초록 80~95는 18비트 값으로 매 프레임 움직이는 조각. 위치는 옮기지 않는다.
-    if (c.r >= 186 && c.r < 250 && c.g >= 80 && c.g < 96) {
-        int code = ((c.r - 186) << 12) | ((c.g - 80) << 8) | c.b;
+    if (c.r >= 186 && c.r < 250 && c.g >= 80 && c.g < 112) {
+        bool block = c.g >= 96;
+        int code = ((c.r - 186) << 12) | (((c.g - 80) & 15) << 8) | c.b;
         float now = GameTime * 24000.0;
         if ((code >> 17) == 0) { // 원형 쿨타임: 버프인지 1, 끝나는 시각 / 2 (960틱 안에서) 9, 전체 시간 7비트
             float total = 10.0 * pow(96.0, float(code & 127) / 127.0);
@@ -92,7 +94,7 @@ void main() {
             hudValue = clamp(left / total, 0.0, 1.0);
             bool buff = ((code >> 16) & 1) == 1;
             hud = ivec2(buff ? 4 : 2, 0);
-            if (!buff) { // 스킬은 화면 오른쪽 끝 기준
+            if (!buff && !block) { // 스킬은 화면 오른쪽 끝 기준
                 float width = 2.0 / ProjMat[0][0];
                 pos.x += width - floor(width * 0.5);
             }

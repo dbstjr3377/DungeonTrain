@@ -24,6 +24,9 @@ public final class Fighter extends Combatant {
     /** 화면에 보일 버프. left와 total은 남은 시간과 전체 시간(틱). */
     public record BuffView(String key, Stat stat, double value, int stacks, int maxStacks, long left, long total) {}
 
+    /** 화면에 보일 장신구와 증강의 자체 재사용 대기시간(틱). */
+    public record CooldownView(String key, long left, long total) {}
+
     private record Active(Object owner, Effect effect) {}
 
     public final UUID uuid;
@@ -71,7 +74,10 @@ public final class Fighter extends Combatant {
 
     private final List<Active> active = new ArrayList<>();
     private final Map<String, Buff> buffs = new java.util.LinkedHashMap<>();
-    private final Map<String, Long> cooldowns = new HashMap<>();
+    /** 다시 쓸 수 있는 때와 전체 시간(틱). */
+    private record Cooldown(long until, long total) {}
+
+    private final Map<String, Cooldown> cooldowns = new java.util.LinkedHashMap<>();
     private StatSheet sheet = new StatSheet();
     private double lastMaxHp = Stat.MAX_HP.base;
 
@@ -344,9 +350,19 @@ public final class Fighter extends Combatant {
 
     /** 준비됐으면 true를 돌려주고 쿨타임을 시작한다. key는 "아이템id"처럼 겹치지 않게. */
     public boolean ready(String key, double seconds) {
-        if (cooldowns.getOrDefault(key, 0L) > Combat.now()) return false;
-        cooldowns.put(key, Combat.now() + Math.round(seconds * 20));
+        Cooldown c = cooldowns.get(key);
+        if (c != null && c.until > Combat.now()) return false;
+        long total = Math.round(seconds * 20);
+        cooldowns.put(key, new Cooldown(Combat.now() + total, total));
         return true;
+    }
+
+    /** 돌고 있는 자체 쿨타임. 한 번 휘두를 때 겹쳐 발동하지 않게 막는 아주 짧은 것(0.5초 미만)은 뺀다. */
+    public List<CooldownView> cooldowns() {
+        long now = Combat.now();
+        List<CooldownView> l = new ArrayList<>();
+        cooldowns.forEach((k, c) -> { if (c.until > now && c.total >= 10) l.add(new CooldownView(k, c.until - now, c.total)); });
+        return l;
     }
 
     // ---- 공격과 스킬 ----

@@ -52,7 +52,7 @@ final class HudOverlay {
     /** 바꾸는 데 걸리는 틱. 셰이더의 SWAP_TICKS와 같다. */
     private static final int SWAP_TICKS = 6;
     /** 셰이더가 매 프레임 계산하는 값을 담은 색의 빨강과 초록 시작점. 18비트를 6, 4, 8비트로 나눠 담는다. */
-    private static final int LIVE_RED = 186, LIVE_GREEN = 80;
+    private static final int LIVE_RED = 186, LIVE_GREEN = 80, LIVE_GREEN_BLOCK = 96;
     /** 셰이더가 월드 시간을 이 주기로 나눠 본다. 이보다 긴 쿨타임은 틱마다 그린다. */
     private static final int LIVE_CYCLE = 960;
     private static final int SOLID = 0, FADE_IN = 1, FADE_OUT = 2;
@@ -136,11 +136,13 @@ final class HudOverlay {
         }
 
         /** 셰이더가 매 프레임 움직이는 그림. 값이 그대로면 다시 보내지 않아도 계속 움직인다. */
-        void live(Key font, String name, int x, int code) {
+        void live(Key font, String name, int x, int code) { live(font, name, x, code, LIVE_GREEN); }
+
+        void live(Key font, String name, int x, int code, int green) {
             Glyph g = GLYPHS.get(name);
             move(x);
             out.append(Component.text(g.text, Style.style().font(font)
-                    .color(TextColor.color(LIVE_RED + (code >> 12), LIVE_GREEN + (code >> 8 & 15), code & 255)).build()));
+                    .color(TextColor.color(LIVE_RED + (code >> 12), green + (code >> 8 & 15), code & 255)).build()));
             cursor += g.width + 1;
         }
 
@@ -237,21 +239,26 @@ final class HudOverlay {
         return v > 0 ? Math.max(1, n) : 0;
     }
 
-    /** 아이콘 하나. left와 total은 틱. */
-    private record Block(String icon, int stacks, boolean stacking, long left, long total) {}
+    /** 이보다 길면 전투에 한 번만 되는 것이다. 숫자 없이 어둡게만 둔다. */
+    private static final int ONCE = 20 * 600;
+
+    /** 아이콘 하나. left와 total은 틱. cooldown이면 자체 쿨타임이라 남은 만큼 어둡고 남은 초를 쓴다. */
+    private record Block(String icon, int stacks, boolean stacking, long left, long total, boolean cooldown) {}
 
     private static void drawEffects(Painter t, Fighter f, long time) {
         List<Block> good = new ArrayList<>(), bad = new ArrayList<>();
         for (Fighter.BuffView b : f.buffs()) {
             boolean harm = b.stat() != null && b.value() < 0;
-            (harm ? bad : good).add(new Block("stat_" + icon(b), b.stacks(), b.maxStacks() > 1, b.left(), b.total()));
+            (harm ? bad : good).add(new Block("stat_" + icon(b), b.stacks(), b.maxStacks() > 1, b.left(), b.total(), false));
         }
         for (Status s : Status.values()) {
             int n = f.stacks(s);
             if (n == 0) continue;
             Combatant.StatusState e = f.statuses.get(s);
-            bad.add(new Block("status_" + s.name().toLowerCase(), s.isMark() ? f.percent(s) : n, s.maxStacks > 1 || s.isMark(), e.until - Combat.now(), Math.max(1, e.total)));
+            bad.add(new Block("status_" + s.name().toLowerCase(), s.isMark() ? f.percent(s) : n, s.maxStacks > 1 || s.isMark(), e.until - Combat.now(), Math.max(1, e.total), false));
         }
+        for (Fighter.CooldownView c : f.cooldowns())
+            bad.add(new Block("item_" + c.key().replaceFirst("^aug_", ""), (int) ((c.left() + 19) / 20), c.total() < ONCE, c.left(), c.total(), true));
         blocks(t, good, false, time);
         blocks(t, bad, true, time);
     }
@@ -263,8 +270,9 @@ final class HudOverlay {
             t.row = i / PER_ROW;
             int col = i % PER_ROW;
             int x = fromRight ? BAR / 2 - 18 - col * PITCH : -BAR / 2 + col * PITCH;
+            if (b.cooldown) t.image(BAR_FONT, "block_back", x + 1, false);
             t.image(BAR_FONT, GLYPHS.containsKey(b.icon) ? b.icon : "stat_generic", x + 1, false);
-            sweep(t, BAR_FONT, t.row == 0 ? "sweep16" : t.row == 1 ? "sweep16_up" : null, "sweep16", x + 1, false, SPENT, b.left, b.total, time);
+            sweep(t, BAR_FONT, t.row == 0 ? "sweep16" : t.row == 1 ? "sweep16_up" : null, "sweep16", x + 1, false, b.cooldown ? SWEEP : SPENT, b.left, b.total, time);
             t.image(BAR_FONT, fromRight ? "block_status" : "block_stat", x, false);
             if (b.stacking) t.number(BAR_FONT, "stack_", String.valueOf(b.stacks), x + 19, 2, false);
         }
@@ -282,7 +290,7 @@ final class HudOverlay {
         }
         long end = (time + left) % LIVE_CYCLE / 2;
         int length = Math.clamp(Math.round(127 * Math.log(total / 10.0) / Math.log(96)), 0, 127); // 10틱부터 960틱까지
-        t.live(font, live, x, (kind == SPENT ? 1 << 16 : 0) | (int) end << 7 | length);
+        t.live(font, live, x, (kind == SPENT ? 1 << 16 : 0) | (int) end << 7 | length, kind == SWEEP && !right ? LIVE_GREEN_BLOCK : LIVE_GREEN);
     }
 
     private static String icon(Fighter.BuffView b) {

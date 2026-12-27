@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """HUD 폰트(dungeontrain:hud_*)와 투명한 바닐라 하트 등을 만든다.
 
-사용: python3 plugin/tools/gen_hud.py <Gyeolui-TTF.ttf>
+사용: python3 plugin/tools/gen_hud.py <Gyeolui-TTF.ttf> [26.3 클라이언트 jar]
+jar는 자체 쿨타임이 있는 증강이 새로 생겼을 때만 필요하다.
 아이콘 PNG는 gen_hud_icons.py가 plugin/tools/hud/ 에 만든 것을 읽는다.
 글자 번호와 폭은 plugin/src/main/resources/hud_glyphs.properties 로 플러그인에 알려준다.
 같은 묶음은 폰트 하나에 넣는다. 폰트 텍스처가 갈리면 겹치는 순서가 보장되지 않기 때문이다.
 """
 import json
 import os
+import re
 import sys
+import zipfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -62,6 +65,43 @@ def add(font, name, im, top):
     fonts.setdefault(font, []).append({"type": "bitmap", "file": f"dungeontrain:font/hud/{path.stem}.png",
                                        "height": im.height, "ascent": top - 65, "chars": [ch]})
     glyphs[name] = (ord(ch), im.width)
+
+
+# 아이템 그림 이름이 재료 이름과 다르거나 블록인 것
+VANILLA_ICONS = {"clock": "item/clock_00", "anvil": "block/anvil_top", "piston": "block/piston_side", "cactus": "block/cactus_side",
+                 "wither_skeleton_skull": None}
+VANILLA_WIDTHS = HERE / "hud/vanilla_widths.json"
+
+
+def vanilla_icons():
+    """자체 쿨타임이 있는 증강 id -> 바닐라 그림. AugmentDef에 적은 재료를 그대로 쓴다."""
+    java = "".join(p.read_text("utf-8") for p in sorted((ROOT / "plugin/src/main/java").rglob("augments/*.java")))
+    out = {}
+    for name, material in re.findall(r'new AugmentDef\("([a-z_]+)", "[^"]+", Tier\.[A-Z]+, Material\.([A-Z_]+)', java):
+        m = material.lower()
+        if not re.search(rf'ready\("(aug_)?{name}"', java):
+            continue
+        icon = VANILLA_ICONS.get(m, f"block/{m}" if m in ("lightning_rod", "heavy_core", "note_block", "blue_ice", "iron_block", "wither_rose") else f"item/{m}")
+        if icon:
+            out[name] = icon
+    return out
+
+
+def vanilla(font, name, icon, top):
+    """게임에 들어 있는 16x16 그림을 복사하지 않고 그대로 글자로 쓴다. 폭은 바닐라 규칙(가장 오른쪽 점까지)이라 따로 재 둔다."""
+    global next_code
+    widths = json.loads(VANILLA_WIDTHS.read_text()) if VANILLA_WIDTHS.exists() else {}
+    if icon not in widths:
+        assert len(sys.argv) > 2, f"{icon}의 폭을 모른다. 두 번째 인자로 26.3 클라이언트 jar를 준다"
+        with zipfile.ZipFile(sys.argv[2]) as z, z.open(f"assets/minecraft/textures/{icon}.png") as png:
+            im = Image.open(png).convert("RGBA")
+        assert im.size == (16, 16), f"{icon} 크기가 {im.size}"
+        widths[icon] = im.getchannel("A").getbbox()[2]
+        VANILLA_WIDTHS.write_text(json.dumps(dict(sorted(widths.items())), indent=1) + "\n")
+    ch = chr(next_code)
+    next_code += 1
+    fonts.setdefault(font, []).append({"type": "bitmap", "file": f"minecraft:{icon}.png", "height": 16, "ascent": top - 65, "chars": [ch]})
+    glyphs[name] = (ord(ch), widths[icon])
 
 
 def lifted(font, name, up):
@@ -165,7 +205,7 @@ def dots(font, c):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
     ttf = ImageFont.truetype(sys.argv[1], 16 / gen_font.EM_PX)
     icons = Path(os.environ.get("HUD_ICONS", HERE / "hud"))
@@ -182,9 +222,12 @@ def main():
     add(f, "block_status", border(18, 18, (0, 0, 0, 0), DEBUFF), 63)
     add(f, "sweep16", canvas(16, 16, 16), 62)
     lifted(f, "sweep16", 19)  # 버프 둘째 줄
-    for kind in ("stat", "status"):
+    for kind in ("stat", "status", "item"):
         for p in sorted((icons / kind).glob("*.png")):
             add(f, f"{kind}_{p.stem}", Image.open(p), 62)
+    add(f, "block_back", Image.new("RGBA", (16, 16), (34, 35, 42, 255)), 62)
+    for name, icon in vanilla_icons().items():
+        vanilla(f, f"item_{name}", icon, 62)
     for c in "0123456789":
         add(f, f"stack_{c}", outlined(small(c)), 52)
 

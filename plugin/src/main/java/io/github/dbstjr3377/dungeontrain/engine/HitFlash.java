@@ -41,8 +41,8 @@ import org.bukkit.scoreboard.Team;
  * 옷은 보이는 것만 바꾸는 패킷이라 실제 장비는 그대로다.
  */
 public final class HitFlash implements Combat.Listener, Listener {
-    /** 깜빡이는 시간(0.05초)과, 다음 깜빡임까지 원래 모습으로 있는 최소 시간(틱). */
-    private static final int ON = 1, OFF = 2;
+    /** 깜빡이는 시간(0.1초)과, 다음 깜빡임까지 원래 모습으로 있는 최소 시간(틱). */
+    private static final int ON = 2, OFF = 2;
     private static final double VIEW_SQ = 64 * 64;
     private static final String TEAM = "dt_flash";
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
