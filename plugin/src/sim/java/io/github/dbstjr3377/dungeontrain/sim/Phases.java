@@ -73,6 +73,12 @@ public final class Phases {
         }
         out.add("출처 합계와 전체 피해의 가장 큰 차이 " + sum);
         out.add("쿨타임 감소(든 무기, 안 든 무기, 보조무기): " + cooldowns(x -> x.reduceSkillCooldown(2)) + " / 절반: " + cooldowns(x -> x.scaleSkillCooldown(0.5)));
+        Fighter t = Fight.alone(none);
+        t.inflict(t, Status.FREEZE, 2, 1);
+        SimWorld.tick++;
+        double hp = t.hp(), rate = 1 - Combat.defenseReduction(t.defense());
+        t.thaw(t);
+        out.add("빙결 해제(플레이어): 방어력을 빼기 전 " + Math.round((hp - t.hp()) / rate));
         return out;
     }
 

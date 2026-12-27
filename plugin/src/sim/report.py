@@ -121,7 +121,7 @@ def cause(b, s, kd):
         tot = sum(s[k].values())
         for a, v in s[k].items():
             head, _, dot = a.partition('+')
-            c['냉기 (빙결 해제 200)' if dot == '냉기' else '출혈 (폭발, 지속)' if dot == '출혈' else dot if dot else '무기와 보조무기 스킬' if head.startswith('스킬:')
+            c['냉기 (빙결 해제)' if dot == '냉기' else '출혈 (폭발, 지속)' if dot == '출혈' else dot if dot else '무기와 보조무기 스킬' if head.startswith('스킬:')
               else head if head in ('평타', '고정 피해 스탯') else '메아리 주문' if head == 'double_cast' else '그 밖의 아이템 효과'] += v / tot / len(ks)
     return c
 

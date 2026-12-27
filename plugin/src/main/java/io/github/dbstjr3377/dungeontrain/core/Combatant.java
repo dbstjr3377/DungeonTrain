@@ -183,13 +183,13 @@ public abstract class Combatant {
     }
 
     /** 얼어 있을 때 직접 맞으면 풀린다. 얼린 공격과 같은 틱에 들어온 것은 세지 않는다. */
-    void thaw(Combatant source) {
+    public void thaw(Combatant source) {
         StatusState st = statuses.get(Status.FREEZE);
         if (st == null || stacks(Status.FREEZE) == 0 || st.since >= Combat.now()) return;
         statuses.remove(Status.FREEZE);
         Fx.burst(center(), Particle.SNOWFLAKE, 40, 0.7);
         Fx.sound(location(), Sound.BLOCK_GLASS_BREAK, 1, 0.8);
-        flat(source, Status.THAW_DAMAGE, Status.CHILL);
+        flat(source, sturdy() ? Status.THAW_DAMAGE_STURDY : Status.THAW_DAMAGE, Status.CHILL);
     }
 
     private void flat(Combatant source, double amount, Status s) {

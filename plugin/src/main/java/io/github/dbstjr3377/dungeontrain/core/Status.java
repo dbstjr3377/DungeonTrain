@@ -30,8 +30,8 @@ public enum Status {
     static final double BURST_RATIO = 0.15, BURST_RATIO_STURDY = 0.105, BURST_FLAT = 100;
     static final double SHOCK_DAMAGE = 18;
     static final double FREEZE_SECONDS = 3, FREEZE_SECONDS_PLAYER = 2;
-    /** 빙결이 풀릴 때의 피해. 고정 피해가 아니라 냉기 피해라서 방어력으로 줄어든다. */
-    static final double THAW_DAMAGE = 200;
+    /** 빙결이 풀릴 때의 피해(보스와 플레이어는 따로). 고정 피해가 아니라 냉기 피해라서 방어력으로 줄어든다. */
+    static final double THAW_DAMAGE = 100, THAW_DAMAGE_STURDY = 75;
 
     // ---- 기획 미정. 임시값 ----
     /** 취약과 약화의 %. 아이템마다 정해지면 거는 곳에서 바꾼다. */
