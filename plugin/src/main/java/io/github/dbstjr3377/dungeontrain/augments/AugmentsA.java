@@ -219,9 +219,9 @@ public final class AugmentsA {
 
         Registry.add(new AugmentDef("double_cast", "메아리 주문", Tier.PRISM, Material.ECHO_SHARD)
                 .tag(Tag.SKILL)
-                .effect("스킬을 쓰면 70% 확률로 0.5초 뒤\n같은 스킬이 한 번 더 나간다", () -> new Effect() {
+                .effect("스킬을 쓰면 0.5초 뒤\n같은 스킬이 한 번 더 나간다\n(1.5초에 한 번)", () -> new Effect() {
                     @Override public void onSkill(Fighter self) {
-                        if (!Combat.chance(70)) return;
+                        if (!self.ready("aug_double_cast", 1.5)) return;
                         ItemInstance w = self.lastSkillWeapon;
                         Skill s = self.lastSkill;
                         // castSkill을 거치지 않으므로 onSkill이 다시 불리지 않는다
