@@ -80,7 +80,7 @@ listOf("check", "info", "pure", "mixed", "damage", "value", "duel").zipWithNext 
         tasks.register<JavaExec>("sim-$phase") {
             classpath = simSources.runtimeClasspath
             mainClass = "io.github.dbstjr3377.dungeontrain.sim.Launcher"
-            jvmArgs("-Dsim.ban=" + (findProperty("ban") ?: "giant_fork"))
+            jvmArgs("-Dsim.ban=" + (findProperty("ban") ?: "giant_fork"), "-Dsim.only=" + (findProperty("only") ?: ""))
             args(phase, layout.buildDirectory.dir("sim").get().asFile, 4)
             before[phase]?.let { mustRunAfter("sim-$it") }
         }

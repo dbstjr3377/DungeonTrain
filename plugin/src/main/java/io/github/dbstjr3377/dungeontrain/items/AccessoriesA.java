@@ -80,8 +80,8 @@ public final class AccessoriesA {
                 .effect("중독된 적이 죽으면 3블록 안의\n적에게 중첩의 절반을 옮기고(4초)\n중첩당 기본 피해의 5% 피해", MiasmaCenser::new);
         item("thunderhead_crown", "먹구름 왕관", RARE, Tag.SHOCK).stat(ATTACK_SPEED, 15)
                 .effect("적중 시 60% 확률로 감전(3초).\n10번 걸 때마다 방전시켜\n3블록 안의 적에게\n기본 피해의 150%(6초마다)", ThunderheadCrown::new);
-        item("glacier_heart", "빙하 심장", RARE, Tag.CHILL).stat(HASTE, 9).stat(MAX_HP, 52)
-                .effect("적중 시 냉기 1중첩(3초).\n적을 기절시키거나 얼리면 얼음이 터져\n3블록 안의 적에게\n기본 피해의 180%(3초마다)", GlacierHeart::new);
+        item("glacier_heart", "빙하 심장", RARE, Tag.CHILL).stat(HASTE, 5).stat(MAX_HP, 52)
+                .effect("적중 시 40% 확률로 냉기 1중첩(3초).\n적을 기절시키거나 얼리면 얼음이 터져\n3블록 안의 적에게\n기본 피해의 90%(3초마다)", GlacierHeart::new);
         item("pyromancer_book", "화염술사의 서", RARE, Tag.BURN).stat(STATUS_POWER, 24)
                 .effect("적중 시 25% 확률로 화상 1중첩(3초).\n#화상 하나당 화상 피해 +10%", PyromancerBook::new);
         item("blood_moon_amulet", "핏빛 달 부적", RARE, Tag.BLEED).stat(ATTACK_SPEED, 8).stat(STATUS_POWER, 11)

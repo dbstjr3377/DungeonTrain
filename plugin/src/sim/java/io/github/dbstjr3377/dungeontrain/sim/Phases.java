@@ -254,6 +254,9 @@ public final class Phases {
     }
 
     /** 아이템마다 여러 빌드의 빈칸에 넣어 보고 피해가 얼마나 오르는지 잰다. */
+    /** 값어치를 이것만 잰다(비면 전부). -Ponly=id,id */
+    private static final List<String> ONLY = Arrays.stream(System.getProperty("sim.only", "").split(",")).filter(x -> !x.isEmpty()).toList();
+
     private static List<String> value(Path dir) throws IOException {
         Random r = new Random(7);
         List<Named> in = new ArrayList<>(read(dir, "pure"));
@@ -266,6 +269,8 @@ public final class Phases {
             Named x = in.get(c);
             for (int slot : List.of(0, 2, cut[c], 11, 12, 13)) {
                 List<String> cand = new ArrayList<>(options(slot, Themes.ALL.getFirst(), true));
+                if (!ONLY.isEmpty()) cand.retainAll(ONLY);
+                if (cand.isEmpty()) continue;
                 if (slot == cut[c]) for (String ban : Content.BANNED) if (Registry.item(ban) != null) cand.add(ban); // 빌드에는 안 넣어도 값어치는 잰다
                 Build empty = x.b.with(slot, slot == 0 ? "old_sword" : null); // 기준은 그 칸이 빈 상태
                 double[] base = mean(empty, x.style, 60, null);

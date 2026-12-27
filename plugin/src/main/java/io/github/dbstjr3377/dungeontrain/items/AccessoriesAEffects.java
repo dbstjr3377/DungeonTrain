@@ -217,7 +217,9 @@ final class AccessoriesAEffects {
     }
 
     static final class GlacierHeart implements Effect {
-        @Override public void onHit(Fighter self, DamageInfo d) { d.target.inflict(self, Status.CHILL, 3, 1); }
+        @Override public void onHit(Fighter self, DamageInfo d) {
+            if (Combat.chance(40)) d.target.inflict(self, Status.CHILL, 3, 1);
+        }
 
         @Override public void onInflict(Fighter self, Combatant target, Status status, int stacks) {
             if (status != Status.STUN && status != Status.FREEZE || !self.ready("glacier_heart", 3)) return;
@@ -225,7 +227,7 @@ final class AccessoriesAEffects {
             Fx.ring(at, 3, ICE);
             Fx.burst(target.center(), Particle.SNOWFLAKE, 30, 0.6);
             Fx.sound(at, Sound.BLOCK_GLASS_BREAK, 0.9, 0.8);
-            for (Combatant c : Combat.circle(self, at, 3)) elem(self, c, 1.8, Status.CHILL);
+            for (Combatant c : Combat.circle(self, at, 3)) elem(self, c, 0.9, Status.CHILL);
         }
     }
 

@@ -130,10 +130,10 @@ public final class AugmentsA {
 
         Registry.add(new AugmentDef("beginning_to_end", "처음부터 끝까지", Tier.GOLD, Material.CLOCK)
                 .tag(Tag.EXECUTE).stat(Stat.POWER, 15)
-                .effect("체력 75% 이상이거나\n30% 이하인 적에게 피해 +80%", () -> new Effect() {
+                .effect("체력 75% 이상이거나\n30% 이하인 적에게 피해 +25%", () -> new Effect() {
                     @Override public void onDealing(Fighter self, DamageInfo d) {
                         double r = d.target.hpRatio();
-                        if (r >= 0.75 || r <= 0.3) d.multiply(1.8);
+                        if (r >= 0.75 || r <= 0.3) d.multiply(1.25);
                     }
                 }));
 
@@ -204,23 +204,24 @@ public final class AugmentsA {
 
     private static void prism() {
         Registry.add(new AugmentDef("jeweled_gauntlet", "보석 건틀릿", Tier.PRISM, Material.DIAMOND)
-                .tag(Tag.SKILL, Tag.CRIT).stat(Stat.SKILL_POWER, 50).stat(Stat.HASTE, 30)
-                .effect("스킬의 치명타 확률 +50%,\n치명타 피해량 +50%\n스킬이 치명타로 맞으면 재사용 2초 감소\n(1초에 한 번)", () -> new Effect() {
+                .tag(Tag.SKILL, Tag.CRIT).stat(Stat.SKILL_POWER, 15).stat(Stat.HASTE, 10)
+                .effect("스킬의 치명타 확률 +40%,\n치명타 피해량 +30%\n스킬이 치명타로 맞으면 재사용 1초 감소\n(1초에 한 번)", () -> new Effect() {
                     @Override public void onDealing(Fighter self, DamageInfo d) {
                         if (d.kind != Kind.SKILL) return;
-                        d.bonusCritChance += 50;
-                        d.bonusCritDamage += 50;
+                        d.bonusCritChance += 40;
+                        d.bonusCritDamage += 30;
                     }
 
                     @Override public void onHit(Fighter self, DamageInfo d) {
-                        if (d.kind == Kind.SKILL && d.crit && self.ready("aug_jeweled_gauntlet", 1)) self.reduceSkillCooldown(2);
+                        if (d.kind == Kind.SKILL && d.crit && self.ready("aug_jeweled_gauntlet", 1)) self.reduceSkillCooldown(1);
                     }
                 }));
 
         Registry.add(new AugmentDef("double_cast", "메아리 주문", Tier.PRISM, Material.ECHO_SHARD)
-                .tag(Tag.SKILL).stat(Stat.HASTE, 40).stat(Stat.SKILL_POWER, 40)
-                .effect("스킬을 쓰면 0.5초 뒤\n같은 스킬이 한 번 더 나간다", () -> new Effect() {
+                .tag(Tag.SKILL)
+                .effect("스킬을 쓰면 70% 확률로 0.5초 뒤\n같은 스킬이 한 번 더 나간다", () -> new Effect() {
                     @Override public void onSkill(Fighter self) {
+                        if (!Combat.chance(70)) return;
                         ItemInstance w = self.lastSkillWeapon;
                         Skill s = self.lastSkill;
                         // castSkill을 거치지 않으므로 onSkill이 다시 불리지 않는다
@@ -233,12 +234,12 @@ public final class AugmentsA {
                 }));
 
         Registry.add(new AugmentDef("dual_wield", "두 번 베기", Tier.PRISM, Material.DIAMOND_SWORD)
-                .tag(Tag.SPEED, Tag.FIXED).stat(Stat.ATTACK_SPEED, 20)
-                .effect("공격이 맞으면 0.2초 뒤 맞은 적을\n60% 피해로 한 번 더 벤다\n치명타, 고정 피해, 적중 효과도 다시 발동", () -> new Effect() {
+                .tag(Tag.SPEED, Tag.FIXED).stat(Stat.ATTACK_SPEED, 15)
+                .effect("공격이 맞으면 0.2초 뒤 맞은 적을\n40% 피해로 한 번 더 벤다\n치명타, 고정 피해, 적중 효과도 다시 발동", () -> new Effect() {
                     @Override public void onSwingEnd(Fighter self, Swing swing) {
                         if (swing.hits.isEmpty()) return;
                         List<Combatant> hits = List.copyOf(swing.hits);
-                        double amount = self.baseDamage() * swing.mult * 0.6;
+                        double amount = self.baseDamage() * swing.mult * 0.4;
                         later(self, 4, () -> {
                             Fx.sound(self.location(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.6, 1.5);
                             for (Combatant t : hits) {
@@ -252,11 +253,11 @@ public final class AugmentsA {
 
         Registry.add(new AugmentDef("giant_slayer", "거인 학살자", Tier.PRISM, Material.RABBIT_FOOT)
                 .tag(Tag.SPEED).stat(Stat.ATTACK_SPEED, 20)
-                .effect("몸 크기가 30% 작아진다\n적의 키가 나보다 10% 클 때마다\n피해 +10%, 최대 +60%", () -> new Resize("giant_slayer", -0.3) {
+                .effect("몸 크기가 30% 작아진다\n적의 키가 나보다 10% 클 때마다\n피해 +5%, 최대 +30%", () -> new Resize("giant_slayer", -0.3) {
                     @Override public void onDealing(Fighter self, DamageInfo d) {
                         if (!self.online()) return;
                         double taller = d.target.entity().getHeight() / self.entity().getHeight() - 1;
-                        if (taller > 0) d.multiply(1 + Math.min(0.6, taller));
+                        if (taller > 0) d.multiply(1 + 0.5 * Math.min(0.6, taller));
                     }
                 }));
 
@@ -276,8 +277,8 @@ public final class AugmentsA {
                 }));
 
         Registry.add(new AugmentDef("draw_your_sword", "칼을 뽑아라", Tier.PRISM, Material.NETHERITE_SWORD)
-                .tag(Tag.KATANA, Tag.BLEED, Tag.SPEED).stat(Stat.POWER, 15)
-                .effect("스킬을 쓰거나 적을 처치하면 4초 동안\n공격 속도 +80%, 공격 범위 +30%,\n공격이 맞으면 출혈 1중첩(4초)\n장착한 카타나 아이템마다 0.5초 더(최대 2초)", DrawYourSword::new));
+                .tag(Tag.KATANA, Tag.BLEED, Tag.SPEED)
+                .effect("스킬을 쓰거나 적을 처치하면 2초 동안\n공격 속도 +35%, 공격 범위 +30%,\n공격이 맞으면 출혈 1중첩(3초)\n장착한 카타나 아이템마다 1초 더(최대 3초)", DrawYourSword::new));
 
         Registry.add(new AugmentDef("killing_time", "사형 집행 시간", Tier.PRISM, Material.WITHER_SKELETON_SKULL)
                 .tag(Tag.EXECUTE).stat(Stat.POWER, 35)
@@ -341,8 +342,8 @@ public final class AugmentsA {
             if (self.buffStacks(SPEED) == 0 && self.online())
                 Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.8, 1.4);
             long katanas = self.equipped().stream().filter(AugmentsA::katana).count();
-            double seconds = 4 + Math.min(2, katanas * 0.5);
-            self.buff(SPEED, Stat.ATTACK_SPEED, 80, seconds, 1);
+            double seconds = 2 + Math.min(3, katanas);
+            self.buff(SPEED, Stat.ATTACK_SPEED, 35, seconds, 1);
             self.buff(REACH, Stat.REACH, 30, seconds, 1);
         }
 
@@ -351,7 +352,7 @@ public final class AugmentsA {
         @Override public void onKill(Fighter self, Combatant victim) { draw(self); }
 
         @Override public void onHit(Fighter self, DamageInfo d) {
-            if (d.kind == Kind.ATTACK && self.buffStacks(SPEED) > 0) d.target.inflict(self, Status.BLEED, 4, 1);
+            if (d.kind == Kind.ATTACK && self.buffStacks(SPEED) > 0) d.target.inflict(self, Status.BLEED, 3, 1);
         }
     }
 
