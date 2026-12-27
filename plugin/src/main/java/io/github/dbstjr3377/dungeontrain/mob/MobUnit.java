@@ -1,5 +1,6 @@
 package io.github.dbstjr3377.dungeontrain.mob;
 
+import io.github.dbstjr3377.dungeontrain.engine.HitFlash;
 import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.core.Combatant;
 import io.github.dbstjr3377.dungeontrain.core.DamageInfo;
@@ -131,6 +132,7 @@ public class MobUnit extends Combatant {
         dead = true;
         clearDisplays();
         Combat.unregister(body.getUniqueId());
+        HitFlash.forget(body.getUniqueId());
         body.remove();
         Mobs.forget(this);
     }
@@ -140,6 +142,7 @@ public class MobUnit extends Combatant {
     private void createBody(Location at) {
         if (body != null) {
             Combat.unregister(body.getUniqueId());
+            HitFlash.forget(body.getUniqueId());
             clearMark();
             if (tag != null) tag.remove();
             body.remove();

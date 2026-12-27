@@ -6,6 +6,7 @@ import io.github.dbstjr3377.dungeontrain.augments.AugmentsB;
 import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.engine.DamageText;
 import io.github.dbstjr3377.dungeontrain.engine.Engine;
+import io.github.dbstjr3377.dungeontrain.engine.HitFlash;
 import io.github.dbstjr3377.dungeontrain.game.Game;
 import io.github.dbstjr3377.dungeontrain.items.AccessoriesA;
 import io.github.dbstjr3377.dungeontrain.items.AccessoriesB;
@@ -34,6 +35,7 @@ public final class DungeonTrainPlugin extends JavaPlugin {
         Arena.start(this);
         Engine.start(this);
         DamageText.start(this);
+        HitFlash.start(this);
         Mobs.start(this);
         Menus.start(this);
         Game.start(this);
