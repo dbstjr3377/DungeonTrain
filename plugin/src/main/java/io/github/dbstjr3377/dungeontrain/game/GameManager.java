@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -36,7 +37,7 @@ final class GameManager {
     private static final int EMPTY_SECONDS = 120;
 
     final Rules rules;
-    final GameLog log = new GameLog();
+    final GameLog log;
     final List<Team> teams = new ArrayList<>();
     private final List<Member> members = new ArrayList<>();
     private final JavaPlugin plugin;
@@ -56,6 +57,7 @@ final class GameManager {
     GameManager(JavaPlugin plugin, Rules rules, List<Player> players) {
         this.plugin = plugin;
         this.rules = rules;
+        log = new GameLog(plugin, this, rules);
         List<Player> order = new ArrayList<>(players);
         Collections.shuffle(order);
         int seats = Math.min(order.size(), rules.maxTeams * rules.teamSize);
@@ -80,8 +82,22 @@ final class GameManager {
     /** 스테이지를 진행 중일 때만 있다. */
     private TeamRun run(Team t) { return phase == Phase.STAGE ? runs.get(t.index) : null; }
 
+    int stage() { return stage; }
+
+    /** 팀이 있는 방 번호. 스테이지 중이 아니면 0. */
+    int room(Member m) {
+        TeamRun r = run(m.team);
+        return r == null ? 0 : r.room;
+    }
+
+    Member member(UUID id) {
+        for (Member m : members) if (m.fighter.uuid.equals(id)) return m;
+        return null;
+    }
+
     void start(int firstStage) {
         stage = firstStage;
+        log.open();
         for (Member m : members) {
             Fighter f = m.fighter;
             Combat.register(f, f.uuid);
@@ -215,7 +231,7 @@ final class GameManager {
         phase = Phase.PREPARE;
     }
 
-    private List<Team> ranking() { return teams.stream().sorted(Team.BY_SCORE).toList(); }
+    List<Team> ranking() { return teams.stream().sorted(Team.BY_SCORE).toList(); }
 
     private void finish() {
         phase = Phase.END;
@@ -240,7 +256,7 @@ final class GameManager {
     /** 기록을 남기고 모두 정리한다. Game.stop()으로만 부른다. */
     void close() {
         buildId++;
-        log.write(plugin, rules, ranking(), finished);
+        log.finish(ranking(), finished);
         abortPhase();
         DamageText.clear();
         for (Member m : members) {

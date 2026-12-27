@@ -460,7 +460,7 @@ public final class Features {
                 eat(f, d);
             }
             diner(s, f);
-        }));
+        }).id("음식:" + d.food().name()));
         Menus.choose(f.player(), "식당 - " + f.money + "원, 먹은 음식 " + v.meals + "/" + Foods.MAX_MEALS, choices,
                 withReroll(s, f, v, () -> v.dishes = Foods.menu(s.host.stage()), () -> diner(s, f)), false);
     }
@@ -526,7 +526,7 @@ public final class Features {
                     Rewards.giveChosen(f, d);
                 }
                 shop(s, f);
-            }));
+            }).id(d.id));
         }
         Menus.choose(f.player(), "상점 - 내 돈 " + f.money + "원", choices,
                 withReroll(s, f, v, () -> v.stock = Rewards.random(f, s.host.stage(), SHOP_ITEMS), () -> shop(s, f)), false);
@@ -579,7 +579,7 @@ public final class Features {
                         s.visit(f).used = true;
                         Rewards.giveChosen(f, d);
                     }),
-                    act(s, f, Icons.of(Material.ARROW, "다른 아이템 보기"), () -> devil(s, f))), false)));
+                    act(s, f, Icons.of(Material.ARROW, "다른 아이템 보기"), () -> devil(s, f))), false)).id(d.id));
         }
         Menus.choose(f.player(), "악마의 계약 - " + cost, choices, List.of(leave("그냥 지나간다")), false);
     }

@@ -16,6 +16,7 @@ import io.github.dbstjr3377.dungeontrain.core.Stat;
 import io.github.dbstjr3377.dungeontrain.core.Status;
 import io.github.dbstjr3377.dungeontrain.core.Swing;
 import io.github.dbstjr3377.dungeontrain.core.Tag;
+import io.github.dbstjr3377.dungeontrain.core.Trace;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
 import java.util.List;
 import org.bukkit.Bukkit;
@@ -416,7 +417,8 @@ public final class AugmentsA {
     private static JavaPlugin plugin() { return JavaPlugin.getProvidingPlugin(AugmentsA.class); }
 
     /** ticks 뒤에 아직 살아서 게임 중이면 실행한다. */
-    private static void later(Fighter self, int ticks, Runnable r) {
+    private static void later(Fighter self, int ticks, Runnable then) {
+        Runnable r = Trace.keep(then);
         Bukkit.getScheduler().runTaskLater(plugin(), () -> {
             if (!self.dead && self.online() && Combat.fighter(self.player()) == self) r.run();
         }, ticks);

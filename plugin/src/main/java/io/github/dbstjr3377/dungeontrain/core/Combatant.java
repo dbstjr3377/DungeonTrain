@@ -76,6 +76,7 @@ public abstract class Combatant {
         if (dead || amount <= 0) return 0;
         double before = hp;
         setHp(hp + amount);
+        if (hp > before) Combat.healed(this, hp - before);
         return hp - before;
     }
 
@@ -155,6 +156,7 @@ public abstract class Combatant {
             st.total = Math.max(1, st.until - Combat.now());
             st.source = source;
         }
+        Combat.inflicted(source, this, s, stacks);
         if (source instanceof Fighter f) f.fire(e -> e.onInflict(f, this, s, stacks));
         if (full && s == Status.BLEED) burst(source);
         if (full && s == Status.CHILL) {

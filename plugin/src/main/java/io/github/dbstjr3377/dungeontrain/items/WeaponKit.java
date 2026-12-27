@@ -7,6 +7,7 @@ import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import io.github.dbstjr3377.dungeontrain.core.Fx;
 import io.github.dbstjr3377.dungeontrain.core.ItemInstance;
 import io.github.dbstjr3377.dungeontrain.core.Status;
+import io.github.dbstjr3377.dungeontrain.core.Trace;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
 import java.util.Collection;
 import java.util.Comparator;
@@ -38,12 +39,13 @@ final class WeaponKit {
     static void loop(Fighter self, int delay, int interval, IntPredicate step) {
         ItemInstance weapon = self.skillWeapon();
         World world = self.entity().getWorld();
+        String source = Trace.now();
         new BukkitRunnable() {
             int i;
 
             @Override public void run() {
                 boolean[] on = {alive(self) && self.equipped().contains(weapon) && self.entity().getWorld() == world};
-                if (on[0]) self.withWeapon(weapon, () -> on[0] = step.test(i++));
+                if (on[0]) Trace.with(source, () -> self.withWeapon(weapon, () -> on[0] = step.test(i++)));
                 if (!on[0]) cancel();
             }
         }.runTaskTimer(JavaPlugin.getProvidingPlugin(Weapons.class), delay, interval);

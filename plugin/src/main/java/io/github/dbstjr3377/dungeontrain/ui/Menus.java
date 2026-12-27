@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
+import java.util.function.Consumer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -28,8 +30,29 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** 상자 화면 메뉴. */
 public final class Menus {
-    /** 클릭하면 onPick이 불린다. 메뉴는 먼저 닫힌다. */
-    public record Choice(ItemStack icon, Runnable onPick) {}
+    /** 클릭하면 onPick이 불린다. 메뉴는 먼저 닫힌다. id는 판 기록에 남길 이름이고, null이면 아이콘 이름을 쓴다. */
+    public record Choice(ItemStack icon, Runnable onPick, String id) {
+        public Choice(ItemStack icon, Runnable onPick) { this(icon, onPick, null); }
+
+        Choice id(String id) { return new Choice(icon, onPick, id); }
+
+        String label() {
+            return id != null ? id : PlainTextComponentSerializer.plainText().serialize(icon.effectiveName());
+        }
+    }
+
+    /** 고르기 화면과 바닥에 떨어진 아이템을 지켜본다. 판 기록이 쓴다. */
+    public interface Watch {
+        /** 화면이 떴다. 돌려준 것에 고른 이름을 넣는다. 안 고르고 닫으면 불리지 않는다. */
+        Consumer<String> shown(UUID player, String title, List<String> options, List<String> footer);
+
+        void dropped(UUID player, String item);
+
+        void picked(UUID player, String item);
+    }
+
+    /** 게임이 없으면 null. */
+    public static Watch watch;
 
     /** 전투 중에 갑자기 뜬 메뉴를 실수로 누르지 않게 하는 시간(틱). */
     private static final int CLICK_GUARD_TICKS = 8;
@@ -235,6 +258,7 @@ public final class Menus {
         private final List<Choice> footer;
         private final Map<Integer, Choice> slots = new HashMap<>();
         private int page;
+        private Consumer<String> watched;
 
         ChoiceMenu(UUID owner, String title, List<Choice> choices, List<Choice> footer, boolean mandatory) {
             super(owner, mandatory);
@@ -246,6 +270,7 @@ public final class Menus {
         private int pages() { return Math.max(1, (choices.size() + PER_PAGE - 1) / PER_PAGE); }
 
         @Override void render() {
+            if (watched == null) watched = watch == null ? x -> {} : watch.shown(owner, title, choices.stream().map(Choice::label).toList(), footer.stream().map(Choice::label).toList());
             int n = choices.size();
             boolean small = n <= 9;
             int mainRows = small ? 1 : Math.min(5, (n + 8) / 9);
@@ -282,6 +307,7 @@ public final class Menus {
             if (c == null || picked != null) return;
             if (mandatory && Combat.now() < openedAt + CLICK_GUARD_TICKS) return;
             p.playSound(p, Sound.UI_BUTTON_CLICK, 0.4f, 1.2f);
+            watched.accept(c.label());
             pick(this, c.onPick());
         }
 

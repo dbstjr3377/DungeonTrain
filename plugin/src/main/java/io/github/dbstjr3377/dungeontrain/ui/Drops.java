@@ -100,7 +100,10 @@ public final class Drops {
     // ---- 게임 쪽에서 부르는 것 ----
 
     /** 주인 옆 바닥에 떨어뜨린다. 지금 놓을 수 없으면 놓을 수 있을 때 놓는다. */
-    public static void add(Fighter f, ItemInstance item) { floor(f).drops.add(new Drop(item, null)); }
+    public static void add(Fighter f, ItemInstance item) {
+        if (Menus.watch != null) Menus.watch.dropped(f.uuid, item.def.id);
+        floor(f).drops.add(new Drop(item, null));
+    }
 
     /** 골라서 얻었는데 칸이 다 찬 아이템. 바로 변경창을 띄우고, 바꾸지 않고 닫으면 바닥에 떨어뜨린다. */
     static void offer(Fighter f, ItemInstance item) {
@@ -302,6 +305,7 @@ public final class Drops {
     // ---- 줍기 ----
 
     private static void pick(Fighter f, Floor o, Drop d) {
+        if (Menus.watch != null) Menus.watch.picked(f.uuid, d.item.def.id);
         Fighter.Got got = f.take(d.item);
         if (got != Fighter.Got.NO_ROOM) {
             remove(o, d);

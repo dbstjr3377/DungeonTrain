@@ -39,9 +39,11 @@ val resourcePack by tasks.registering(Zip::class) {
 
 tasks.processResources {
     from(resourcePack)
-    val props = mapOf("version" to version)
+    // 판 기록에 어느 커밋으로 만든 것인지 남긴다
+    val commit = providers.exec { commandLine("git", "describe", "--always", "--dirty", "--exclude=*"); isIgnoreExitValue = true }.standardOutput.asText.map { it.trim().ifEmpty { "?" } }
+    val props = mapOf("version" to version, "build" to commit.get())
     inputs.properties(props)
-    filesMatching("plugin.yml") {
+    filesMatching(listOf("plugin.yml", "build.txt")) {
         expand(props)
     }
 }

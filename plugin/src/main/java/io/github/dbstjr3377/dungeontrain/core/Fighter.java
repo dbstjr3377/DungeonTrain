@@ -27,7 +27,8 @@ public final class Fighter extends Combatant {
     /** 화면에 보일 장신구와 증강의 자체 재사용 대기시간(틱). */
     public record CooldownView(String key, long left, long total) {}
 
-    private record Active(Object owner, Effect effect) {}
+    /** owner는 아이템 uid나 증강 id, id는 기록에 남길 이름. */
+    private record Active(Object owner, String id, Effect effect) {}
 
     public final UUID uuid;
     public final String name;
@@ -263,11 +264,16 @@ public final class Fighter extends Combatant {
         }
         want.forEach((owner, s) -> {
             Effect e = s.get();
-            active.add(new Active(owner, e));
+            active.add(new Active(owner, sourceId(owner), e));
             e.onEquip(this);
         });
         recalc();
         onChanged.run();
+    }
+
+    private String sourceId(Object owner) {
+        for (ItemInstance i : equipped()) if (i.uid.equals(owner)) return i.def.id;
+        return owner.toString();
     }
 
     /** 판이 끝나 이 Fighter를 버릴 때 부른다. 효과가 바꿔 둔 것(몸 크기 등)을 되돌린다. */
@@ -278,7 +284,7 @@ public final class Fighter extends Combatant {
     }
 
     public void fire(Consumer<Effect> c) {
-        for (Active a : List.copyOf(active)) c.accept(a.effect);
+        for (Active a : List.copyOf(active)) Trace.with(a.id, () -> c.accept(a.effect));
     }
 
     /** 스탯을 다시 계산한다. 2틱마다 자동으로 불린다. */
@@ -415,7 +421,7 @@ public final class Fighter extends Combatant {
         lastSkillWeapon = w;
         Stance before = stance;
         withWeapon(w, () -> {
-            s.cast().accept(this);
+            Trace.with(owner.def.id + ":" + s.name(), () -> s.cast().accept(this));
             if (stance == before) fire(e -> e.onSkill(this)); // 자세를 잡는 스킬은 그 기술이 나갈 때 한 번만 친다
         });
         return true;
@@ -473,7 +479,7 @@ public final class Fighter extends Combatant {
         lastSkill = s;
         lastSkillWeapon = w;
         withWeapon(w, () -> {
-            s.cast().accept(this);
+            Trace.with(w.def.id + ":" + s.name(), () -> s.cast().accept(this));
             fire(e -> e.onSkill(this));
         });
     }

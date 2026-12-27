@@ -185,7 +185,7 @@ public final class Rewards {
             choices.add(new Menus.Choice(scorer.icon(d), () -> {
                 giveChosen(f, d);
                 done.run();
-            }));
+            }, d.id));
         int skip = SKIP_MONEY[options.stream().mapToInt(d -> d.rarity.ordinal()).max().orElse(0)];
         Menus.Choice money = new Menus.Choice(
                 Icons.of(Material.GOLD_NUGGET, "건너뛰고 돈 받기", "아이템 대신 " + skip + "원을 받는다."), () -> {
@@ -220,7 +220,7 @@ public final class Rewards {
                 Icons.msg(f, Component.text("증강 획득: ", NamedTextColor.GRAY).append(Component.text(a.name, a.tier.color)));
                 Icons.sound(f, Sound.ENTITY_PLAYER_LEVELUP, 1.2f);
                 done.run();
-            }));
+            }, a.id));
         }
         List<Menus.Choice> footer = canReroll
                 ? List.of(new Menus.Choice(Icons.of(Material.ENDER_EYE, "다시 뽑기 (1회)", "같은 등급에서 3개를 새로 뽑는다."),

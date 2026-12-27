@@ -22,6 +22,12 @@ public final class Combat {
         default void onDeath(Combatant victim, DamageInfo last) {}
 
         default void onDodge(DamageInfo d) {}
+
+        /** 상태이상이 걸린 뒤. */
+        default void onInflict(Combatant source, Combatant target, Status status, int stacks) {}
+
+        /** amount는 실제로 찬 체력. */
+        default void onHeal(Combatant who, double amount) {}
     }
 
     private static final Map<UUID, Combatant> UNITS = new LinkedHashMap<>();
@@ -32,7 +38,13 @@ public final class Combat {
 
     public static long now() { return Bukkit.getCurrentTick(); }
 
+    static void inflicted(Combatant source, Combatant target, Status s, int stacks) { LISTENERS.forEach(l -> l.onInflict(source, target, s, stacks)); }
+
+    static void healed(Combatant who, double amount) { LISTENERS.forEach(l -> l.onHeal(who, amount)); }
+
     public static void addListener(Listener l) { LISTENERS.add(l); }
+
+    public static void removeListener(Listener l) { LISTENERS.remove(l); }
 
     public static void register(Combatant c, UUID entityId) { UNITS.put(entityId, c); }
 

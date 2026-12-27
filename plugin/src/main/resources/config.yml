@@ -74,3 +74,9 @@ resource-pack:
   port: 25580
   # 직접 보낼 때 플레이어가 내려받을 서버 주소(http://와 포트 없이). 비워 두면 플레이어가 접속할 때 쓴 주소를 쓴다.
   public-host: ''
+
+# 밸런스 분석용 판 기록. 화면에는 아무것도 보이지 않고 plugins/DungeonTrain/logs/에만 저장한다(밖으로 보내지 않음).
+stats:
+  enabled: true
+  # human이면 사람이 한 판, bot이면 봇 시험. 분석할 때 나눠서 본다
+  source: human
