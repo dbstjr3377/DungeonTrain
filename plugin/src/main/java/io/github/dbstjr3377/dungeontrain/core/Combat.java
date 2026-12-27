@@ -121,7 +121,7 @@ public final class Combat {
             // 방어력을 무시하는 상태이상은 감전뿐이다. 대상의 방어력은 그대로다.
             if (d.kind == DamageInfo.Kind.EFFECT && d.element == Status.SHOCK) d.ignoreDefense = true;
             if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.defense());
-            d.amount = Math.min(d.amount + fixed, d.max);
+            d.amount += fixed;
             if (d.kind != DamageInfo.Kind.DOT) d.amount = Math.max(1, d.amount); // 지속 피해는 잘게 나뉘어 들어가서 최소 1을 두지 않는다
             // 속성 없이 방어력을 무시하는 추가 피해는 전부 고정 피해로 본다.
             d.fixed = d.kind == DamageInfo.Kind.EFFECT && d.ignoreDefense && d.element == null ? d.amount : fixed;

@@ -18,8 +18,6 @@ public final class DamageInfo {
     public boolean ignoreDefense;
     /** 정해진 피해. 위력, 스킬 피해가 적용되지 않는다(상태이상 피해, 출혈 폭발, 빙결 해제). */
     public boolean flat;
-    /** 이 피해가 넘을 수 없는 값. 모든 배율과 방어력을 계산한 뒤에 자른다. */
-    public double max = Double.MAX_VALUE;
     public boolean cancelled;
     /** 속성. 피해 숫자 색을 정한다. null이면 일반 피해. */
     public Status element;
