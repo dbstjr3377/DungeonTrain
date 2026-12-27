@@ -28,6 +28,8 @@ public enum Status {
     static final double BLEED_DAMAGE = 1;
     /** 출혈이 터질 때의 피해: 최대 체력의 비율(보스와 플레이어는 따로) + 고정값. */
     static final double BURST_RATIO = 0.15, BURST_RATIO_STURDY = 0.105, BURST_FLAT = 100;
+    /** 몬스터(보스 포함)에게 출혈이 터질 때 한 번에 주는 피해의 최댓값. 피해 증가 효과까지 다 곱한 뒤의 값이다. */
+    static final double BURST_MAX_MOB = 270;
     static final double SHOCK_DAMAGE = 18;
     static final double FREEZE_SECONDS = 3, FREEZE_SECONDS_PLAYER = 2;
     /** 빙결이 풀릴 때의 피해(보스와 플레이어는 따로). 고정 피해가 아니라 냉기 피해라서 방어력으로 줄어든다. */

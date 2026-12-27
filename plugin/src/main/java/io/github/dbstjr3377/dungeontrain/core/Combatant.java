@@ -177,7 +177,8 @@ public abstract class Combatant {
 
     /** 꽉 찬 출혈이 터진다. 연출은 engine/BloodBurst가 한다. */
     private void burst(Combatant source) {
-        flat(source, maxHp() * (sturdy() ? Status.BURST_RATIO_STURDY : Status.BURST_RATIO) + Status.BURST_FLAT, Status.BLEED);
+        flat(source, maxHp() * (sturdy() ? Status.BURST_RATIO_STURDY : Status.BURST_RATIO) + Status.BURST_FLAT, Status.BLEED,
+                this instanceof Fighter ? Double.MAX_VALUE : Status.BURST_MAX_MOB);
     }
 
     /** 얼어 있을 때 직접 맞으면 풀린다. 얼린 공격과 같은 틱에 들어온 것은 세지 않는다. */
@@ -190,9 +191,12 @@ public abstract class Combatant {
         flat(source, sturdy() ? Status.THAW_DAMAGE_STURDY : Status.THAW_DAMAGE, Status.CHILL);
     }
 
-    private void flat(Combatant source, double amount, Status s) {
+    private void flat(Combatant source, double amount, Status s) { flat(source, amount, s, Double.MAX_VALUE); }
+
+    private void flat(Combatant source, double amount, Status s, double max) {
         DamageInfo d = new DamageInfo(source, this, DamageInfo.Kind.EFFECT, amount).element(s);
         d.flat = true;
+        d.max = max;
         d.empowered = true;
         Combat.deal(d);
     }
