@@ -2,7 +2,7 @@
 
 몬스터 방을 건너뛰고, 라운드마다 예상되는 파밍을 적용해 결투만 한다. 결투는 2, 4, 5, 6라운드(6라운드가 사용자가 말한 "추가로 한 라운드").
 
-다시 재기: `cd plugin && ./gradlew sim-rounds`. 코드: `sim/Rounds.java`, `sim/Fight.java`
+다시 재기: `cd plugin && ./gradlew sim-rounds -Pban=none`. 코드: `sim/Rounds.java`, `sim/Fight.java`
 
 ## 방법
 
