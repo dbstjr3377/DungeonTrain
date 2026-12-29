@@ -111,14 +111,34 @@ final class Fight {
     }
 
     static Duel duel(Build a, Pilot.Style sa, Build b, Pilot.Style sb) {
+        return duel(p -> a.fighter(p, 0), sa, p -> b.fighter(p, 1), sb);
+    }
+
+    /** 파밍한 그대로 싸운다. 싸울 때만 새 몸으로 옮겨 원래 것은 바뀌지 않는다. */
+    static Duel duel(Fighter a, Pilot.Style sa, Fighter b, Pilot.Style sb) {
+        return duel(p -> copy(a, p, 0), sa, p -> copy(b, p, 1), sb);
+    }
+
+    private static Fighter copy(Fighter o, SimPlayer p, int team) {
+        Fighter f = new Fighter(p, team, 2, Build.ACC);
+        f.money = o.money;
+        System.arraycopy(o.weapons, 0, f.weapons, 0, 2);
+        f.offhand[0] = o.offhand[0];
+        System.arraycopy(o.accessories, 0, f.accessories, 0, Build.ACC);
+        f.augments.addAll(o.augments);
+        f.permanent.putAll(o.permanent);
+        return f;
+    }
+
+    private static Duel duel(java.util.function.Function<SimPlayer, Fighter> a, Pilot.Style sa, java.util.function.Function<SimPlayer, Fighter> b, Pilot.Style sb) {
         begin();
         SimPlayer[] ps = {player(0, -9), player(1, 9)};
-        Fighter[] f = {a.fighter(ps[0], 0), b.fighter(ps[1], 1)};
+        Fighter[] f = {a.apply(ps[0]), b.apply(ps[1])};
         Source.Tally t = new Source.Tally(f[0]);
         f[0].augments.add(t.recorder());
         tallies = new Source.Tally[] {t};
         for (int i = 0; i < 2; i++) enter(f[i], ps[i]);
-        Pilot[] p = {new Pilot(f[0], ps[0], sa, a.has("thorn_fortress")), new Pilot(f[1], ps[1], sb, b.has("thorn_fortress"))};
+        Pilot[] p = {new Pilot(f[0], ps[0], sa, thorn(f[0])), new Pilot(f[1], ps[1], sb, thorn(f[1]))};
         int i = 0;
         for (; i < DUEL_TICKS && !f[0].dead && !f[1].dead; i++) {
             tick(p);
@@ -131,4 +151,6 @@ final class Fight {
         double h0 = f[0].dead ? 0 : f[0].hpRatio(), h1 = f[1].dead ? 0 : f[1].hpRatio();
         return new Duel(h0 == h1 ? -1 : h0 > h1 ? 0 : 1, i / 20.0, h0, h1, t.result());
     }
+
+    private static boolean thorn(Fighter f) { return f.augments.stream().anyMatch(x -> x.id.equals("thorn_fortress")); }
 }

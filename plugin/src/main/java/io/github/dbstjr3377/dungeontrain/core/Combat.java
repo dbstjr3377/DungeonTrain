@@ -82,18 +82,8 @@ public final class Combat {
 
     // ---- 피해 ----
 
-    /**
-     * 던그리드 방어력. 나무위키에 적힌 실측값(10→10.5%, 20→20.1%, 40→36.8%, 80→63.6%, 100.5→75%)을 잇는다.
-     * 최대 75%. 음수면 1마다 받는 피해가 1% 늘어난다.
-     */
-    public static double defenseReduction(double def) {
-        double[] x = {0, 10, 20, 40, 80, 100.5};
-        double[] y = {0, 0.105, 0.201, 0.368, 0.636, 0.75};
-        if (def <= 0) return def / 100;
-        for (int i = 1; i < x.length; i++)
-            if (def <= x[i]) return y[i - 1] + (y[i] - y[i - 1]) * (def - x[i - 1]) / (x[i] - x[i - 1]);
-        return 0.75;
-    }
+    /** 롤 방어력. 받는 피해 = 피해 × 100 / (100 + 방어력). 1마다 버티는 양이 늘 1%씩 늘어난다. 음수면 1마다 받는 피해가 1% 늘어난다. */
+    public static double defenseReduction(double def) { return def <= 0 ? def / 100 : def / (100 + def); }
 
     /** 피해를 준다. 실제로 줄어든 체력(보호막 포함)을 돌려준다. */
     public static double deal(DamageInfo d) {

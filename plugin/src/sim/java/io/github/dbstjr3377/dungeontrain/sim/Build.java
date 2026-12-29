@@ -8,6 +8,8 @@ import java.util.List;
 /** 장비 한 벌. 주무기 2, 보조무기 1, 장신구 8, 증강 3(실버, 골드, 프리즘 하나씩). 빈 칸은 null. */
 final class Build {
     static final int ACC = 8, AUG = 3, SIZE = 3 + ACC + AUG;
+    /** 식사를 얼마나 했는지. 1이면 8번. */
+    static double meals = 1;
     /** 0 주무기, 1 두 번째 무기, 2 보조무기, 3~10 장신구, 11~13 증강. */
     final String[] id;
 
@@ -56,7 +58,7 @@ final class Build {
         if (id[2] != null) f.offhand[0] = new ItemInstance(Registry.item(id[2]));
         for (int i = 0; i < ACC; i++) if (id[3 + i] != null) f.accessories[i] = new ItemInstance(Registry.item(id[3 + i]));
         for (int i = 0; i < AUG; i++) if (id[3 + ACC + i] != null) f.augments.add(Registry.augment(id[3 + ACC + i]));
-        f.permanent.putAll(Content.MEALS);
+        Content.MEALS.forEach((k, v) -> f.permanent.put(k, v * meals));
         return f;
     }
 }

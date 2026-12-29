@@ -19,6 +19,7 @@ public final class Phases {
     public static List<String> run(String phase, Path dir, int s, int n) throws Exception {
         Content.load();
         Themes.load();
+        Defense.load();
         shard = s;
         shards = n;
         return switch (phase) {
@@ -32,6 +33,8 @@ public final class Phases {
             // 결투
             case "duel" -> duel(dir);
             case "armor" -> armor(dir);
+            case "rounds" -> Rounds.run(shard);
+            case "defense" -> Defense.run(shard);
             default -> throw new IllegalArgumentException(phase);
         };
     }
