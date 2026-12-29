@@ -46,12 +46,6 @@ public final class CatalogExport {
         Path plugin = Path.of(args[0]);
         registerContent();
 
-        String worn = "\n" + Files.readString(plugin.resolve("src/main/resources/worn.properties"));
-        List<String> bare = Registry.items().stream().filter(d -> !(d instanceof WeaponDef) && !(d instanceof OffhandDef))
-                .map(d -> d.id).filter(id -> !worn.contains("\n" + id + "=")).toList();
-        if (!bare.isEmpty()) throw new IllegalStateException("몸에 입힌 그림이 없는 장신구 " + bare
-                + ": models/*.txt에 줄이 있는지 보고 python3 plugin/tools/gen_worn.py를 돌린다");
-
         Map<String, String[]> icons = icons(plugin);
         List<Object> entries = new ArrayList<>();
         for (ItemDef d : Registry.items()) entries.add(item(d, icons.getOrDefault(d.id, PLAIN_ICON)));

@@ -72,49 +72,8 @@ vec4 calculateFinalColor(vec4 color) {
     return apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, fogColor);
 }
 
-// DungeonTrain: 낀 장신구. 모든 그림이 한 장에 16칸씩 모여 있고(gen_worn.py), 갑옷을 물들인 색에 칸 번호가 담겨 있다(engine/Worn).
-layout(location = 8) in vec4 wornCode;
-
-vec4 wornCell(int cell, float rows) {
-    vec2 uv = clamp(texCoord0, 0.001, 0.999);
-    return texture(Sampler0, (vec2(float(cell % 16), float(cell / 16)) + uv) / vec2(16.0, rows));
-}
-
-vec4 wornOver(vec4 under, int first, int n) {
-    if (n == 0) return under;
-    vec4 c = wornCell(first + n, 16.0);
-    return c.a > 0.5 ? c : under;
-}
-
-// 겹쳐 그린 그림. 장신구 그림이 아니면 false
-bool wornTexel(out vec4 color) {
-    ivec2 size = textureSize(Sampler0, 0);
-    if (size.x != 2048 || size.y != 1024 && size.y != 64) return false;
-    ivec3 c = ivec3(round(wornCode.rgb * 255.0));
-    int code = (c.r << 16) | (c.g << 8) | c.b;
-    color = vec4(0.0);
-    if (size.y == 64) { // 망토. 등 번호를 그대로 쓴다
-        int back = (code >> 15) & 15;
-        if (back > 0 && (code >> 23) == 0) color = wornCell(back, 1.0);
-    } else if ((code >> 23) == 0) { // 상체: 몸 5, 손 5, 목 5, 등 4, 어깨 4비트
-        color = wornOver(color, 0, code & 31);
-        color = wornOver(color, 32, (code >> 5) & 31);
-        color = wornOver(color, 96, (code >> 15) & 15);
-        color = wornOver(color, 112, (code >> 19) & 15);
-        color = wornOver(color, 64, (code >> 10) & 31);
-    } else { // 하체: 몸 5, 벨트 3, 허리춤 5, 신발 4비트
-        color = wornOver(color, 128, code & 31);
-        color = wornOver(color, 160, (code >> 5) & 7);
-        color = wornOver(color, 168, (code >> 8) & 31);
-        color = wornOver(color, 200, (code >> 13) & 15);
-    }
-    return true;
-}
-
 void main() {
-    vec4 color;
-    bool worn = wornTexel(color);
-    if (!worn) color = texture(Sampler0, texCoord0);
+    vec4 color = texture(Sampler0, texCoord0);
 
     #ifdef OIT_ADDITIVE
     color.a = min(0.99, color.a);
@@ -131,8 +90,6 @@ void main() {
     #else
     vec4 faceVertexColor = vertexColor;
     #endif
-
-    if (worn) faceVertexColor = vec4(vec3(wornCode.w), 1.0); // DungeonTrain: 색은 번호였으므로 밝기만 남긴다
 
     #ifdef DISSOLVE
     if (faceVertexColor.a < texture(DissolveMaskSampler, texCoord0).a) {

@@ -61,7 +61,7 @@ val catalog = tasks.register<JavaExec>("catalog") {
     classpath = catalogSources.runtimeClasspath
     mainClass = "io.github.dbstjr3377.dungeontrain.catalog.CatalogExport"
     args(projectDir)
-    inputs.files("catalog/template.html", "catalog/shapes.json", "catalog/icons.txt", fileTree("models") { include("*.txt") }, "src/main/resources/worn.properties")
+    inputs.files("catalog/template.html", "catalog/shapes.json", "catalog/icons.txt", fileTree("models") { include("*.txt") })
         .withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.file("catalog/items.html")
 }

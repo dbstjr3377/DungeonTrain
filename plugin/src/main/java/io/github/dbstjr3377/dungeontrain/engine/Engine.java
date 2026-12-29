@@ -136,7 +136,6 @@ public final class Engine implements Listener, Combat.Listener {
             if (t % 5 == 0) Hud.refresh(f);
             // 리소스팩이 없는 사람에게는 글자로만 보여준다.
             HeadBar.tick(plugin, f, p);
-            Worn.tick(f, p);
             DuelBar.tick(f, p);
             if (p.hasResourcePack()) HudOverlay.tick(f, p);
             else if (t % 5 == 0 && !f.dead) Hud.actionBar(f, p);
@@ -146,7 +145,6 @@ public final class Engine implements Listener, Combat.Listener {
             Hud.clear(s.fighter.uuid, s.player);
             HudOverlay.forget(s.fighter.uuid);
             HeadBar.forget(s.fighter.uuid);
-            Worn.forget(s.fighter.uuid, s.player);
             DuelBar.forget(s.fighter.uuid);
             if (s.player != null) s.player.sendActionBar(Component.empty());
             resetVanilla(s.player);

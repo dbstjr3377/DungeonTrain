@@ -6,6 +6,7 @@
 
 - 방어력 공식을 롤 식으로 바꿈(`Combat.defenseReduction`). 갑옷 장신구 30개의 수치를 낮춤(`Armors.java`)
 - 몬스터 방 없이 2, 4, 5, 6라운드 결투만 하는 시험 추가(`gradlew sim-rounds`). 결과: `docs/balance/rounds.md`
+- 낀 장신구를 몸에 보이는 기능(`Worn`, `de5a98d`, `54ca0ca`)을 사용자 결정으로 철회함. 바닐라 갑옷 껍데기에 색을 칠하거나 목걸이를 평평하게 그리는 방식은 다시 쓰지 않는다
 
 ## 지금 쓸 수 있는 것
 
