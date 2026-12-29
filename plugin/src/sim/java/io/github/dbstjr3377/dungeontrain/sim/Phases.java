@@ -31,6 +31,7 @@ public final class Phases {
             case "value" -> value(dir);
             // 결투
             case "duel" -> duel(dir);
+            case "armor" -> armor(dir);
             default -> throw new IllegalArgumentException(phase);
         };
     }
@@ -306,6 +307,78 @@ public final class Phases {
                 sec += d.seconds() / 10;
             }
             out.add(String.join("\t", a.name, a.kind, b.name, b.kind, "" + w, "" + l, "" + sec));
+        }
+        return out;
+    }
+
+    /** 갑옷 장신구만. */
+    private static List<ItemDef> armors() {
+        List<ItemDef> l = new ArrayList<>();
+        boolean on = false;
+        for (ItemDef d : Registry.items()) {
+            if (d.id.equals("leather_armor")) on = true;
+            if (on) l.add(d);
+            if (d.id.equals("saint_robe")) break;
+        }
+        return l;
+    }
+
+    /** 장신구 n칸을 같은 등급의 갑옷으로 바꾼다. */
+    private static Build armored(Build b, int n, Random r) {
+        List<Integer> slots = new ArrayList<>();
+        for (int i = 3; i < 3 + Build.ACC; i++) if (b.id[i] != null) slots.add(i);
+        Collections.shuffle(slots, r);
+        for (int i : slots.subList(0, Math.min(n, slots.size()))) {
+            Rarity grade = Registry.item(b.id[i]).rarity;
+            Build at = b;
+            List<ItemDef> l = armors().stream().filter(d -> d.rarity == grade && !at.has(d.id)).toList();
+            if (!l.isEmpty()) b = b.with(i, l.get(r.nextInt(l.size())).id);
+        }
+        return b;
+    }
+
+    /** 갑옷이 결투 길이와 승률에 주는 영향. 빌드는 갑옷이 생기기 전 자료(pure, mixed)를 쓴다. */
+    private static List<String> armor(Path dir) throws IOException {
+        List<Named> all = read(dir, "pure", "mixed");
+        List<String> out = new ArrayList<>();
+        Random r = new Random(7 + shard);
+        // 둘 다 n개씩, 또는 한쪽만 n개
+        for (boolean both : new boolean[] {true, false}) for (int n = 0; n <= 8; n++) {
+            int games = 700, win = 0, draw = 0;
+            double sec = 0;
+            for (int k = 0; k < games; k++) {
+                Named a = all.get(r.nextInt(all.size())), b = all.get(r.nextInt(all.size()));
+                Fight.Duel d = Fight.duel(armored(a.b, n, r), a.style, both ? armored(b.b, n, r) : b.b, b.style);
+                if (d.winner() == 0) win++;
+                if (d.winner() == -1) draw++;
+                sec += d.seconds();
+            }
+            out.add(String.join("\t", both ? "둘다" : "한쪽", "" + n, "" + games, "" + win, "" + draw, "" + sec / games));
+        }
+        // 갑옷 하나씩: 같은 등급 장신구 하나와 바꿔 끼고 싸운 결과. "-"는 바꾸지 않은 것
+        List<String> ids = new ArrayList<>(List.of("-"));
+        for (ItemDef d : armors()) ids.add(d.id);
+        for (int j = 0; j < ids.size(); j++) {
+            if (!mine(j)) continue;
+            String id = ids.get(j);
+            int games = 0, win = 0, draw = 0;
+            double sec = 0;
+            while (games < 1500) {
+                Named a = all.get(r.nextInt(all.size())), b = all.get(r.nextInt(all.size()));
+                Build x = a.b;
+                if (!id.equals("-")) {
+                    List<Integer> slots = new ArrayList<>();
+                    for (int i = 3; i < 3 + Build.ACC; i++) if (x.id[i] != null && Registry.item(x.id[i]).rarity == Registry.item(id).rarity) slots.add(i);
+                    if (slots.isEmpty()) continue;
+                    x = x.with(slots.get(r.nextInt(slots.size())), id);
+                }
+                Fight.Duel d = Fight.duel(x, a.style, b.b, b.style);
+                games++;
+                if (d.winner() == 0) win++;
+                if (d.winner() == -1) draw++;
+                sec += d.seconds();
+            }
+            out.add(String.join("\t", "하나", id, "" + games, "" + win, "" + draw, "" + sec / games));
         }
         return out;
     }

@@ -77,7 +77,7 @@ tasks.register("simDummy") {
     group = "verification"
     description = "더미를 때려 빌드별 3초, 12초 피해와 아이템 값어치를 잰다."
 }
-listOf("check", "info", "pure", "mixed", "damage", "value", "duel").zipWithNext { a, b -> b to a }.toMap().let { before ->
+listOf("check", "info", "pure", "mixed", "damage", "value", "duel", "armor").zipWithNext { a, b -> b to a }.toMap().let { before ->
     (listOf("check") + before.keys).forEach { phase ->
         tasks.register<JavaExec>("sim-$phase") {
             classpath = simSources.runtimeClasspath

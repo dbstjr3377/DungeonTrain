@@ -27,6 +27,7 @@ final class Content {
         AccessoriesA.register();
         AccessoriesB.register();
         AccessoriesRequested.register();
+        Armors.register();
         AugmentsA.register();
         AugmentsB.register();
         Field off = OffhandDef.class.getDeclaredField("skill");

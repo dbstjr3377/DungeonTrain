@@ -209,6 +209,23 @@ def belt():
             box(4.8, 4.4, 12.4, 11.2, 11.2, 13.8, "3"), box(6.4, 6, 13.4, 9.6, 9.6, 14.2, "2")]
 
 
+def armor():
+    """몸통 갑옷. 어깨받이가 있고 가운데에 문양이 있다."""
+    return [box(3.6, 1.4, 5, 12.4, 12.6, 11, "1"), box(3.2, 6.6, 10.6, 12.8, 12.2, 12, "1l"),
+            box(4.4, 1.8, 10.6, 11.6, 6, 11.6, "1d"), box(3.2, 0.4, 4.6, 12.8, 2.4, 11.4, "2"),
+            box(0.4, 9, 4.6, 4.2, 14, 11.4, "2", ("z", 22.5)), box(11.8, 9, 4.6, 15.6, 14, 11.4, "2", ("z", -22.5)),
+            box(4.2, 12.4, 5, 6.2, 15, 11, "1d"), box(9.8, 12.4, 5, 11.8, 15, 11, "1d"),
+            box(6.6, 7.8, 11.8, 9.4, 10.6, 12.8, "3", ("z", 45))]
+
+
+def vest():
+    """앞이 트인 천이나 가죽 조끼."""
+    return [box(3.4, 0.8, 5.2, 7.2, 13, 10.8, "1"), box(8.8, 0.8, 5.2, 12.6, 13, 10.8, "1"),
+            box(3.8, 1, 5, 12.2, 12.8, 7.4, "1d"), box(3, 12.4, 4.8, 6.6, 14.8, 11.2, "2"),
+            box(9.4, 12.4, 4.8, 13, 14.8, 11.2, "2"), box(2.8, 0.2, 4.8, 7.4, 1.8, 11.2, "2"),
+            box(8.6, 0.2, 4.8, 13.2, 1.8, 11.2, "2"), box(6, 4, 10.4, 10, 5, 11.6, "3"), box(6, 8, 10.4, 10, 9, 11.6, "3")]
+
+
 def orb():
     return [box(3, 5, 5, 13, 13, 11, "1"), box(5, 3.2, 4.9, 11, 14.8, 11.1, "1"), box(4.6, 4.6, 3.4, 11.4, 13.4, 12.6, "1"),
             box(5.4, 10, 12.2, 8, 12.4, 13, "3"), box(5, 1.6, 5, 11, 3.6, 11, "2"), box(3.6, 0, 3.6, 12.4, 1.8, 12.4, "2")]
@@ -379,7 +396,7 @@ WEAPONS["staff"][1][1]["translation"][1] = 2.5
 WEAPONS["scythe"][1][1]["translation"][1] = 2.5
 
 ACCESSORIES = {f.__name__: f for f in (
-    ring, necklace, amulet, earring, boots, gloves, helmet, cape, belt, orb, book, shield, quiver, feather, heart,
+    ring, necklace, amulet, earring, boots, gloves, helmet, cape, armor, vest, belt, orb, book, shield, quiver, feather, heart,
     skull, eye, crystal, coin, potion, bracelet, mask, horn, bell, lantern, dice, fang, cube, fork)}
 SHAPES = list(WEAPONS) + list(ACCESSORIES)
 
