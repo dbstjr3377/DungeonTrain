@@ -3,8 +3,9 @@
 
 // 바닐라 26.3 core/entity.vsh에 낀 장신구 그림용 값만 더한 것. "DungeonTrain" 표시가 있는 부분이 추가분이다.
 
-// DungeonTrain: 밝기를 따로 구해야 해서 항상 넣는다
+#if defined(PER_FACE_LIGHTING) || !defined(NO_CARDINAL_LIGHTING)
 #include <minecraft:light.glsl>
+#endif
 #include <minecraft:fog.glsl>
 #include <minecraft:dynamictransforms.glsl>
 #include <minecraft:projection.glsl>
@@ -85,7 +86,7 @@ void main() {
     texCoordGlint = (TextureMat * vec4(UV0, 0.0, 1.0)).xy;
 #endif
 
-    #if defined(NO_CARDINAL_LIGHTING)
+    #if defined(NO_CARDINAL_LIGHTING) && !defined(PER_FACE_LIGHTING)
     wornCode = vec4(Color.rgb, 1.0);
     #else
     wornCode = vec4(Color.rgb, minecraft_mix_light(Light0_Direction, Light1_Direction, Normal, vec4(1.0)).r);

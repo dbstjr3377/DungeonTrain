@@ -158,7 +158,7 @@ def hands(kind, c1, c2, c3):
         s.side("arm", range(7, 12), lambda u, v: c2 if v == 7 else shade(c1, 1.15) if v == 8 else c3 if v == 9 and u in (1, 2) else shade(c1, 0.82) if u % 4 == 3 else c1)
         s.cap("arm", shade(c1, 0.85), bottom=True)
     elif kind == "bracelet":
-        s.side("arm", range(8, 10), lambda u, v: c3 if u % 4 == 2 and v == 8 else shade(c1, 1.15) if v == 8 else c2)
+        s.side("arm", range(8, 11), lambda u, v: c2 if v == 10 else c3 if u % 4 in (1, 2) and v == 9 else shade(c1, 1.15) if v == 8 else c1)
     else:
         s.side("arm", range(10, 11), lambda u, v: c3 if u % 4 == 1 else c1)
     return s.im
@@ -195,11 +195,21 @@ def stick(item, part, u, v, size, turn=None):
 def worn_head(item, shape):
     """머리에 씌운 각도. 모델 한 칸은 머리 도트의 0.625배로 그려진다(머리는 8도트)."""
     if shape == "helmet":
-        d = {"translation": [0, 3.2, 0], "scale": [1.22] * 3}
+        d = {"rotation": [0, 180, 0], "translation": [0, 2.4, 0], "scale": [1.42] * 3}
     elif shape == "mask":
         d = {"rotation": [0, 180, 0], "translation": [0, 0.4, -7.2], "scale": [1.02, 1.0, 0.8]}
-    else:
-        d = {"rotation": [0, 0, 0], "translation": [0, -2.4, 0], "scale": [1.75, 0.55, 0.8]}  # 귀걸이 한 쌍이 양쪽 귀에 온다
+    else:  # 귀걸이. 두 짝을 줄여서 양쪽 귀 옆으로 옮긴다
+        m = json.loads((DT / f"models/item/{item}.json").read_text("utf-8"))
+
+        def move(q, side):
+            return [round(8 + side * 7.6 + (q[0] - 8 - side * 4) * 0.35, 3), round(8 + (q[1] - 14) * 0.55, 3), round(8 + (q[2] - 8) * 0.55, 3)]
+
+        for e in m["elements"]:
+            side = 1 if e["from"][0] + e["to"][0] > 16 else -1
+            e["from"], e["to"] = move(e["from"], side), move(e["to"], side)
+            if "rotation" in e:
+                e["rotation"]["origin"] = move(e["rotation"]["origin"], side)
+        return {**m, "display": {"head": {}}}
     return {"parent": f"dungeontrain:item/{item}", "display": {"head": d}}
 
 
