@@ -4,8 +4,12 @@ import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.core.Combatant;
 import io.github.dbstjr3377.dungeontrain.core.DamageInfo;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
+import io.github.dbstjr3377.dungeontrain.core.Status;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
@@ -22,7 +26,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * 피해 숫자 표시. 때린 사람과 맞은 사람에게 각자 자기 것만 보인다.
- * 맞을 때마다 튀어나오는 숫자(Popup)와, 지속 피해를 모아 다리 쪽에 유지하는 합계(DotTotal)가 있다.
+ * 맞을 때 튀어나오는 숫자(Popup)와, 지속 피해를 모아 다리 쪽에 유지하는 합계(DotTotal)가 있다.
  */
 public final class DamageText implements Combat.Listener, Listener {
     /** 표시 엔티티 상한. 넘으면 오래된 숫자부터 지운다. */
@@ -35,8 +39,15 @@ public final class DamageText implements Combat.Listener, Listener {
     /** 대상이 죽은 뒤 합계가 남는 시간(틱). */
     private static final int TOTAL_AFTER_DEATH = 14;
     private static final int TOTAL_FADE = 8;
-    /** 튀어나온 숫자가 투명해지기 시작하는 때(수명의 비율). 크기는 줄지 않는다. */
-    private static final double FADE_FROM = 0.6;
+    /** 같은 대상이 이 시간(0.1초) 안에 또 맞으면 새 숫자를 띄우지 않고 떠 있는 숫자에 더한다. */
+    private static final int MERGE = 2;
+    /** 한 숫자로 합치는 피해 유형 수. 넘으면 속성 피해를 따로 띄운다. */
+    private static final int MAX_TYPES = 3;
+    /** 튀어나온 숫자가 떠 있는 시간(0.8초)과 튀어 오르는 높이, 옆으로 가는 거리(블록). */
+    private static final int LIFE = 16;
+    private static final double RISE = 1.0, REACH = 0.8;
+    /** 가장 높이 올라가는 때와 투명해지기 시작하는 때(수명의 비율). 크기는 줄지 않는다. */
+    private static final double TOP = 0.55, FADE_FROM = 0.35;
     private static final int COUNT_UP = 6;
 
     private static DamageText instance;
@@ -45,8 +56,8 @@ public final class DamageText implements Combat.Listener, Listener {
     /** 리소스팩을 서버가 보내지 않고 직접 넣어 쓰는 경우 true로 둔다. */
     private final boolean assumePack;
     private final List<Popup> popups = new ArrayList<>();
+    private final List<Batch> batches = new ArrayList<>();
     private final List<DotTotal> totals = new ArrayList<>();
-    private int side = 1;
 
     private DamageText(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -66,6 +77,7 @@ public final class DamageText implements Combat.Listener, Listener {
     }
 
     private void removeAll(World world) {
+        batches.clear();
         popups.removeIf(p -> removeIn(p.label, world));
         totals.removeIf(t -> removeIn(t.label, world));
     }
@@ -94,7 +106,7 @@ public final class DamageText implements Combat.Listener, Listener {
     @Override
     public void onDodge(DamageInfo d) {
         for (Player viewer : viewers(d))
-            popup(viewer, d, Component.text("회피", DamageTextStyle.DODGE), false, 0.11, 0, 0);
+            popup(viewer, d.target, true, Component.text("회피", DamageTextStyle.DODGE), false, 0.11, 1.55, 0, randomSide());
     }
 
     /** 때린 사람과 맞은 사람. 같은 월드의 가까운 플레이어만. */
@@ -112,27 +124,72 @@ public final class DamageText implements Combat.Listener, Listener {
 
     private void show(Player viewer, DamageInfo d) {
         boolean pack = assumePack || viewer.hasResourcePack();
-        int fixed = (int) Math.round(d.fixed);
-        int main = (int) Math.round(d.amount) - fixed;
         if (d.kind == DamageInfo.Kind.DOT) addTotal(viewer, d, pack);
-        ThreadLocalRandom r = ThreadLocalRandom.current();
-        double x = r.nextDouble(-0.12, 0.12);
-        double y = r.nextDouble(-0.1, 0.15);
-        if (main > 0) {
-            double size = DamageTextStyle.size(d, main);
-            popup(viewer, d, DamageTextStyle.number(d, main, pack), pack, size, x, y);
-            y -= size * 0.55;
-        }
-        if (fixed > 0) {
-            // 고정 피해는 본 숫자 바로 아래에서 함께 움직인다.
-            double size = DamageTextStyle.size(fixed, d.target.maxHp());
-            if (main > 0) {
-                side = -side; // 본 숫자와 같은 쪽으로
-                y -= size * 0.7;
+        long now = Combat.now();
+        batches.removeIf(b -> now - b.born > MERGE);
+        for (Batch b : batches) {
+            if (b.viewer == viewer && b.target == d.target) {
+                b.add(d);
+                return;
             }
-            popup(viewer, d, DamageTextStyle.plain(fixed, DamageTextStyle.FIXED, pack), pack, size, x, y);
+        }
+        Batch b = new Batch(viewer, d.target, pack);
+        batches.add(b);
+        b.add(d);
+    }
+
+    /**
+     * 0.1초 안에 들어온 피해를 모은 것. 유형(고정, 속성마다 하나, 일반)이 3개까지면 숫자 하나로 합치고, 넘으면 속성 피해만 따로 띄운다.
+     * 합친 숫자의 색은 고정, 속성, 일반 순으로 앞선 유형을 따른다. 첫 피해는 기다리지 않고 바로 띄우고 숫자를 고쳐 나간다.
+     */
+    private final class Batch {
+        final Player viewer;
+        final Combatant target;
+        final boolean pack;
+        final long born = Combat.now();
+        final int side = randomSide();
+        DamageTextStyle.Sum fixed, normal;
+        final Map<Status, DamageTextStyle.Sum> elements = new EnumMap<>(Status.class);
+        /** 떠 있는 숫자. 둘째 칸은 따로 띄운 속성 피해. */
+        final Popup[] shown = new Popup[2];
+
+        Batch(Player viewer, Combatant target, boolean pack) {
+            this.viewer = viewer;
+            this.target = target;
+            this.pack = pack;
+        }
+
+        void add(DamageInfo d) {
+            double main = d.amount - d.fixed;
+            if (d.fixed > 0) fixed = DamageTextStyle.Sum.of(d.fixed, DamageTextStyle.FIXED, main > 0 ? null : d).plus(fixed);
+            if (main > 0) {
+                DamageTextStyle.Sum hit = DamageTextStyle.Sum.of(main, DamageTextStyle.element(d.element), d);
+                if (d.element == null) normal = hit.plus(normal);
+                else elements.merge(d.element, hit, (a, b) -> a.plus(b));
+            }
+            DamageTextStyle.Sum element = elements.values().stream().sorted(Comparator.comparingDouble((DamageTextStyle.Sum x) -> -x.amount()))
+                    .reduce(DamageTextStyle.Sum::plus).orElse(null); // 속성끼리는 가장 큰 것의 색
+            int types = (fixed == null ? 0 : 1) + (normal == null ? 0 : 1) + elements.size();
+            boolean split = types > MAX_TYPES;
+            DamageTextStyle.Sum all = null;
+            for (DamageTextStyle.Sum x : new DamageTextStyle.Sum[] {fixed, split ? null : element, normal})
+                if (x != null) all = all == null ? x : all.plus(x);
+            // 위에서부터 고정, 속성, 일반 순. 고정 피해가 없으면 속성 피해가 위로 간다
+            double gap = split && shown[1] == null ? all.size(target.maxHp()) * 0.6 : 0;
+            update(0, all, split && fixed == null ? -gap : gap);
+            if (split) update(1, element, fixed == null ? gap : -gap);
+        }
+
+        private void update(int i, DamageTextStyle.Sum sum, double y) {
+            if (Math.round(sum.amount()) < 1) return;
+            Component text = DamageTextStyle.number(sum, pack);
+            double size = sum.size(target.maxHp());
+            if (shown[i] == null) shown[i] = popup(viewer, target, sum.weight() >= 1, text, pack, size, sum.punch(), y, side);
+            else shown[i].change(text, size, sum.punch(), y);
         }
     }
+
+    private static int randomSide() { return ThreadLocalRandom.current().nextBoolean() ? 1 : -1; }
 
     /** 맞은 사람 자신의 화면에서는 몸이 보이지 않으므로 시선 앞 아래쪽에 띄운다. */
     private static Location inFront(Player p, double distance, double heightFromFeet) {
@@ -142,61 +199,71 @@ public final class DamageText implements Combat.Listener, Listener {
 
     // ---- 튀어나오는 숫자 ----
 
-    private void popup(Player viewer, DamageInfo d, Component text, boolean pack, double size, double x, double y) {
+    /** 자리가 없어서 띄우지 않았으면 null. */
+    private Popup popup(Player viewer, Combatant hit, boolean major, Component text, boolean pack, double size, double punch, double y, int side) {
         int count = popups.size() + totals.size();
-        if (!d.isDirect() && count >= MAX_MINOR) return;
+        if (!major && count >= MAX_MINOR) return null;
         if (count >= MAX_LABELS) {
-            if (popups.isEmpty()) return;
+            if (popups.isEmpty()) return null;
             popups.removeFirst().label.remove();
         }
-        LivingEntity target = d.target.entity();
+        LivingEntity target = hit.entity();
         boolean self = target == viewer;
         Location at = self ? inFront(viewer, 2.4, 0.95)
                 : target.getLocation().add(0, Math.clamp(target.getHeight() * 0.75, 0.6, 2.4), 0);
-        popups.add(new Popup(new DamageTextLabel(plugin, viewer, at, text, pack), d, self ? size * 0.85 : size, x, y));
+        Popup p = new Popup(new DamageTextLabel(plugin, viewer, at, text, pack), self ? 0.85 : 1, size, punch, y, side);
+        popups.add(p);
+        return p;
     }
 
     private final class Popup {
         final DamageTextLabel label;
-        final double size;
+        final double k;
         final double x;
-        final double y;
-        final double reach;
-        final double rise;
-        final double punch;
-        final int life;
+        final int side;
         final long born = Combat.now();
+        double size;
+        double punch;
+        double y;
 
-        Popup(DamageTextLabel label, DamageInfo d, double size, double x, double y) {
+        Popup(DamageTextLabel label, double shrink, double size, double punch, double y, int side) {
             this.label = label;
-            double k = label.distanceScale();
-            boolean dot = d.kind == DamageInfo.Kind.DOT;
-            side = -side;
-            this.size = size * k;
-            this.x = (side * 0.12 + x) * k;
-            this.y = y * k;
-            reach = side * (dot ? 0.2 : 0.55) * k;
-            rise = (dot ? 0.3 : 0.42) * k;
-            punch = d.megaCrit ? 2.2 : d.crit ? 1.9 : dot ? 1.2 : 1.55;
-            life = d.megaCrit ? 34 : d.crit ? 27 : dot ? 17 : 22;
+            this.side = side;
+            k = label.distanceScale() * shrink;
+            x = ThreadLocalRandom.current().nextDouble(-0.1, 0.1) * k;
+            set(size, punch, y);
             pose(0, 0);
+        }
+
+        private void set(double size, double punch, double y) {
+            this.size = size * k;
+            this.punch = punch;
+            this.y += y * k;
+        }
+
+        /** 피해가 더해졌다. 바뀐 크기는 다음 움직임부터 보인다. */
+        void change(Component text, double size, double punch, double y) {
+            if (!label.alive()) return;
+            label.display.text(text);
+            set(size, punch, y);
+            if (Combat.now() == born) pose(0, 0);
         }
 
         /** 끝났으면 false. */
         boolean tick(long now) {
             int age = (int) (now - born);
-            if (age >= life || !label.alive()) return false;
+            if (age >= LIFE || !label.alive()) return false;
             // 2틱마다 3틱 뒤 모습으로 보낸다. 조금 겹쳐야 끊기지 않는다. 사라질 때는 투명도가 매끄럽게 매 틱 보낸다.
-            if (age >= life * FADE_FROM - 2) pose(Math.min(life, age + 2), 2);
-            else if (age % 2 == 1) pose(Math.min(life, age + 3), 3);
+            if (age >= LIFE * FADE_FROM - 2) pose(Math.min(LIFE, age + 2), 2);
+            else if (age % 2 == 1) pose(Math.min(LIFE, age + 3), 3);
             return true;
         }
 
         private void pose(int t, int duration) {
-            double p = (double) t / life;
-            double arc = 1 - Math.pow((p - 0.42) / 0.42, 2); // 42%에서 가장 높은 포물선
+            double p = (double) t / LIFE;
+            double arc = 1 - Math.pow((p - TOP) / TOP, 2);
             double scale = 1 + (punch - 1) * Math.pow(1 - Math.min(1, t / 5.0), 2);
-            label.fade(x + reach * easeOut(p), y + rise * arc, size * scale, 1 - Math.max(0, (p - FADE_FROM) / (1 - FADE_FROM)), duration);
+            label.fade(x + side * REACH * p, y + RISE * arc, size * scale, 1 - Math.max(0, (p - FADE_FROM) / (1 - FADE_FROM)), duration);
         }
     }
 
