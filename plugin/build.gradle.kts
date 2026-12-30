@@ -1,3 +1,7 @@
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.HexFormat
+
 plugins {
     java
 }
@@ -24,8 +28,41 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
 }
 
+// ---- 모델에서 나오는 그림(HUD 아이콘, 툴팁, 몸에 붙는 장신구). 모델이나 아이템 코드가 바뀌었을 때만 tools/gen_all.py가 다시 만든다 ----
+// 만든 결과와 지문(tools/assets.sha1)을 함께 커밋하므로, 바뀐 것이 없는 컴퓨터에는 파이썬이 없어도 된다.
+val assets by tasks.registering {
+    val stamp = file("tools/assets.sha1")
+    val sources = files(
+        fileTree("models"), fileTree("tools") { include("*.py", "hud/vanilla_hidden.txt") },
+        fileTree("src/main/java") { include("**/items/*.java", "**/augments/*.java") },
+        fileTree("../resourcepack/assets/dungeontrain") { include("models/item/*.json", "textures/item/*.png"); exclude("**/*_worn.json") })
+    val root = projectDir.parentFile
+    fun print(): String {
+        val sha = MessageDigest.getInstance("SHA-1")
+        sources.files.sortedBy { it.relativeTo(root).invariantSeparatorsPath }.forEach { f ->
+            sha.update(f.relativeTo(root).invariantSeparatorsPath.toByteArray())
+            sha.update(f.readBytes().filter { it != 13.toByte() }.toByteArray()) // 윈도우 줄바꿈은 무시한다
+        }
+        return HexFormat.of().formatHex(sha.digest())
+    }
+    doLast {
+        if (stamp.exists() && stamp.readText().trim() == print()) return@doLast
+        val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+        val process = try {
+            ProcessBuilder(python, "tools/gen_all.py").directory(projectDir).redirectErrorStream(true).start()
+        } catch (e: IOException) {
+            throw GradleException("모델이 바뀌어서 그림을 다시 만들어야 하는데 파이썬이 없다. 파이썬 3과 pip install pillow numpy fonttools가 필요하다")
+        }
+        val out = process.inputStream.readBytes().toString(Charsets.UTF_8)
+        if (process.waitFor() != 0) throw GradleException("tools/gen_all.py 실패(파이썬에 pillow, numpy, fonttools가 필요하다)\n$out")
+        logger.lifecycle(out.trim())
+        stamp.writeText(print() + "\n")
+    }
+}
+
 // 플러그인이 플레이어에게 직접 보내는 리소스팩. 내용이 같으면 sha1도 같아야 다시 내려받지 않는다.
 val resourcePack by tasks.registering(Zip::class) {
+    dependsOn(assets)
     from("../resourcepack")
     exclude("**/.*")
     archiveFileName = "resourcepack.zip"
@@ -38,6 +75,7 @@ val resourcePack by tasks.registering(Zip::class) {
 }
 
 tasks.processResources {
+    dependsOn(assets)
     from(resourcePack)
     // 판 기록에 어느 커밋으로 만든 것인지 남긴다
     val commit = providers.exec { commandLine("git", "describe", "--always", "--dirty", "--exclude=*"); isIgnoreExitValue = true }.standardOutput.asText.map { it.trim().ifEmpty { "?" } }

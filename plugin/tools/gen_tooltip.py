@@ -33,7 +33,8 @@ def text_font(name, size, shift):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    shutil.copy(sys.argv[1], DT / "font/gyeolui.ttf")
+    if Path(sys.argv[1]).resolve() != DT / "font/gyeolui.ttf":
+        shutil.copy(sys.argv[1], DT / "font/gyeolui.ttf")
     one = 40 / 3
     for old in (DT / "font").glob("tip_*.json"):
         old.unlink()
