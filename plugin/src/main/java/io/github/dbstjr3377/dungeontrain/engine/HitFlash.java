@@ -186,11 +186,12 @@ public final class HitFlash implements Combat.Listener, Listener {
     private void dress(Flash f, int rgb, boolean all) {
         EntityEquipment eq = f.body.getEquipment();
         if (eq == null) return;
-        Map<EquipmentSlot, ItemStack> worn = suits.computeIfAbsent(rgb, HitFlash::suit);
-        if (!all) {
-            worn = new EnumMap<>(worn);
-            worn.keySet().removeIf(s -> eq.getItem(s).isEmpty());
-        }
+        Map<EquipmentSlot, ItemStack> worn = new EnumMap<>(suits.computeIfAbsent(rgb, HitFlash::suit));
+        if (!all) worn.keySet().removeIf(s -> eq.getItem(s).isEmpty());
+        if (f.body instanceof Player) worn.replaceAll((s, suit) -> {
+            ItemStack flash = Worn.flash(eq.getItem(s), rgb); // 몸에 붙은 장신구는 모양 그대로 색만 바꾼다
+            return flash == null ? suit : flash;
+        });
         if (worn.isEmpty()) return;
         f.dressed = new HashSet<>();
         for (Player p : f.body.getWorld().getPlayers()) {
