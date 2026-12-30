@@ -2,6 +2,8 @@ package io.github.dbstjr3377.dungeontrain.engine;
 
 import io.github.dbstjr3377.dungeontrain.core.DamageInfo;
 import io.github.dbstjr3377.dungeontrain.core.Status;
+import java.util.List;
+import java.util.function.UnaryOperator;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
@@ -20,6 +22,15 @@ final class DamageTextStyle {
     static final TextColor FIXED = TextColor.color(0xFFFFFF);
     static final TextColor EMPOWER = TextColor.color(0xF0C766);
     static final TextColor DODGE = TextColor.color(0xD5DEE8);
+
+    /** 움직이는 숫자의 색 번호. core/text.vsh의 DAMAGE와 순서와 값이 같다. */
+    private static final List<TextColor> MOVING = List.of(NORMAL, CRIT, MEGA, FIXED, EMPOWER, DODGE, element(Status.BURN), element(Status.POISON),
+            element(Status.BLEED), element(Status.SHOCK), element(Status.CHILL));
+
+    /** core/text.vsh가 움직여 줄 글자의 색: 빨강 0xD7은 표시, 초록은 101 + 방향 1비트 + 색 번호 4비트, 파랑은 시작 시각(256틱 안에서). */
+    static TextColor moving(TextColor color, int side, long time) {
+        return TextColor.color(0xD7, 0xA0 | (side > 0 ? 16 : 0) | MOVING.indexOf(color), (int) (time & 255));
+    }
 
     /** 모든 피해 숫자에 곱하는 크기. */
     static final double SCALE = 1.7;
@@ -62,11 +73,11 @@ final class DamageTextStyle {
     }
 
     /** 피해 숫자. pack이 false면 폰트가 없는 화면이라 아이콘을 빼고 기본 글꼴로 만든다. */
-    static Component number(Sum d, boolean pack) {
-        Component c = plain((int) Math.round(d.amount), d.megaCrit ? MEGA : d.crit ? CRIT : d.color, pack);
-        if (pack && d.empowered) c = text(EMPOWER_ICON, EMPOWER, true).append(c);
+    static Component number(Sum d, boolean pack, UnaryOperator<TextColor> paint) {
+        Component c = plain((int) Math.round(d.amount), paint.apply(d.megaCrit ? MEGA : d.crit ? CRIT : d.color), pack);
+        if (pack && d.empowered) c = text(EMPOWER_ICON, paint.apply(EMPOWER), true).append(c);
         if (!d.crit) return c;
-        return text(d.megaCrit ? "MEGACRIT!" : "CRIT!", d.megaCrit ? MEGA : CRIT, pack)
+        return text(d.megaCrit ? "MEGACRIT!" : "CRIT!", paint.apply(d.megaCrit ? MEGA : CRIT), pack)
                 .append(Component.newline()).append(c);
     }
 

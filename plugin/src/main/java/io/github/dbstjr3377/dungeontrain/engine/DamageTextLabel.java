@@ -25,7 +25,7 @@ final class DamageTextLabel {
     /** 불투명도가 128 아래로 내려갔는지. */
     private boolean low;
 
-    DamageTextLabel(Plugin plugin, Player viewer, Location at, Component text, boolean outlined) {
+    DamageTextLabel(Plugin plugin, Player viewer, Location at, Component text, boolean outlined, boolean shadow) {
         this.viewer = viewer;
         this.outlined = outlined;
         at.setYaw(0);
@@ -36,7 +36,7 @@ final class DamageTextLabel {
             t.setBillboard(Display.Billboard.CENTER);
             t.setBrightness(new Display.Brightness(15, 15));
             t.setSeeThrough(true); // 몹과 블록을 모두 그린 뒤에 그려진다
-            t.setShadowed(!outlined);
+            t.setShadowed(shadow);
             t.setBackgroundColor(Color.fromARGB(0));
             t.setLineWidth(10000);
             t.text(text);

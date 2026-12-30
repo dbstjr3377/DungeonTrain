@@ -105,8 +105,12 @@ public final class DamageText implements Combat.Listener, Listener {
 
     @Override
     public void onDodge(DamageInfo d) {
-        for (Player viewer : viewers(d))
-            popup(viewer, d.target, true, Component.text("회피", DamageTextStyle.DODGE), false, 0.11, 1.55, 0, randomSide());
+        for (Player viewer : viewers(d)) {
+            int side = randomSide();
+            boolean moving = assumePack || viewer.hasResourcePack();
+            TextColor color = moving ? DamageTextStyle.moving(DamageTextStyle.DODGE, side, viewer.getWorld().getGameTime()) : DamageTextStyle.DODGE;
+            popup(viewer, d.target, true, Component.text("회피", color), false, moving, 0.11, 1.55, 0, side);
+        }
     }
 
     /** 때린 사람과 맞은 사람. 같은 월드의 가까운 플레이어만. */
@@ -147,6 +151,7 @@ public final class DamageText implements Combat.Listener, Listener {
         final Combatant target;
         final boolean pack;
         final long born = Combat.now();
+        final long time;
         final int side = randomSide();
         DamageTextStyle.Sum fixed, normal;
         final Map<Status, DamageTextStyle.Sum> elements = new EnumMap<>(Status.class);
@@ -157,6 +162,7 @@ public final class DamageText implements Combat.Listener, Listener {
             this.viewer = viewer;
             this.target = target;
             this.pack = pack;
+            time = viewer.getWorld().getGameTime();
         }
 
         void add(DamageInfo d) {
@@ -182,9 +188,9 @@ public final class DamageText implements Combat.Listener, Listener {
 
         private void update(int i, DamageTextStyle.Sum sum, double y) {
             if (Math.round(sum.amount()) < 1) return;
-            Component text = DamageTextStyle.number(sum, pack);
+            Component text = DamageTextStyle.number(sum, pack, pack ? c -> DamageTextStyle.moving(c, side, time) : c -> c);
             double size = sum.size(target.maxHp());
-            if (shown[i] == null) shown[i] = popup(viewer, target, sum.weight() >= 1, text, pack, size, sum.punch(), y, side);
+            if (shown[i] == null) shown[i] = popup(viewer, target, sum.weight() >= 1, text, pack, pack, size, sum.punch(), y, side);
             else shown[i].change(text, size, sum.punch(), y);
         }
     }
@@ -200,7 +206,7 @@ public final class DamageText implements Combat.Listener, Listener {
     // ---- 튀어나오는 숫자 ----
 
     /** 자리가 없어서 띄우지 않았으면 null. */
-    private Popup popup(Player viewer, Combatant hit, boolean major, Component text, boolean pack, double size, double punch, double y, int side) {
+    private Popup popup(Player viewer, Combatant hit, boolean major, Component text, boolean outlined, boolean moving, double size, double punch, double y, int side) {
         int count = popups.size() + totals.size();
         if (!major && count >= MAX_MINOR) return null;
         if (count >= MAX_LABELS) {
@@ -211,28 +217,41 @@ public final class DamageText implements Combat.Listener, Listener {
         boolean self = target == viewer;
         Location at = self ? inFront(viewer, 2.4, 0.95)
                 : target.getLocation().add(0, Math.clamp(target.getHeight() * 0.75, 0.6, 2.4), 0);
-        Popup p = new Popup(new DamageTextLabel(plugin, viewer, at, text, pack), self ? 0.85 : 1, size, punch, y, side);
+        Popup p = new Popup(new DamageTextLabel(plugin, viewer, at, text, outlined, !outlined && !moving), moving, self ? 0.85 : 1, size, punch, y, side);
         popups.add(p);
         return p;
     }
 
+    /**
+     * 튀어 오르는 숫자. 리소스팩이 있으면 서버는 색에 시작 시각과 방향만 담아 한 번 보내고, 움직임과 투명도는 core/text.vsh가
+     * 매 프레임 계산한다. 그래서 서버나 회선이 느려도 끊기지 않는다. 리소스팩이 없는 사람에게만 서버가 자리를 계속 보낸다.
+     */
     private final class Popup {
+        /** 나타날 때 커진 크기가 원래대로 돌아오는 시간(틱). */
+        static final int SETTLE = 4;
         final DamageTextLabel label;
         final double k;
         final double x;
         final int side;
+        final boolean moving;
         final long born = Combat.now();
         double size;
         double punch;
         double y;
 
-        Popup(DamageTextLabel label, double shrink, double size, double punch, double y, int side) {
+        Popup(DamageTextLabel label, boolean moving, double shrink, double size, double punch, double y, int side) {
             this.label = label;
             this.side = side;
+            this.moving = moving;
             k = label.distanceScale() * shrink;
             x = ThreadLocalRandom.current().nextDouble(-0.1, 0.1) * k;
             set(size, punch, y);
-            pose(0, 0);
+            start();
+        }
+
+        private void start() {
+            if (moving) label.animate(x, y, size * punch, 255, 0);
+            else pose(0, 0);
         }
 
         private void set(double size, double punch, double y) {
@@ -246,12 +265,18 @@ public final class DamageText implements Combat.Listener, Listener {
             if (!label.alive()) return;
             label.display.text(text);
             set(size, punch, y);
-            if (Combat.now() == born) pose(0, 0);
+            int age = (int) (Combat.now() - born);
+            if (age == 0) start();
+            else if (moving) label.animate(x, this.y, this.size, 255, Math.max(1, SETTLE - age));
         }
 
         /** 끝났으면 false. */
         boolean tick(long now) {
             int age = (int) (now - born);
+            if (moving) {
+                if (age == 1) label.animate(x, y, size, 255, SETTLE - 1);
+                return age < LIFE + 4 && label.alive(); // 늦게 도착한 만큼 여유를 둔다. 0.8초가 지나면 셰이더가 그리지 않는다
+            }
             if (age >= LIFE || !label.alive()) return false;
             // 2틱마다 3틱 뒤 모습으로 보낸다. 조금 겹쳐야 끊기지 않는다. 사라질 때는 투명도가 매끄럽게 매 틱 보낸다.
             if (age >= LIFE * FADE_FROM - 2) pose(Math.min(LIFE, age + 2), 2);
@@ -305,7 +330,7 @@ public final class DamageText implements Combat.Listener, Listener {
             color = DamageTextStyle.element(d.element);
             popAt = Combat.now();
             label = new DamageTextLabel(plugin, viewer, anchor(viewer),
-                    DamageTextStyle.plain(shown, color, pack), pack);
+                    DamageTextStyle.plain(shown, color, pack), pack, !pack);
             label.display.setTeleportDuration(3);
             label.animate(0, 0, height() * popFrom, 255, 0);
         }
