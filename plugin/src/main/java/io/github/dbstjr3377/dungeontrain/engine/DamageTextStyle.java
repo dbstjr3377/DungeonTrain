@@ -35,7 +35,7 @@ final class DamageTextStyle {
     /** 모든 피해 숫자에 곱하는 크기. */
     static final double SCALE = 1.7;
     private static final double MIN_SIZE = 0.09 * SCALE;
-    private static final double MAX_SIZE = 0.42 * SCALE;
+    private static final double MAX_SIZE = 0.49 * SCALE;
 
     private DamageTextStyle() {}
 
@@ -95,6 +95,6 @@ final class DamageTextStyle {
     /** 숫자 높이(블록, 4블록 거리 기준). 피해의 절대값과 대상 최대 체력에 대한 비율로 정한다. */
     static double size(double amount, double maxHp) {
         double ratio = maxHp <= 0 ? 0 : Math.min(1, amount / maxHp);
-        return Math.clamp((0.085 + 0.026 * Math.log(1 + amount / 4) + 0.075 * Math.sqrt(ratio)) * SCALE, MIN_SIZE, MAX_SIZE);
+        return Math.clamp((0.085 + 0.0312 * Math.log(1 + amount / 4) + 0.09 * Math.sqrt(ratio)) * SCALE, MIN_SIZE, MAX_SIZE);
     }
 }

@@ -109,7 +109,7 @@ public final class DamageText implements Combat.Listener, Listener {
             int side = randomSide();
             boolean moving = assumePack || viewer.hasResourcePack();
             TextColor color = moving ? DamageTextStyle.moving(DamageTextStyle.DODGE, side, viewer.getWorld().getGameTime()) : DamageTextStyle.DODGE;
-            popup(viewer, d.target, true, Component.text("회피", color), false, moving, 0.11, 1.55, 0, side);
+            popup(viewer, d.target, true, Component.text("회피", color), false, moving, 0.11, 1.55, jitter(), 0, side);
         }
     }
 
@@ -153,6 +153,8 @@ public final class DamageText implements Combat.Listener, Listener {
         final long born = Combat.now();
         final long time;
         final int side = randomSide();
+        /** 나눠 띄운 숫자들이 가운데로 정렬되게 같은 값을 쓴다. */
+        final double x = jitter();
         DamageTextStyle.Sum fixed, normal;
         final Map<Status, DamageTextStyle.Sum> elements = new EnumMap<>(Status.class);
         /** 떠 있는 숫자. 둘째 칸은 따로 띄운 속성 피해. */
@@ -190,10 +192,13 @@ public final class DamageText implements Combat.Listener, Listener {
             if (Math.round(sum.amount()) < 1) return;
             Component text = DamageTextStyle.number(sum, pack, pack ? c -> DamageTextStyle.moving(c, side, time) : c -> c);
             double size = sum.size(target.maxHp());
-            if (shown[i] == null) shown[i] = popup(viewer, target, sum.weight() >= 1, text, pack, pack, size, sum.punch(), y, side);
+            if (shown[i] == null) shown[i] = popup(viewer, target, sum.weight() >= 1, text, pack, pack, size, sum.punch(), x, y, side);
             else shown[i].change(text, size, sum.punch(), y);
         }
     }
+
+    /** 연달아 뜨는 숫자가 똑같은 자리에 겹치지 않게 하는 옆 자리(블록). */
+    private static double jitter() { return ThreadLocalRandom.current().nextDouble(-0.1, 0.1); }
 
     private static int randomSide() { return ThreadLocalRandom.current().nextBoolean() ? 1 : -1; }
 
@@ -206,7 +211,7 @@ public final class DamageText implements Combat.Listener, Listener {
     // ---- 튀어나오는 숫자 ----
 
     /** 자리가 없어서 띄우지 않았으면 null. */
-    private Popup popup(Player viewer, Combatant hit, boolean major, Component text, boolean outlined, boolean moving, double size, double punch, double y, int side) {
+    private Popup popup(Player viewer, Combatant hit, boolean major, Component text, boolean outlined, boolean moving, double size, double punch, double x, double y, int side) {
         int count = popups.size() + totals.size();
         if (!major && count >= MAX_MINOR) return null;
         if (count >= MAX_LABELS) {
@@ -217,7 +222,7 @@ public final class DamageText implements Combat.Listener, Listener {
         boolean self = target == viewer;
         Location at = self ? inFront(viewer, 2.4, 0.95)
                 : target.getLocation().add(0, Math.clamp(target.getHeight() * 0.75, 0.6, 2.4), 0);
-        Popup p = new Popup(new DamageTextLabel(plugin, viewer, at, text, outlined, !outlined && !moving), moving, self ? 0.85 : 1, size, punch, y, side);
+        Popup p = new Popup(new DamageTextLabel(plugin, viewer, at, text, outlined, !outlined && !moving), moving, self ? 0.85 : 1, size, punch, x, y, side);
         popups.add(p);
         return p;
     }
@@ -239,12 +244,12 @@ public final class DamageText implements Combat.Listener, Listener {
         double punch;
         double y;
 
-        Popup(DamageTextLabel label, boolean moving, double shrink, double size, double punch, double y, int side) {
+        Popup(DamageTextLabel label, boolean moving, double shrink, double size, double punch, double x, double y, int side) {
             this.label = label;
             this.side = side;
             this.moving = moving;
             k = label.distanceScale() * shrink;
-            x = ThreadLocalRandom.current().nextDouble(-0.1, 0.1) * k;
+            this.x = x * k;
             set(size, punch, y);
             start();
         }
@@ -360,7 +365,7 @@ public final class DamageText implements Combat.Listener, Listener {
         }
 
         private double height() {
-            double s = Math.clamp(DamageTextStyle.size(total, target.maxHp()), 0.13 * DamageTextStyle.SCALE, 0.28 * DamageTextStyle.SCALE);
+            double s = Math.clamp(DamageTextStyle.size(total, target.maxHp()), 0.13 * DamageTextStyle.SCALE, 0.32 * DamageTextStyle.SCALE);
             return s * label.distanceScale();
         }
 
