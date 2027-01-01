@@ -1027,6 +1027,7 @@ def glyph(text, colors):
 
 def build():
     ids = re.findall(r'WeaponDef\("([a-z_]+)"', WEAPONS_JAVA.read_text("utf-8"))
+    ids += re.findall(r'^        add\("([a-z_]+)"', (WEAPONS_JAVA.parent / "WeaponsArt.java").read_text("utf-8"), re.M)
     skills = {f.__name__: f for f in SKILLS}
     known = {i.removesuffix("_2") for i in skills}  # 두 번째 스킬은 없는 무기도 있다
     assert known <= set(ids), f"없는 무기의 스킬 아이콘: {known - set(ids)}"

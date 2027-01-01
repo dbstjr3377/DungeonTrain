@@ -41,7 +41,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.util.Vector;
 
 /**
- * 무기 21개. 수치는 전부 임시값이다.
+ * 무기 21개(나머지는 WeaponsArt). 수치는 전부 임시값이다.
  * 기본 스킬은 우클릭이고, 희귀와 전설은 점프 중 우클릭이나 쉬프트+좌클릭 스킬이 하나 더 있다.
  * F는 보조무기의 기본 스킬이 나가는 키다. 두 번째 스킬은 무기를 들고 있을 때만 쓴다.
  */
