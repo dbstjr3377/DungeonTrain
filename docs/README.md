@@ -15,3 +15,4 @@
 - [x] 인원과 플레이 시간
 - [ ] 센 아이템의 제거나 너프 ([balance/README.md](balance/README.md))
 - [ ] 1차로 만들 아이템 (`items.md`)
+- [ ] 페널티가 시너지로 뒤집히는 아이템 20개 제안, 사용자가 고르기 전 (`items-penalty.md`)
