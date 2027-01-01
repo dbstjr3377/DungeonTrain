@@ -81,18 +81,13 @@ vec4 hudPiece(vec4 tex) {
         vec4 shade = (turn > done) == (kind == 1) ? vec4(0.02, 0.03, 0.08, 0.66) : vec4(1.0, 1.0, 1.0, 0.0);
         return mix(shade, vec4(1.0, 1.0, 1.0, 0.95), edge);
     }
-    if (kind == 2) { // 반짝임. v = 진행도. 가운데 아이콘(24) 바깥으로 테두리가 퍼진다
+    if (kind == 2) { // 반짝임. v = 진행도. 가운데 아이콘(24) 안에서만 번쩍이고 빛이 비스듬히 지나간다
         vec2 d = abs(p - size * 0.5);
         float box = max(d.x, d.y) - 12.0;
         float fade = 1.0 - v;
-        float a = 0.0;
-        if (box < 0.0) {
-            float band = (p.x + p.y) / size * 0.5;           // 비스듬히 지나가는 빛
-            a = 0.85 * fade * fade * fade + 0.8 * fade * (1.0 - smoothstep(0.0, 0.13, abs(band - (0.15 + v * 0.9))));
-        } else {
-            float ring = v * 7.0;
-            a = fade * (1.0 - smoothstep(0.4, 2.2, abs(box - ring)));
-        }
+        if (box >= 0.0) return vec4(0.0);
+        float band = (p.x + p.y) / size * 0.5;
+        float a = 0.85 * fade * fade * fade + 0.8 * fade * (1.0 - smoothstep(0.0, 0.13, abs(band - (0.15 + v * 0.9))));
         return vec4(mix(vec3(1.0), vec3(0.72, 0.93, 1.0), v), clamp(a, 0.0, 1.0));
     }
     float x = p.x / (size < 10.0 ? DUEL_WIDTH : BAR_WIDTH); // 높이가 8인 것은 결투 상대 체력바
