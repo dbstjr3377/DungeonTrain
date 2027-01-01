@@ -1071,6 +1071,9 @@ def main():
     groups = build()
     for group, icons in groups.items():
         (OUT / group).mkdir(parents=True, exist_ok=True)
+        for old in (OUT / group).glob("*.png"):
+            if old.stem not in icons:
+                old.unlink()
         for name, img in icons.items():
             assert set(img.getchannel("A").tobytes()) <= {0, 255}
             img.save(OUT / group / f"{name}.png", optimize=True)

@@ -30,7 +30,5 @@ immortal_armor|armor|#2f3138|#c9a13b|#ff4a4a
 saint_robe|cape|#f7f3e4|#e0bd57|#8fd8ff
 chestplate|armor|#9aa2b0|#6c7482|#8a6a50
 brass_helmet|helmet|#8f7a45|#6e5c33|#b39a5c
-brass_gauntlet|gloves|#b0ad74|#7f7c4e|#e6e6b8
-iron_pauldron|armor|#6f8096|#55647a|#a9bccf
 eye_pendant|necklace|#d86a60|#9c3a34|#f4f1dd
 gold_crown|helmet|#e0a030|#a86c1c|#f0c050

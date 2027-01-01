@@ -4,7 +4,6 @@ import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.ahead;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.alive;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.around;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.bolt;
-import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.closest;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.critHit;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.dash;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.dashThrough;
@@ -46,13 +45,11 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.util.Vector;
 
-/** 아트 세션이 먼저 만든 모델에 맞춰 능력을 붙인 무기 29개. 수치와 능력은 전부 임시값이고, 등급별 기준은 Weapons와 같다. */
+/** 아트 세션이 먼저 만든 모델에 맞춰 능력을 붙인 무기 25개. 수치와 능력은 전부 임시값이고, 등급별 기준은 Weapons와 같다. */
 public final class WeaponsArt {
     private static final Color VIOLET = Color.fromRGB(0x8F7BFF);
     private static final Color INK = Color.fromRGB(0x17161C);
-    private static final Color PLASMA = Color.fromRGB(0x7FF2F0);
     private static final Color LEAF = Color.fromRGB(0x8BD450);
 
     private WeaponsArt() {}
@@ -190,10 +187,6 @@ public final class WeaponsArt {
                     });
                 }));
 
-        add("ninja_blade", "닌자 칼", Rarity.UNCOMMON, 24, 0.42, Shape.ARC, 3.3, 80)
-                .tag(Tag.SPEED, Tag.CRIT).stat(Stat.CRIT_CHANCE, 7).stat(Stat.MOVE_SPEED, 4).knockback(0.1)
-                .skill(rmb("그림자 이동", 9, "7블록 안 가까운 적의 뒤로 순간이동해 260% 피해, 반드시 치명타. 적이 없으면 앞으로 5블록", WeaponsArt::shadowStep));
-
         add("venom_shiv_a", "독 단검", Rarity.UNCOMMON, 24, 0.45, Shape.ARC, 3.3, 85)
                 .tag(Tag.POISON).knockback(0.1)
                 .effect("맞히면 중독 1중첩(4초)\n중독된 적에게 주는 피해 +15%", () -> new Effect() {
@@ -264,26 +257,6 @@ public final class WeaponsArt {
                         t.inflict(self, Status.POISON, 4, 4);
                     });
                 }));
-
-        add("howoo_blade", "괵도 호우(첫 시안)", Rarity.UNCOMMON, 33, 0.6, Shape.ARC, 3.5, 100)
-                .tag(Tag.KATANA, Tag.SKILL).stat(Stat.HASTE, 8).knockback(0.2)
-                .skill(rmb("소나기", 9, "0.2초마다 주변 4.5블록의 적을 내리쳐 4번, 65%씩 피해", self -> rain(self, 4.5, 4, 0.65, null)));
-    }
-
-    /** 가까운 적의 등 뒤로. 벽 너머로는 가지 않는다. */
-    private static void shadowStep(Fighter self) {
-        Location from = self.location();
-        Fx.burst(self.center(), Particle.LARGE_SMOKE, 15, 0.3);
-        List<Combatant> near = closest(self, from, 7, 1);
-        Combatant t = near.isEmpty() ? null : near.getFirst();
-        Vector v = t == null ? Combat.flat(from) : t.location().toVector().subtract(from.toVector()).setY(0);
-        if (v.lengthSquared() < 0.01) v = Combat.flat(from);
-        Location to = reachable(self, v, t == null ? 5 : v.length() + 1.3);
-        if (t != null) to.setDirection(t.location().toVector().subtract(to.toVector()).setY(0));
-        Combat.teleport(self.entity(), to);
-        Fx.sound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.6, 1.6);
-        Fx.sound(to, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1, 1.3);
-        if (t != null && self.distance(t) <= 3.5) critHit(self, List.of(t), 2.6);
     }
 
     /** 반지름 안의 적에게 비처럼 빗줄기를 떨어뜨린다. 한 번에 모두 맞는다. */
@@ -413,29 +386,6 @@ public final class WeaponsArt {
                     hit(self, Combat.line(self, 9, 1.8), 2.6, t -> t.inflict(self, Status.WEAK, 3, Status.MARK_PERCENT));
                 }, Skill.Key.SHIFT_LMB));
 
-        add("tooth_sword", "이빨검", Rarity.RARE, 47, 0.65, Shape.ARC, 4, 110)
-                .tag(Tag.BLEED, Tag.EXECUTE)
-                .effect("맞히면 출혈 1중첩(4초)\n체력 40% 이하인 적에게 피해 +25%", () -> new Effect() {
-                    @Override public void onDealing(Fighter self, DamageInfo d) { if (d.isDirect() && d.target.hpRatio() <= 0.4) d.multiply(1.25); }
-
-                    @Override public void onHit(Fighter self, DamageInfo d) { d.target.inflict(self, Status.BLEED, 4, 1); }
-                })
-                .skill(rmb("물어뜯기", 10, "앞 4.2블록에 260% 피해, 맞히면 최대 체력의 4% 회복", self -> {
-                    Location o = self.location();
-                    Fx.arc(o, 4.2, 90, STEEL);
-                    Fx.arc(o, 3.4, 90, BLOOD_COLOR);
-                    Fx.sound(o, Sound.ENTITY_EVOKER_FANGS_ATTACK, 1, 0.8);
-                    List<Combatant> in = Combat.sector(self, 4.2, 90);
-                    hit(self, in, 2.6);
-                    if (!in.isEmpty()) self.heal(self.maxHp() * 0.04);
-                }))
-                .skill(new Skill("포식", 11, "착지한 곳 4블록에 180% 피해, 출혈 2중첩(4초)", self -> plunge(self, 0.35, BLOOD_COLOR, o -> {
-                    Fx.ring(o, 4, BLOOD_COLOR);
-                    around(o, 2.5, 8, p -> Fx.beam(p, p.clone().add(0, 1, 0), STEEL));
-                    Fx.sound(o, Sound.ENTITY_EVOKER_FANGS_ATTACK, 1, 0.6);
-                    hit(self, Combat.circle(self, o, 4), 1.8, t -> t.inflict(self, Status.BLEED, 4, 2));
-                }), Skill.Key.AIR_RMB));
-
         add("thorn_sword", "가시검", Rarity.RARE, 78, 1.0, Shape.ARC, 4.2, 130)
                 .tag(Tag.TANK, Tag.BLEED).stat(Stat.DEFENSE, 5).knockback(0.4)
                 .effect("공격이나 스킬에 맞으면 때린 적에게\n기본 피해의 30%(0.5초마다)", () -> new Effect() {
@@ -506,35 +456,6 @@ public final class WeaponsArt {
                         t.inflict(self, Status.SHOCK, 4, 1);
                     });
                 }), Skill.Key.AIR_RMB));
-
-        add("plasma_katana", "플라즈마 카타나", Rarity.LEGENDARY, 51, 0.5, Shape.ARC, 4.6, 110)
-                .tag(Tag.KATANA, Tag.SHOCK, Tag.SKILL).element(Status.SHOCK).stat(Stat.HASTE, 12).knockback(0.2)
-                .effect("4번째 공격을 맞힐 때마다 앞 9블록 직선에\n기본 피해의 70% 감전 피해", every(4, 1, self -> {
-                    Fx.line(self.location(), 9, PLASMA);
-                    Fx.sound(self.location(), Sound.BLOCK_BEACON_POWER_SELECT, 0.5, 2);
-                    for (Combatant t : Combat.line(self, 9, 1.4)) Combat.effect(self, t, self.baseDamage() * 0.7, Status.SHOCK);
-                }))
-                .skill(rmb("플라즈마 절단", 12, "앞 10블록 직선을 베어 330% 피해, 남은 빛이 2초 동안 35%씩 4번", self -> {
-                    Location o = self.location();
-                    Fx.line(o, 10, STEEL);
-                    Fx.sound(o, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.4, 2);
-                    List<Combatant> first = Combat.line(self, 10, 1.8);
-                    hit(self, first, 3.3);
-                    repeat(self, 10, 4, 10, i -> {
-                        Set<Combatant> in = new HashSet<>();
-                        Fx.line(o, 10, PLASMA);
-                        for (double r = 1; r <= 10; r += 1.5) in.addAll(Combat.circle(self, ahead(o, r), 0.9));
-                        hit(self, in, 0.35);
-                    });
-                }))
-                .skill(new Skill("과부하", 14, "주변 5블록에 220% 피해, 4초 동안 공격 속도 +30%", self -> {
-                    Location o = self.location();
-                    Fx.ring(o, 5, PLASMA);
-                    around(o, 3.5, 10, p -> Fx.beam(self.center(), p.add(0, 1, 0), PLASMA));
-                    Fx.sound(o, Sound.BLOCK_BEACON_ACTIVATE, 1, 1.8);
-                    self.buff("plasma_katana", Stat.ATTACK_SPEED, 30, 4, 1);
-                    hit(self, Combat.circle(self, o, 5), 2.2, t -> t.inflict(self, Status.SHOCK, 4, 1));
-                }, Skill.Key.SHIFT_LMB));
 
         add("muk", "묵", Rarity.LEGENDARY, 60, 0.6, Shape.ARC, 4.7, 120)
                 .tag(Tag.KATANA, Tag.CRIT, Tag.SKILL).stat(Stat.CRIT_DAMAGE, 25).knockback(0.2)
