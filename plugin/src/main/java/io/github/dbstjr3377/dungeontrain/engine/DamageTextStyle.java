@@ -27,9 +27,10 @@ final class DamageTextStyle {
     private static final List<TextColor> MOVING = List.of(NORMAL, CRIT, MEGA, FIXED, EMPOWER, DODGE, element(Status.BURN), element(Status.POISON),
             element(Status.BLEED), element(Status.SHOCK), element(Status.CHILL));
 
-    /** core/text.vsh가 움직여 줄 글자의 색: 빨강 0xD7은 표시, 초록은 101 + 방향 1비트 + 색 번호 4비트, 파랑은 시작 시각(256틱 안에서). */
+    /** core/text.vsh가 움직여 줄 글자의 색: 빨강 0xD7은 표시, 초록은 101 + 방향 1비트 + 색 번호 4비트, 파랑은 시작 시각(250틱 안에서).
+     * 셰이더가 받는 GameTime은 24000틱마다 0으로 돌아가므로 주기는 24000의 약수여야 한다. 아니면 20분 뒤부터 숫자가 보이지 않는다. */
     static TextColor moving(TextColor color, int side, long time) {
-        return TextColor.color(0xD7, 0xA0 | (side > 0 ? 16 : 0) | MOVING.indexOf(color), (int) (time & 255));
+        return TextColor.color(0xD7, 0xA0 | (side > 0 ? 16 : 0) | MOVING.indexOf(color), (int) Math.floorMod(time, 250L));
     }
 
     /** 모든 피해 숫자에 곱하는 크기. */

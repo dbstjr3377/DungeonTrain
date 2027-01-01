@@ -79,7 +79,7 @@ void main() {
 #ifndef IS_GUI
     ivec3 mark = ivec3(Color.rgb * 255.0 + 0.5);
     if (mark.r == 215 && (mark.g >> 5) == 5 && (mark.g & 15) < 11) {
-        float age = mod(GameTime * 24000.0 - float(mark.b), 256.0);
+        float age = mod(GameTime * 24000.0 - float(mark.b), 250.0); // 24000의 약수여야 한다
         if (age > 200.0) age = 0.0; // 아직 시작 전
         float p = min(age / DAMAGE_LIFE, 1.0), arc = (p - DAMAGE_TOP) / DAMAGE_TOP;
         shift.xy = DAMAGE_JUMP * vec2((mark.g & 16) != 0 ? p : -p, 1.0 - arc * arc); // 화면 기준 오른쪽과 위

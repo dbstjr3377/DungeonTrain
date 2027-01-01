@@ -178,7 +178,7 @@ public final class DamageText implements Combat.Listener, Listener {
             DamageTextStyle.Sum element = elements.values().stream().sorted(Comparator.comparingDouble((DamageTextStyle.Sum x) -> -x.amount()))
                     .reduce(DamageTextStyle.Sum::plus).orElse(null); // 속성끼리는 가장 큰 것의 색
             int types = (fixed == null ? 0 : 1) + (normal == null ? 0 : 1) + elements.size();
-            boolean split = types > MAX_TYPES;
+            boolean split = types > MAX_TYPES && (fixed != null || normal != null); // 속성뿐이면 나눌 것이 없다
             DamageTextStyle.Sum all = null;
             for (DamageTextStyle.Sum x : new DamageTextStyle.Sum[] {fixed, split ? null : element, normal})
                 if (x != null) all = all == null ? x : all.plus(x);
