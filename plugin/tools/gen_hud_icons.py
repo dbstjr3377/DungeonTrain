@@ -1069,6 +1069,7 @@ def main():
     parser.add_argument("--preview", type=Path, help="6배 확대 미리보기 PNG를 저장할 경로")
     args = parser.parse_args()
     groups = build()
+    offhands = re.findall(r'OffhandDef\("([a-z_]+)"', (WEAPONS_JAVA.parent / "Offhands.java").read_text("utf-8"))
     shots = PLUGIN / "catalog/icons"  # 도감에 쓰는 아이템 그림 전부
     shots.mkdir(exist_ok=True)
     models = {p.stem for p in (ASSETS / "models/item").glob("*.json") if not p.stem.endswith(("_worn", "_stance"))}
@@ -1080,7 +1081,7 @@ def main():
     for group, icons in groups.items():
         (OUT / group).mkdir(parents=True, exist_ok=True)
         for old in (OUT / group).glob("*.png"):
-            if old.stem not in icons:
+            if old.stem not in icons and old.stem not in offhands:  # 보조무기 스킬 그림은 따로 넣어 둔 것이다
                 old.unlink()
         for name, img in icons.items():
             assert set(img.getchannel("A").tobytes()) <= {0, 255}

@@ -10,5 +10,5 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FONT = str(HERE.parents[1] / "resourcepack/assets/dungeontrain/font/gyeolui.ttf")
 
-for script, *args in (["gen_models"], ["gen_hud_icons"], ["gen_hud", FONT], ["gen_tooltip", FONT], ["gen_worn"]):
+for script, *args in (["gen_models"], ["gen_grips"], ["gen_hud_icons"], ["gen_hud", FONT], ["gen_tooltip", FONT], ["gen_worn"]):
     subprocess.run([sys.executable, str(HERE / f"{script}.py"), *args], check=True)
