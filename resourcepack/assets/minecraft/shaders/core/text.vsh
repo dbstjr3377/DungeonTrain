@@ -42,7 +42,7 @@ const float TRAIL_WAIT = 2.0, TRAIL_TICKS = 4.0;
 
 float easeOutSine(float x) { return sin(clamp(x, 0.0, 1.0) * 1.57079633); }
 
-// DungeonTrain: 주무기를 바꿔 드는 움직임. motion은 플러그인 HudOverlay의 CARD_OUT..SLIDE_RIGHT, start는 시작 시각(월드 시간 16틱 안에서).
+// DungeonTrain: 주무기를 바꿔 드는 움직임. motion은 플러그인 HudOverlay의 CARD_OUT..SKILL_IN, start는 시작 시각(월드 시간 16틱 안에서).
 // 돌려주는 값은 앞자리에서 떨어진 거리(xy)와 투명도(z). 두 장이 서로 비켜 가도록 조금 휘어서 움직인다.
 vec3 swapMotion(int motion, float start, int kind, int value) {
     float age = mod(GameTime * 24000.0 - start, 16.0);
@@ -50,16 +50,12 @@ vec3 swapMotion(int motion, float start, int kind, int value) {
     float p = easeOutSine(age / SWAP_TICKS);
     float bow = sin(p * 3.14159265);
     float fade = 1.0;
-    if (motion == 4) fade = p;
-    if (motion == 5) fade = 1.0 - p;
-    if (motion < 4 && kind == 0 && value == 1) fade = clamp(p * 2.0 - 1.0, 0.0, 1.0); // 겹쳐 둔 앞뒤 그림이 동시에 보이지 않게 반씩 나눈다
-    if (motion < 4 && kind == 0 && value == 2) fade = clamp(1.0 - p * 2.0, 0.0, 1.0);
+    if (kind == 0 && value == 1) fade = clamp(p * 2.0 - 1.0, 0.0, 1.0); // 겹쳐 둔 앞뒤 그림이 동시에 보이지 않게 반씩 나눈다
+    if (kind == 0 && value == 2) fade = clamp(1.0 - p * 2.0, 0.0, 1.0);
     vec2 back = motion < 2 ? vec2(22.0, -20.0) : vec2(14.0, -14.0);
     vec2 at = vec2(0.0);
     if (motion == 0 || motion == 2) at = back * p + vec2(5.0, 5.0) * bow;
     if (motion == 1 || motion == 3) at = back * (1.0 - p) - vec2(12.0, 12.0) * bow;
-    if (motion == 6) at.x = 34.0 * (1.0 - p);
-    if (motion == 7) at.x = -34.0 * (1.0 - p);
     return vec3(at, fade);
 }
 #else
@@ -138,11 +134,11 @@ void main() {
         float wave = 0.5 + 0.5 * sin(GameTime * 24000.0 * 6.2831853 / 24.0);
         hudValue *= 1.0 - 0.35 * hudValue * wave;
     }
-    // 빨강 218~249는 바꿔 드는 중인 조각. 항상 화면 오른쪽 끝 기준이고, 초록의 8은 움직임 번호의 윗자리다.
+    // 빨강 218~249는 바꿔 드는 중인 조각. 항상 화면 오른쪽 끝 기준이다.
     if (c.r >= 218 && c.r < 250 && c.g >= 64 && c.g < 80) {
         hud = ivec2((c.g & 7) + 1, c.b);
         int code = c.r - 218;
-        vec3 m = swapMotion((code >> 3) + ((c.g & 8) >> 1), float((code & 7) * 2), c.g & 7, c.b);
+        vec3 m = swapMotion(code >> 3, float((code & 7) * 2), c.g & 7, c.b);
         float width = 2.0 / ProjMat[0][0];
         pos.x += width - floor(width * 0.5) + m.x;
         pos.y += m.y;

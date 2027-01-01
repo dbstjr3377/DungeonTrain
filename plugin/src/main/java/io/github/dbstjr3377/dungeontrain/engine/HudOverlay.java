@@ -46,9 +46,9 @@ final class HudOverlay {
 
     /**
      * 주무기를 바꿔 들 때 카드와 스킬이 자리를 바꾸는 움직임. 셰이더(core/text.vsh)가 월드 시간을 보고 매 프레임 그린다.
-     * 글자는 모두 앞자리(SLIDE는 새 자리)에 놓고, 거기서 얼마나 떨어져 있는지는 셰이더가 정한다.
+     * 글자는 모두 앞자리에 놓고, 거기서 얼마나 떨어져 있는지는 셰이더가 정한다.
      */
-    private static final int CARD_OUT = 0, CARD_IN = 1, SKILL_OUT = 2, SKILL_IN = 3, STAY_IN = 4, STAY_OUT = 5, SLIDE_LEFT = 6, SLIDE_RIGHT = 7;
+    private static final int CARD_OUT = 0, CARD_IN = 1, SKILL_OUT = 2, SKILL_IN = 3;
     /** 바꾸는 데 걸리는 틱. 셰이더의 SWAP_TICKS와 같다. */
     private static final int SWAP_TICKS = 6;
     /** 셰이더가 매 프레임 계산하는 값을 담은 색의 빨강과 초록 시작점. 18비트를 6, 4, 8비트로 나눠 담는다. */
@@ -129,7 +129,7 @@ final class HudOverlay {
             move(x);
             TextColor c = motion < 0
                     ? TextColor.color(254 - row, 64 + kind + (right ? 8 : 0), Math.clamp(value, 0, 255))
-                    : TextColor.color(218 + (motion & 3) * 8 + slot, 64 + kind + (motion >> 2) * 8, Math.clamp(value, 0, 255));
+                    : TextColor.color(218 + motion * 8 + slot, 64 + kind, Math.clamp(value, 0, 255));
             out.append(Component.text(g.text, Style.style().font(font).color(c).build()));
             cursor += g.width + 1; // 비트맵 글자는 폭 뒤에 한 칸이 붙는다
             return g.width;
@@ -347,9 +347,12 @@ final class HudOverlay {
                 t.image(WEAPON_FONT, "card", card + 22, true);
                 t.image(WEAPON_FONT, "weapon_" + off.def.id, card + 28, true);
                 t.image(WEAPON_FONT, "card_shade", card + 22, true);
-                Skill s = ((WeaponDef) off.def).skill;
                 t.row = LIFT_SKILL;
-                if (s != null) drawSkill(t, f, st, now, time, off, s, x + 14, false, true);
+                int at = x + 14;
+                for (Skill s : ((WeaponDef) off.def).skills) {
+                    drawSkill(t, f, st, now, time, off, s, at, false, true);
+                    at -= SKILL_PITCH;
+                }
                 t.row = 0;
             }
             t.image(WEAPON_FONT, "card", card, true);
@@ -362,10 +365,9 @@ final class HudOverlay {
             }
         }
         if (f.offhand[0] != null) {
-            int skills = ((WeaponDef) w.def).skills.size(), before = swapping ? ((WeaponDef) off.def).skills.size() : skills;
-            if (skills != before) t.motion = skills > before ? SLIDE_LEFT : SLIDE_RIGHT;
+            // 두 무기 중 스킬이 많은 쪽에 맞춘다. 그래야 바꿔 들어도 제자리에 있고, 뒤에 있는 스킬과 겹치지 않는다
+            int skills = Math.max(((WeaponDef) w.def).skills.size(), off == null ? 0 : ((WeaponDef) off.def).skills.size());
             drawSkill(t, f, st, now, time, f.offhand[0], ((OffhandDef) f.offhand[0].def).skill, x - skills * SKILL_PITCH, true, false);
-            t.motion = -1;
         }
     }
 
@@ -375,7 +377,7 @@ final class HudOverlay {
         t.image(WEAPON_FONT, "card", card, true);
         t.image(WEAPON_FONT, "weapon_" + w.def.id, card + 6, true);
         t.fading(WEAPON_FONT, "card_shade", card, FADE_IN);
-        swapSkills(t, f, st, now, time, w, x, SKILL_OUT, STAY_OUT);
+        swapSkills(t, f, st, now, time, w, x, SKILL_OUT);
     }
 
     /** 새로 든 무기가 앞으로 나온다. */
@@ -384,15 +386,14 @@ final class HudOverlay {
         t.image(WEAPON_FONT, "card", card, true);
         t.image(WEAPON_FONT, "weapon_" + w.def.id, card + 6, true);
         t.fading(WEAPON_FONT, "card_shade", card, FADE_OUT);
-        swapSkills(t, f, st, now, time, w, x, SKILL_IN, STAY_IN);
+        swapSkills(t, f, st, now, time, w, x, SKILL_IN);
     }
 
-    /** 첫 스킬은 카드와 함께 움직이고, 뒤에 있을 때 안 보이는 나머지는 제자리에서 나타나거나 사라진다. */
-    private static void swapSkills(Painter t, Fighter f, State st, long now, long time, ItemInstance w, int x, int first, int rest) {
-        t.motion = first;
+    /** 스킬은 몇 개든 모두 카드와 함께 움직인다. */
+    private static void swapSkills(Painter t, Fighter f, State st, long now, long time, ItemInstance w, int x, int motion) {
+        t.motion = motion;
         for (Skill s : ((WeaponDef) w.def).skills) {
             drawSkill(t, f, st, now, time, w, s, x, true, false);
-            t.motion = rest;
             x -= SKILL_PITCH;
         }
         t.motion = -1;
@@ -413,9 +414,8 @@ final class HudOverlay {
         if (behind || out || in) t.fading(SKILL_FONT, "skill_shade", x + 2, back);
         if (left > 0) {
             sweep(t, SKILL_FONT, behind ? "sweep24_up" : "sweep24", "sweep24", x + 2, true, SWEEP, left, Math.max(left, f.skillCooldownTotal(s)), time);
+            // 들지 않은 무기는 숫자 없이 어둡게만 둔다
             if (!behind) t.number(SKILL_FONT, "sec_", left >= 20 ? String.valueOf((left + 19) / 20) : String.format("%.1f", left / 20.0), x + 14, 1, true, front);
-            // 뒤에 있으면 가리지 않는 오른쪽에 쓴다
-            if (behind || out || in) t.number(SKILL_FONT, "sec_", String.valueOf((left + 19) / 20), x + 21, 1, true, back);
         }
         t.image(SKILL_FONT, "skill_frame", x, true);
         long age = now - seen[1];
