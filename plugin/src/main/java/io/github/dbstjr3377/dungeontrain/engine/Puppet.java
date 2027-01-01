@@ -17,17 +17,12 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.util.Transformation;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 /**
  * 모션이 있는 무기로 자세를 잡거나 동작({@link Fighter.Act})을 하는 동안, 몸을 숨기고 아이템 디스플레이로 만든 몸이 대신 움직인다.
  * 몸의 각 부분은 플레이어 스킨의 색을 그대로 쓴다. 1인칭인 본인에게는 보이지 않는다.
  */
 final class Puppet {
-    /** 바닐라가 플레이어를 그리는 크기. */
-    private static final float SCALE = 0.9375f;
     private static final double WALKING = 0.02;
 
     private static final Map<UUID, Puppet> ACTIVE = new HashMap<>();
@@ -117,16 +112,10 @@ final class Puppet {
         }
         BodySkin skin = BodySkin.of(player);
         if (skin != worn) paint(flash); // 스킨을 늦게 받았으면 그때 갈아입는다
-        Quaternionf turn = new Quaternionf().rotateY((float) Math.toRadians(180 - at.getYaw()));
         for (int i = 0; i < parts.length; i++) {
-            int o = i * 7;
-            Vector3f pos = turn.transform(new Vector3f(frame[o], frame[o + 1], frame[o + 2])).sub(0, (float) player.getHeight(), 0);
-            // 아이템 디스플레이는 아이템을 180도 돌려서 그린다
-            Quaternionf rot = new Quaternionf(turn).mul(new Quaternionf(frame[o + 3], frame[o + 4], frame[o + 5], frame[o + 6])).rotateY((float) Math.PI);
-            float s = i >= motion.bones.size() - 1 ? SCALE * motion.bladeScale : SCALE;
             ItemDisplay d = parts[i];
             d.setInterpolationDelay(0);
-            d.setTransformation(new Transformation(pos, rot, new Vector3f(s), new Quaternionf()));
+            d.setTransformation(motion.pose(frame, i, player, at.getYaw(), false));
             if (d.getVehicle() != player) player.addPassenger(d);
         }
     }
