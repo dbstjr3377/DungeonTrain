@@ -21,7 +21,7 @@ public final class Hud {
     static final int GEAR_SLOT = 8;
 
     /** 칸에 넣은 아이템. 그대로면 다시 만들지도 넣지도 않는다(다시 넣으면 클라이언트 쿨타임이 흔들린다). */
-    private record Slot(UUID uid, int level, boolean stance, ItemStack stack) {}
+    private record Slot(UUID uid, int level, boolean stance, boolean hidden, ItemStack stack) {}
 
     private static final Map<UUID, Slot[]> SHOWN = new HashMap<>();
     private static ItemStack gear;
@@ -45,8 +45,9 @@ public final class Hud {
                 continue;
             }
             boolean stance = w == f.weapon() && ((WeaponDef) w.def).stanceModel && f.inStance();
-            if (old == null || !old.uid.equals(w.uid) || old.level != w.level || old.stance != stance)
-                shown[i] = new Slot(w.uid, w.level, stance, ItemRenderer.weapon(f, w, stance));
+            boolean hidden = w == f.weapon() && Puppet.hides(f);
+            if (old == null || !old.uid.equals(w.uid) || old.level != w.level || old.stance != stance || old.hidden != hidden)
+                shown[i] = new Slot(w.uid, w.level, stance, hidden, ItemRenderer.weapon(f, w, stance, hidden));
             put(p, i, shown[i].stack);
         }
         put(p, GEAR_SLOT, gear());

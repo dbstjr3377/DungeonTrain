@@ -33,14 +33,15 @@ public final class ItemRenderer {
 
     private ItemRenderer() {}
 
-    /** 손에 드는 무기. 공격 쿨타임과 사거리 컴포넌트가 들어간다. */
-    public static ItemStack weapon(Fighter f, ItemInstance item, boolean stance) {
+    /** 손에 드는 무기. 공격 쿨타임과 사거리 컴포넌트가 들어간다. hidden이면 3인칭 손에서만 안 보인다(모션이 무기를 따로 그린다). */
+    public static ItemStack weapon(Fighter f, ItemInstance item, boolean stance, boolean hidden) {
         WeaponDef w = (WeaponDef) item.def;
         // 클라이언트는 손에 든 아이템의 종류가 바뀌어야 공격 쿨타임을 처음부터 다시 센다.
         // 그래서 옆 칸 무기끼리는 바탕 재료를 다르게 한다. 겉모습은 ITEM_MODEL이라 같다.
         boolean odd = java.util.Arrays.asList(f.weapons).indexOf(item) % 2 == 1;
         ItemStack s = icon(odd ? Material.FLINT : Material.PAPER, item.def, item.stats(), item.level);
-        if (stance) s.setData(DataComponentTypes.ITEM_MODEL, Key.key("dungeontrain", w.id + "_stance"));
+        if (stance || hidden)
+            s.setData(DataComponentTypes.ITEM_MODEL, Key.key("dungeontrain", (hidden ? "hidden/" : "") + w.id + (stance ? "_stance" : "")));
         // 손에 들 때 핫바 위에 뜨는 이름은 HUD와 겹치므로 이름을 비우고 설명 첫 줄로 옮긴다.
         List<Component> lore = new ArrayList<>();
         lore.add(s.effectiveName().decoration(TextDecoration.ITALIC, false));

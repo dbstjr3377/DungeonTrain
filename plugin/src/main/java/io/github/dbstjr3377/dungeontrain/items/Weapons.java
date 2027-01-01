@@ -207,7 +207,8 @@ public final class Weapons {
 
     /**
      * 거합. 우클릭하면 칼을 넣고 자세를 잡는다. 2초 안에 좌클릭이면 횡베기, 우클릭이면 종베기.
-     * 칼을 넣을 때와 벨 때 모두 짧은 선딜레이가 있다.
+     * 칼을 넣을 때와 벨 때 모두 짧은 선딜레이가 있다. 벤 뒤 칼을 멈춘 동안까지는 끊을 수 없고, 거두는 동작은 다른 무기의 스킬로 끊을 수 있다.
+     * act의 틱 수는 motions/uchigatana.json의 길이와 맞춘다.
      */
     private static void iaiStance(Fighter self) {
         Fx.sound(self.location(), Sound.ITEM_ARMOR_EQUIP_IRON, 0.9, 1.7);
@@ -216,6 +217,7 @@ public final class Weapons {
     }
 
     private static void iaiAcross(Fighter self) {
+        self.act("across", 13, 26);
         Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 2);
         later(self, 4, () -> {
             Location o = self.location();
@@ -227,6 +229,7 @@ public final class Weapons {
     }
 
     private static void iaiDown(Fighter self) {
+        self.act("down", 17, 32);
         Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 1.6);
         later(self, 7, () -> {
             Location o = self.location();

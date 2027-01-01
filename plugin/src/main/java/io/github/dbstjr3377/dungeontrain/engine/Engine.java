@@ -66,8 +66,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 /** 플레이어 입력(공격, 스킬), 바닐라 전투 차단, 체력 표시, 매 틱 처리. */
 public final class Engine implements Listener, Combat.Listener {
     /** 클라이언트와 서버의 시간 오차로 이만큼 이른 공격은 받아 준다(틱). 다음 공격 시각은 당겨지지 않는다. */
-    /** 자세에서 기술을 쓴 뒤 다음 공격 쿨타임이 돌기 시작할 때까지(틱). 기술의 선딜레이만큼. */
-    private static final int STANCE_RECOVERY = 7;
+    /** 끊을 수 없는 동작이 끝나기 전 이 안에 누른 무기 교체와 스킬은 끝나는 순간에 나간다(틱). */
+    private static final int CANCEL_BUFFER = 6;
     private static final int EARLY_TICKS = 2;
     /** 그보다 더 이르면(서버 렉) 이 안에서는 버리지 않고 준비되는 순간에 나가게 미룬다. */
     private static final int QUEUE_TICKS = 6;
@@ -76,7 +76,7 @@ public final class Engine implements Listener, Combat.Listener {
 
     /** 접속해 있는 참가자 한 명의 표시 상태. */
     private static final class State {
-        boolean stance;
+        boolean stance, hidden;
         final Fighter fighter;
         final Player player;
         long cooldown;
@@ -86,6 +86,9 @@ public final class Engine implements Listener, Combat.Listener {
         /** 마지막 우클릭 입력. 누르고 있으면 클라이언트가 4틱마다 다시 보낸다. */
         long lastRight = -100;
         boolean castThisPress;
+        /** 동작이 끝나기 직전에 눌러 둔 무기 칸(-1이면 없음)과 스킬. */
+        int wantSlot = -1;
+        boolean wantCast;
 
         State(Fighter fighter, Player player) {
             this.fighter = fighter;
@@ -136,6 +139,7 @@ public final class Engine implements Listener, Combat.Listener {
             if (t % 5 == 0) Hud.refresh(f);
             // 리소스팩이 없는 사람에게는 글자로만 보여준다.
             HeadBar.tick(plugin, f, p);
+            Puppet.tick(plugin, f, p);
             DuelBar.tick(f, p);
             if (p.hasResourcePack()) HudOverlay.tick(f, p);
             else if (t % 5 == 0 && !f.dead) Hud.actionBar(f, p);
@@ -145,6 +149,7 @@ public final class Engine implements Listener, Combat.Listener {
             Hud.clear(s.fighter.uuid, s.player);
             HudOverlay.forget(s.fighter.uuid);
             HeadBar.forget(s.fighter.uuid);
+            Puppet.forget(s.fighter.uuid);
             DuelBar.forget(s.fighter.uuid);
             if (s.player != null) s.player.sendActionBar(Component.empty());
             resetVanilla(s.player);
@@ -170,7 +175,7 @@ public final class Engine implements Listener, Combat.Listener {
         Player p = s.player;
         boolean stunned = !f.dead && f.has(Status.STUN);
         base(p, Attribute.MOVEMENT_SPEED,
-                f.dead ? 0.1 : 0.1 * Math.max(0.1, 1 + f.stat(Stat.MOVE_SPEED) / 100) * f.statusSpeed());
+                f.dead ? 0.1 : 0.1 * Math.max(0.1, 1 + f.stat(Stat.MOVE_SPEED) / 100) * f.statusSpeed() * f.actSpeed());
         base(p, Attribute.JUMP_STRENGTH, stunned ? 0 : 0.42);
 
         long cd = cooldown(f);
@@ -181,13 +186,16 @@ public final class Engine implements Listener, Combat.Listener {
         // 기절 중에는 쿨타임이 차지 않은 것으로 보이게 해서 팔도 휘두르지 못하게 한다
         // 자세를 잡고 있으면 언제든 좌클릭으로 기술을 쓸 수 있어야 한다
         boolean stance = f.inStance();
-        if (stance != s.stance) {
+        boolean hidden = Puppet.hides(f);
+        if (stance != s.stance || hidden != s.hidden) {
             s.stance = stance;
+            s.hidden = hidden;
             Hud.refresh(f);
         }
         base(p, Attribute.ATTACK_SPEED, stunned ? 0.01 : stance ? 100 : 20.0 / cd);
         if (f.dead) {
-            s.queued = false;
+            s.queued = s.wantCast = false;
+            s.wantSlot = -1;
             return;
         }
 
@@ -197,6 +205,11 @@ public final class Engine implements Listener, Combat.Listener {
         if (p.getAbsorptionAmount() != absorb) p.setAbsorptionAmount(absorb);
         if (p.getInventory().getHeldItemSlot() != f.activeWeapon) p.getInventory().setHeldItemSlot(f.activeWeapon);
 
+        if (f.lockedTicks() == 0) {
+            switchWanted(s);
+            if (s.wantCast && castHeld(f)) s.castThisPress = true;
+            s.wantCast = false;
+        }
         if (s.queued && t >= f.attackReadyAt - EARLY_TICKS) {
             s.queued = false;
             tryAttack(f);
@@ -233,9 +246,10 @@ public final class Engine implements Listener, Combat.Listener {
         if (p == null || item == null || f.dead || f.has(Status.STUN) || p.getGameMode() == GameMode.SPECTATOR) return;
         long now = Combat.now();
         if (f.strike(false)) {
-            f.attackReadyAt = now + STANCE_RECOVERY + f.attackCooldownTicks((WeaponDef) item.def);
+            f.attackReadyAt = Math.max(f.attackReadyAt, now + f.attackCooldownTicks((WeaponDef) item.def));
             return;
         }
+        if (f.act() != null) return;
         long early = f.attackReadyAt - now;
         if (early > EARLY_TICKS) {
             State s = STATES.get(f.uuid);
@@ -312,13 +326,22 @@ public final class Engine implements Listener, Combat.Listener {
         s.lastRight = now;
         if (!held) s.castThisPress = false;
         if (s.castThisPress) return;
-        // 떠 있을 때는 점프 스킬이 먼저다. 없거나 쿨타임이면 기본 스킬이 나간다.
+        long locked = f.lockedTicks();
+        if (locked > 0) {
+            if (!held && locked <= CANCEL_BUFFER) s.wantCast = true;
+            return;
+        }
+        switchWanted(s); // 잠금이 풀린 틱에는 눌러 둔 교체보다 스킬 입력이 먼저 올 수 있다
         boolean stance = f.inStance();
-        boolean done = !s.player.isOnGround() && f.castSkill(Skill.Key.AIR_RMB) || f.castSkill();
-        if (!done) return;
-        if (stance) f.attackReadyAt = now + STANCE_RECOVERY + f.attackCooldownTicks((WeaponDef) f.weapon().def);
+        if (!castHeld(f)) return;
+        if (stance) f.attackReadyAt = Math.max(f.attackReadyAt, now + f.attackCooldownTicks((WeaponDef) f.weapon().def));
         s.lastCast = now;
         s.castThisPress = true;
+    }
+
+    /** 떠 있을 때는 점프 스킬이 먼저다. 없거나 쿨타임이면 기본 스킬이 나간다. */
+    private static boolean castHeld(Fighter f) {
+        return !f.player().isOnGround() && f.castSkill(Skill.Key.AIR_RMB) || f.castSkill();
     }
 
     // ---- 입력 ----
@@ -350,7 +373,10 @@ public final class Engine implements Listener, Combat.Listener {
     public void onRecipe(org.bukkit.event.player.PlayerRecipeDiscoverEvent e) { e.setCancelled(true); }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent e) { STATES.remove(e.getPlayer().getUniqueId()); }
+    public void onQuit(PlayerQuitEvent e) {
+        STATES.remove(e.getPlayer().getUniqueId());
+        Puppet.forget(e.getPlayer().getUniqueId());
+    }
 
     @EventHandler
     public void onArmSwing(PlayerArmSwingEvent e) {
@@ -389,6 +415,13 @@ public final class Engine implements Listener, Combat.Listener {
         if (f == null) return;
         int n = Math.min(f.weapons.length, Hud.GEAR_SLOT);
         int to = e.getNewSlot();
+        long locked = f.lockedTicks();
+        if (locked > 0) { // 끊을 수 없는 동작 중에는 무기를 바꾸지 못한다
+            e.setCancelled(true);
+            State s = STATES.get(f.uuid);
+            if (s != null && locked <= CANCEL_BUFFER && to < n) s.wantSlot = to;
+            return;
+        }
         if (to >= n) {
             State s = STATES.get(f.uuid);
             boolean fighting = s != null && Combat.now() - s.lastCombat < RECENT_COMBAT_TICKS;
@@ -410,12 +443,22 @@ public final class Engine implements Listener, Combat.Listener {
         Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline()) Menus.openGear(p); });
     }
 
+    /** 동작이 끝나기 직전에 눌러 둔 무기로 바꾼다. */
+    private void switchWanted(State s) {
+        int to = s.wantSlot;
+        s.wantSlot = -1;
+        if (to < 0 || to == s.fighter.activeWeapon) return;
+        s.player.getInventory().setHeldItemSlot(to);
+        if (s.fighter.activeWeapon != to) switchWeapon(s.fighter, to);
+    }
+
     private void switchWeapon(Fighter f, int slot) {
         f.activeWeapon = slot;
         f.attackCount = 0;
         f.refresh();
         long cd = cooldown(f);
-        f.attackReadyAt = Combat.now() + cd;
+        Fighter.Act a = f.act();
+        f.attackReadyAt = Math.max(Combat.now() + cd, a == null ? 0 : a.end());
         State s = STATES.get(f.uuid);
         if (s == null) return;
         s.queued = false;

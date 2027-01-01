@@ -416,6 +416,13 @@ public final class Fighter extends Combatant {
     /** owner는 스킬이 붙은 아이템(쿨타임), w는 피해를 계산할 주무기. */
     private boolean cast(ItemInstance owner, ItemInstance w, Skill s) {
         if (dead || s == null || has(Status.STUN) || skillCooldownLeft(owner, s) > 0) return false;
+        if (inStance() && stance.queued != null) return false;
+        Act a = act();
+        if (a != null) { // 베는 중에는 아무 스킬도 못 쓰고, 후딜레이는 다른 무기의 스킬로만 끊는다
+            if (Combat.now() < a.cancelAt || owner == a.weapon) return false;
+            act = null;
+            attackReadyAt = Math.min(attackReadyAt, Combat.now() + attackCooldownTicks((WeaponDef) w.def));
+        }
         skillReadyAt.put(skillId(owner, s), Combat.now() + skillCooldownTotal(s));
         lastSkill = s;
         lastSkillWeapon = w;
@@ -433,7 +440,7 @@ public final class Fighter extends Combatant {
     private static final class Stance {
         final ItemInstance weapon;
         final Skill attack, use;
-        final long readyAt, until;
+        final long start = Combat.now(), readyAt, until;
         Skill queued;
 
         Stance(ItemInstance weapon, Skill attack, Skill use, long readyAt, long until) {
@@ -447,6 +454,8 @@ public final class Fighter extends Combatant {
 
     private Stance stance;
     private static final String STANCE_BUFF = "stance";
+    /** 자세를 잡은 동안의 이동 속도. 55% 둔화. */
+    private static final double STANCE_SPEED = 0.45;
 
     /** 든 무기로 자세를 잡는다. draw초 동안은 자세를 잡는 중이라 눌러 둔 기술이 그 뒤에 나간다. */
     public void takeStance(double draw, double hold, Skill attack, Skill use) {
@@ -483,6 +492,45 @@ public final class Fighter extends Combatant {
             fire(e -> e.onSkill(this));
         });
     }
+
+    // ---- 동작 ----
+
+    /**
+     * 몸을 쓰는 긴 공격. cancelAt까지는 다른 행동으로 끊을 수 없고, 그 뒤 end까지의 후딜레이는 다른 무기의 스킬로만 끊긴다.
+     * clip은 모션 이름. 시각은 모두 틱.
+     */
+    public record Act(ItemInstance weapon, String clip, long start, long cancelAt, long end) {}
+
+    private Act act;
+
+    /** 지금 스킬을 쓰는 무기로 동작을 시작한다. 끝날 때까지 평타도 못 쓴다. */
+    public void act(String clip, int cancelAfter, int length) {
+        long now = Combat.now();
+        act = new Act(skillWeapon(), clip, now, now + cancelAfter, now + length);
+        attackReadyAt = Math.max(attackReadyAt, act.end);
+    }
+
+    /** 하고 있는 동작. 죽거나 기절하거나 그 무기를 빼면 끝난다. 없으면 null. */
+    public Act act() {
+        if (act != null && (dead || Combat.now() >= act.end || has(Status.STUN) || !equipped().contains(act.weapon))) act = null;
+        return act;
+    }
+
+    /** 끊을 수 없는 동작이 얼마나 남았는지(틱). 0이면 끊을 수 있다. 자세에서 기술을 눌러 두고 아직 안 나갔으면 길게 본다. */
+    public long lockedTicks() {
+        if (inStance() && stance.queued != null) return 100;
+        Act a = act();
+        return a == null ? 0 : Math.max(0, a.cancelAt - Combat.now());
+    }
+
+    /** 자세를 잡은 시각. 자세가 아니면 -1. */
+    public long stanceStart() { return inStance() ? stance.start : -1; }
+
+    /** 자세를 잡은 무기. 자세가 아니면 null. */
+    public ItemInstance stanceWeapon() { return inStance() ? stance.weapon : null; }
+
+    /** 자세를 잡고 있거나 동작 중이면 느려진다. */
+    public double actSpeed() { return inStance() || act() != null ? STANCE_SPEED : 1; }
 
     private void endStance() {
         stance = null;
