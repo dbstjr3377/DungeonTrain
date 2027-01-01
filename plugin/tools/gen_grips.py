@@ -32,6 +32,15 @@ def turn(rot, v):
     return v
 
 
+def curve(elements):
+    """칼끝이 손잡이보다 얼마나 위(z+)로 휘었는지. 큐브 회전은 무시한 어림값."""
+    mid = [((e["from"][1] + e["to"][1]) / 2, (e["from"][2] + e["to"][2]) / 2) for e in elements]
+    low, high = min(y for y, _ in mid), max(y for y, _ in mid)
+    part = lambda a, b: [z for y, z in mid if low + (high - low) * a <= y <= low + (high - low) * b]
+    top, bottom = part(0.85, 1), part(0, 0.25)
+    return sum(top) / len(top) - sum(bottom) / len(bottom)
+
+
 def main():
     ids = re.findall(r'WeaponDef\("([a-z_]+)"', (ITEMS / "Weapons.java").read_text("utf-8"))
     ids += re.findall(r'^        add\("([a-z_]+)"', (ITEMS / "WeaponsArt.java").read_text("utf-8"), re.M)
@@ -43,6 +52,9 @@ def main():
         model = json.loads(text)
         display = model.setdefault("display", {})
         g = grips.get(item, "").split(",")
+        flip = g[-1] == "flip"
+        if flip:
+            g.pop()
         if g[0] == "bow":  # 활대는 팔과 나란히, 화살은 앞으로
             aim, x, y = map(float, g[1:])
             rot, grip, eye = [0, 90, 90 - aim], (x, y, 0), [0, 90, -aim]
@@ -53,9 +65,12 @@ def main():
                 ys = [e[k][1] for e in model["elements"] for k in ("from", "to")]
                 g = [str(min(ys) + (max(ys) - min(ys)) * 0.17 - 8)]
                 guessed.append(item)
+                flip = curve(model["elements"]) < -1.5  # 끝이 날 쪽으로 휘면 역날로 쥔 것이다
             y, z, more = (float(v) for v in (g + ["0", "0"])[:3])
             rot, grip, eye = [TILT + more, 0, 0], (0, y, z), [EYE_TURN[0] + more, EYE_TURN[1], 0]
         scale = display.get("thirdperson_righthand", {}).get("scale", [DEFAULT_SCALE] * 3)
+        if flip:
+            rot, eye = [rot[0], rot[1] + 180, rot[2]], [eye[0], eye[1] + 180, eye[2]]
         span = [max(e[k][a] for e in model["elements"] for k in ("from", "to")) - min(e[k][a] for e in model["elements"] for k in ("from", "to")) for a in range(3)]
         near = [round(max(0.42, min(0.58, EYE_LENGTH / span[1], EYE_WIDTH / max(span[0], span[2]) if g[0] != "bow" else 0.55)), 3)] * 3
 

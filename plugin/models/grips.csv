@@ -1,5 +1,7 @@
 # 무기를 손에 쥐는 자리. id,손잡이 높이(y),손잡이 앞뒤(z),더 돌릴 각도. 좌표는 모델 가운데(8,8,8)가 0이고 날이 위(y+)를 본다.
-# 칼집에 든 칼은 sheath,칼집에서 쥐는 높이로 적는다. 없는 무기는 아래에서 17% 높이를 잡는다. 활은 bow,앞으로 쏘는 방향의 각도(x+가 0),줌통 x,줌통 y로 적는다
+# 칼집에 든 칼은 sheath,칼집에서 쥐는 높이로 적는다.
+# 끝에 flip을 적으면 날을 반대로 쥔다. 휜 칼은 날이 아래, 끝이 위로 휘게 쥐어야 한다(z+가 위).
+# 없는 무기는 아래에서 17% 높이를 잡는다. 활은 bow,앞으로 쏘는 방향의 각도(x+가 0),줌통 x,줌통 y로 적는다
 ashen_spear,-10
 ashen_spear_b,-6,-4.5,-45
 beginner_sword,-7.5
@@ -15,16 +17,16 @@ fairy_guitar,-8
 frost_katana,-15.5
 gilded_rapier,-13
 glacier_hammer,-11
-grass_blade,-4
+grass_blade,-4,flip
 heavy_blade,-11.5
-hell_poker,-9,-1.3
+hell_poker,-9,-1.3,flip
 howoo_katana,sheath,1
 icicle_blade,-17.5
 iron_pike,-10
 katana,-14
 mjolnir,-11
 muk,sheath,-3
-muramasa,sheath,2
+muramasa,sheath,2,flip
 nothung,-2
 old_sword,-13
 practice_katana,-15
@@ -38,11 +40,11 @@ sun_greatsword,-12
 swift_sword,-8.5
 thorn_sword,-11
 thunder_katana,-15.5
-uchigatana,-14
+uchigatana,-14,flip
 venom_shiv_a,-7
 vine_sword,-12
-viper_dagger,-13
-whip,-6
+viper_dagger,-13,flip
+whip,-6,flip
 wooden_maul,-10
 beginner_bow,bow,0,6.2,0
 marksman_bow,bow,135,0,0
