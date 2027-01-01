@@ -19,17 +19,15 @@ import java.io.InputStream;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.Opcode;
 import java.lang.classfile.instruction.InvokeInstruction;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TreeSet;
 import java.util.function.IntToDoubleFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -37,8 +35,6 @@ import java.util.stream.IntStream;
 /** 서버 없이 Registry를 채워 아이템 도감(catalog/items.html)을 만든다. 인자는 plugin 폴더. */
 public final class CatalogExport {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-    private static final String[] PLAIN_ICON = {"cube", "#9A9A9A", "#5E5E5E", "#D8D8D8"};
-
     private CatalogExport() {}
 
     public static void main(String[] args) throws Exception {
@@ -52,9 +48,8 @@ public final class CatalogExport {
         if (!bare.isEmpty()) throw new IllegalStateException("몸에 입힌 그림이 없는 장신구 " + bare
                 + ": models/*.txt에 줄이 있는지 보고 python3 plugin/tools/gen_worn.py를 돌린다");
 
-        Map<String, String[]> icons = icons(plugin);
         List<Object> entries = new ArrayList<>();
-        for (ItemDef d : Registry.items()) entries.add(item(d, icons.getOrDefault(d.id, PLAIN_ICON)));
+        for (ItemDef d : Registry.items()) entries.add(item(d, icon(plugin, d)));
         for (AugmentDef a : Registry.augments()) entries.add(augment(a));
         for (Foods.Food f : Foods.ALL) entries.add(food(f));
 
@@ -88,28 +83,17 @@ public final class CatalogExport {
             throw new IllegalStateException("DungeonTrainPlugin.onEnable에서 아이템과 증강의 register() 호출을 찾지 못했다: " + owners);
     }
 
-    /** models/*.txt와 catalog/icons.txt의 "id|모양|#색1|#색2|#색3". */
-    private static Map<String, String[]> icons(Path plugin) throws IOException {
-        TreeSet<Path> files = new TreeSet<>();
-        try (DirectoryStream<Path> models = Files.newDirectoryStream(plugin.resolve("models"), "*.txt")) {
-            models.forEach(files::add);
-        }
-        Map<String, String[]> icons = new HashMap<>();
-        readIcons(plugin.resolve("catalog/icons.txt"), icons);
-        for (Path f : files) readIcons(f, icons);
-        return icons;
-    }
-
-    private static void readIcons(Path file, Map<String, String[]> into) throws IOException {
-        for (String line : Files.readAllLines(file)) {
-            String[] p = line.strip().split("\\s*\\|\\s*");
-            if (p.length == 5) into.put(p[0], new String[] {p[1], p[2], p[3], p[4]});
+    /** gen_hud_icons.py가 실제 모델을 찍어 둔 그림. */
+    private static String icon(Path plugin, ItemDef d) {
+        try {
+            return "data:image/png;base64," + Base64.getEncoder().encodeToString(Files.readAllBytes(plugin.resolve("catalog/icons/" + d.id + ".png")));
+        } catch (IOException e) {
+            throw new IllegalStateException("모델 그림이 없는 아이템 " + d.id + ": resourcepack에 models/item/" + d.id + ".json이 있는지 본다", e);
         }
     }
 
-    // ---- 내보내기 ----
 
-    private static Map<String, Object> item(ItemDef d, String[] icon) {
+    private static Map<String, Object> item(ItemDef d, String icon) {
         ItemInstance inst = new ItemInstance(d);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", d.id);

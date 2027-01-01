@@ -1069,6 +1069,14 @@ def main():
     parser.add_argument("--preview", type=Path, help="6배 확대 미리보기 PNG를 저장할 경로")
     args = parser.parse_args()
     groups = build()
+    shots = PLUGIN / "catalog/icons"  # 도감에 쓰는 아이템 그림 전부
+    shots.mkdir(exist_ok=True)
+    models = {p.stem for p in (ASSETS / "models/item").glob("*.json") if not p.stem.endswith(("_worn", "_stance"))}
+    for old in shots.glob("*.png"):
+        if old.stem not in models:
+            old.unlink()
+    for name in sorted(models):
+        item(name, 30).save(shots / f"{name}.png", optimize=True)
     for group, icons in groups.items():
         (OUT / group).mkdir(parents=True, exist_ok=True)
         for old in (OUT / group).glob("*.png"):

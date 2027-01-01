@@ -94,12 +94,13 @@ val catalogSources = sourceSets.create("catalog") {
 configurations["catalogImplementation"].extendsFrom(configurations.compileOnly.get())
 
 val catalog = tasks.register<JavaExec>("catalog") {
+    dependsOn(assets)
     group = "build"
     description = "아이템 도감 catalog/items.html을 만든다."
     classpath = catalogSources.runtimeClasspath
     mainClass = "io.github.dbstjr3377.dungeontrain.catalog.CatalogExport"
     args(projectDir)
-    inputs.files("catalog/template.html", "catalog/shapes.json", "catalog/icons.txt", fileTree("models") { include("*.txt") }, "src/main/resources/worn.properties")
+    inputs.files("catalog/template.html", "catalog/shapes.json", fileTree("catalog/icons"), "src/main/resources/worn.properties")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.file("catalog/items.html")
 }
