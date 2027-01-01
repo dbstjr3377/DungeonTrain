@@ -50,81 +50,52 @@ layout(location = 7) out vec2 texCoordGlint;
 #endif
 
 // DungeonTrain: 낀 장신구. 텍스처가 worn_models(가로 512, 첫 점이 표시)인 갑옷은 그림이 아니라 3D 모델 목록이다(gen_worn.py, engine/Worn).
-// 여기서는 몸통과 팔다리의 위치와 방향을 알아내 모델이 들어갈 만큼 넓은 판을 만들고, 모델은 entity.fsh가 그 안에 광선을 쏘아 그린다.
+// 몸통, 팔, 다리마다 바깥 옆면 하나를 모델이 들어갈 만큼 넓은 판으로 키우고, 모델은 entity.fsh가 그 안에 광선을 쏘아 그린다.
+// 꼭짓점 번호는 시작이 그때그때 달라서 쓰지 않는다. 옆면의 무늬 좌표만 가진 꼭짓점은 ok가 1이고, 다른 면은 일부만 1이라 entity.fsh가 버린다.
 #if defined(ALPHA_CUTOUT) && defined(NO_OVERLAY) && defined(PER_FACE_LIGHTING) && !defined(GLINT)
 #define WORN
 uniform sampler2D Sampler0;
-layout(location = 8) flat out vec4 wornOrigin;   // xyz 부위 원점, w 도트 하나의 크기
-layout(location = 9) flat out vec3 wornRight;
-layout(location = 10) flat out vec4 wornFront;   // xyz 앞, w 종류: 0 아님, 1 몸통, 2 팔, 3 오른다리, 4 왼다리
-layout(location = 11) out vec3 wornPos;
-layout(location = 12) flat out int wornCode;
-
-/** 부위를 덮는, 눈을 마주 보는 판의 꼭짓점. */
-vec3 wornBoard(vec3 mid, float r, float sx, float sy) {
-    mat4 inv = inverse(ModelViewMat);
-    vec3 x = inv[0].xyz, y = inv[1].xyz;
-    if (ProjMat[3][3] < 0.5) { // 원근. 눈에서 본 구를 다 덮게 키운다
-        vec3 d = (inv * vec4(0.0, 0.0, 0.0, 1.0)).xyz - mid;
-        float l = length(d);
-        vec3 z = d / l;
-        x = normalize(cross(y, z));
-        y = cross(z, x);
-        r *= l / sqrt(max(l * l - r * r, 0.05 * l * l));
-    }
-    return mid + (x * sx + y * sy) * r;
-}
+layout(location = 8) flat out vec4 wornSide;  // xyz 옆면이 보는 쪽(바깥), w 도트 하나의 크기
+layout(location = 9) flat out ivec2 wornCode; // 번호, 부위(0 장신구가 아님, 1 몸통, 2 팔, 3 다리)
+layout(location = 10) out vec3 wornPos;       // 판 위의 자리
+layout(location = 11) out vec3 wornReal;      // 원래 옆면 위의 자리
+layout(location = 12) out vec3 wornUv;        // 옆면 안의 좌표(0~1), ok
 
 vec3 wornPlace() {
-    wornOrigin = vec4(0.0);
-    wornRight = vec3(1.0, 0.0, 0.0);
-    wornFront = vec4(0.0);
-    wornCode = 0;
+    wornSide = vec4(normalize(Normal), 0.0);
+    wornCode = ivec2(0);
+    wornReal = Position;
+    wornUv = vec3(0.0);
     if (textureSize(Sampler0, 0).x != 512 || distance(texelFetch(Sampler0, ivec2(0, 0), 0).rgb * 255.0, vec3(215.0, 90.0, 17.0)) > 1.0) return Position;
-    const vec3 gone = vec3(1e9);
     ivec3 c = ivec3(round(Color.rgb * 255.0));
     int code = (c.r << 16) | (c.g << 8) | c.b;
-    wornCode = code;
     bool legs = (code >> 23) != 0;
     // 몸 크기. 5비트에 0.05씩, 31이면 신발 칸이고 크기는 그 아래에 있다
     int size = (code >> 18) & 31;
     bool boots = size == 31;
     if (boots) size = (code >> 5) & 31;
     float px = 0.9375 / 16.0 * (0.4 + 0.05 * float(size));
-    vec2 uv = round(UV0 * vec2(64.0, 32.0));
-    bool maxU = (gl_VertexIndex & 3) == 0 || (gl_VertexIndex & 3) == 3;
-    bool minV = (gl_VertexIndex & 3) < 2;
-    float part = uv.x + (maxU ? -0.5 : 0.5);
-    if (part > 16.0 && part < 40.0) { // 몸통. 앞면 하나만 쓴다
-        if ((code & (legs ? 0x1FFF : 0x3FF)) == 0 || boots) return gone;
-        if (uv.y != (minV ? 20.0 : 32.0) || uv.x != (maxU ? 28.0 : 20.0)) return gone;
-        float grow = legs ? 0.5 : 1.0;
-        vec3 front = normalize(Normal);
-        vec3 right = normalize(cross(front, vec3(0.0, 1.0, 0.0)));
-        vec3 up = cross(right, front);
-        vec3 neck = Position - px * (front * (2.0 + grow) + right * ((4.0 + grow) * (maxU ? -1.0 : 1.0)) + up * (uv.y < 26.0 ? grow : -12.0 - grow));
-        wornOrigin = vec4(neck, px);
-        wornRight = right;
-        wornFront = vec4(front, 1.0);
-        return wornBoard(neck - up * px * 6.0, 18.0 * px, maxU ? 1.0 : -1.0, uv.y < 26.0 ? 1.0 : -1.0);
+    wornSide.w = px;
+    ivec2 uv = ivec2(round(UV0 * vec2(64.0, 32.0)));
+    int part = uv.x == 16 || uv.x == 20 ? 1 : uv.x == 40 || uv.x == 44 ? 2 : 3;
+    wornCode = ivec2(code, part);
+    bool mine = part == 1 ? !boots && (code & (legs ? 0x1FFF : 0x3FF)) != 0 : part == 2 ? !legs && (code & 0x7C00) != 0 : boots && (code & 0x7C1F) != 0;
+    if (!mine || part == 3 && uv.x != 0 && uv.x != 4 || uv.y != 20 && uv.y != 32) return Position;
+    vec2 at = vec2(uv.x == 20 || uv.x == 44 || uv.x == 4 ? 1.0 : 0.0, uv.y == 32 ? 1.0 : 0.0);
+    wornUv = vec3(at, 1.0);
+
+    vec3 mid = Position - wornSide.xyz * px * (part == 1 ? 5.0 : 3.0);
+    float r = (part == 1 ? 21.0 : 15.0) * px;
+    mat4 inv = inverse(ModelViewMat);
+    vec3 x = inv[0].xyz, y = inv[1].xyz;
+    if (ProjMat[3][3] < 0.5) { // 원근. 가까울수록 넓게 보이므로 그만큼 더 키운다
+        vec3 d = (inv * vec4(0.0, 0.0, 0.0, 1.0)).xyz - mid;
+        float l = length(d);
+        x = normalize(cross(y, d / l));
+        y = cross(d / l, x);
+        r *= l / sqrt(max(l * l - r * r, 0.05 * l * l));
     }
-    if (part < 16.0) { // 다리. 뒷면 하나만 쓴다(앞면은 윗면과 무늬 좌표가 겹쳐 구분이 안 된다)
-        if (!boots || (code & 0x7C1F) == 0) return gone;
-        bool top = uv.y == 20.0, left = top != minV; // 왼쪽 다리는 거울처럼 뒤집혀 꼭짓점 순서가 반대다
-        if (!top && uv.y != 32.0 || uv.x != (maxU ? 16.0 : 12.0)) return gone;
-        vec3 front = -normalize(Normal);
-        vec3 right = normalize(cross(front, vec3(0.0, 1.0, 0.0)));
-        vec3 up = cross(right, front), outward = left ? -right : right;
-        vec3 mid = Position + px * (front * 2.9 - outward * (maxU ? 2.9 : -2.9) - up * (top ? 6.9 : -6.9));
-        wornOrigin = vec4(mid, px);
-        wornRight = outward;
-        wornFront = vec4(front, left ? 4.0 : 3.0);
-        return wornBoard(mid - up * px * 2.0, 12.0 * px, maxU ? 1.0 : -1.0, top ? 1.0 : -1.0);
-    }
-    if (legs || (code & 0x7C00) == 0) return gone;
-    wornOrigin.w = px;
-    wornFront = vec4(normalize(Normal), 2.0);
-    return Position + normalize(Normal) * px * 2.0; // 팔은 아무 방향으로나 돌아서 면마다 따로 구한다(entity.fsh). 면을 밀어내 모델이 튀어나올 자리를 만든다
+    return mid + (x * (at.x * 2.0 - 1.0) + y * (1.0 - at.y * 2.0)) * r;
 }
 #endif
 

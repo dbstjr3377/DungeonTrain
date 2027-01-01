@@ -28,14 +28,14 @@ FLASH = ("ffffff", "ff9136", "63d64b", "c4202f", "8c86ff", "7cd9ff")  # 피격 �
 FRONT = ((-1, 0, 0), (0, 1, 0), (0, 0, 1))
 BACK = ((1, 0, 0), (0, 1, 0), (0, 0, -1))
 SIDE = ((0, 0, 1), (0, 1, 0), (1, 0, 0))
-# 모양: (부위, 방향, 크기, 놓을 자리). 크기는 배율이고, [가로, 높이, 두께] 배율로도 쓴다. (가로, 높이, 두께)이면 모델에서 가장 큰 상자를 그 크기에 맞춰 몸을 감싼다
+# 모양: (부위, 방향, 크기, 놓을 자리). 크기는 배율이고, [가로, 높이, 두께] 배율로도 쓴다. "wrap"이면 모델 높이를 몸통에 맞춘다
 SHAPES = {
-    "armor": ("BODY", FRONT, (8.9, 11.6, 5.0), (0, -6.1, 0)), "vest": ("BODY", FRONT, [0.93, 0.95, 0.9], (0, -5.1, 0)),
+    "armor": ("BODY", FRONT, "wrap", (0, -6.0, 0)), "vest": ("BODY", FRONT, "wrap", (0, -6.0, 0)),
     "belt": ("WAIST", FRONT, 0.66, (0, -10.8, 0)),
     "amulet": ("NECK", FRONT, 0.5, (0, -4.0, 2.9)), "necklace": ("NECK", FRONT, 0.55, (0, -3.6, 2.8)),
     "heart": ("NECK", FRONT, 0.36, (0, -4.2, 2.9)), "fang": ("NECK", FRONT, 0.36, (0, -4.2, 2.9)),
     "eye": ("NECK", FRONT, 0.36, (0, -4.2, 2.6)), "crystal": ("NECK", FRONT, 0.36, (0, -4.2, 2.9)),
-    "cape": ("BACK", BACK, [1.0, 1.28, 1.0], (0, -9.3, -3.5)), "shield": ("BACK", BACK, 0.75, (0, -6.0, -3.2)),
+    "cape": ("BACK", FRONT, "coat", (0, 0.9, -0.3)), "shield": ("BACK", BACK, 0.75, (0, -6.0, -3.2)),
     "fork": ("BACK", BACK, 0.62, (0, -6.0, -3.0)),
     "feather": ("SHOULDER", FRONT, 0.45, (4.6, 2.6, -0.5)), "skull": ("SHOULDER", FRONT, 0.36, (5.2, 2.0, 0)),
     "bell": ("SHOULDER", FRONT, 0.32, (5.2, 2.5, 0)),
@@ -44,6 +44,11 @@ SHAPES = {
     "boots": ("FEET", FRONT, 0.0, (0, 0, 0)),
     "helmet": ("HEAD",), "mask": ("HEAD",), "earring": ("HEAD",),
 }
+
+# 자동 배치가 안 맞는 것만 따로. 형식은 SHAPES와 같다
+ITEMS = {"chestplate": ("BODY", BACK, 0.8, (0, -5.75, 1.84)),  # 앞이 북쪽인 모델
+         "giant_fork": ("BACK", ((0, 0, -1), (0, 1, 0), (-1, 0, 0)), 0.46, (0.6, -5.0, -3.0))}  # 무기처럼 옆으로 누운 모델
+HEADS = {"gold_crown": [0, -5.5, 0], "winter_queen_crown": [0, 11, 0], "thunderhead_crown": [0, 7, 0]}  # 머리에 쓰는 것의 자리를 더 옮길 만큼
 
 
 def matmul(a, b):
@@ -109,11 +114,14 @@ def load(item):
 
 
 def place(item, shape):
-    zone, basis, size, pos = SHAPES[shape]
+    zone, basis, size, pos = ITEMS.get(item) or SHAPES[shape]
     boxes = load(item)
-    if isinstance(size, tuple):  # 가장 큰 상자가 몸통을 감싸게
-        big = max(boxes, key=lambda b: b[1][0] * b[1][1] * b[1][2])
-        k, mid = [size[i] / (2 * big[1][i]) for i in range(3)], big[0]
+    if size == "wrap":
+        lo, hi = bounds(boxes)
+        k, mid = [12.4 / (hi[1] - lo[1])] * 3, [(a + b) / 2 for a, b in zip(lo, hi)]
+    elif size == "coat":  # 어깨에서 늘어뜨려 몸을 감싼다
+        lo, hi = bounds(boxes)
+        k, mid = [13 / (hi[0] - lo[0]), 18 / (hi[1] - lo[1]), 7.8 / (hi[2] - lo[2])], [(lo[0] + hi[0]) / 2, hi[1], (lo[2] + hi[2]) / 2]
     elif size == 0:  # 장갑, 신발: fit()에서 따로
         return zone, fit(boxes, shape)
     else:
@@ -132,17 +140,13 @@ def put(b, basis, k, mid, pos):
 
 
 def fit(boxes, shape):
-    """장갑은 전체를 손 굵기에 맞춘다. 신발은 한 짝만 골라 목이 다리를 감싸게 하고, 앞코는 너무 길지 않게 자른다."""
+    """장갑은 전체를 손 굵기에 맞춘다. 신발은 한 짝만 골라 다리 굵기에 맞추고 뒤꿈치를 다리 뒤에 맞춘다."""
     if shape == "boots":
-        one = [b for b in boxes if b[0][0] > 0.5]
-        leg = max(one, key=lambda b: b[1][1])
-        low, high = min(b[0][1] - b[1][1] for b in one), max(b[0][1] + b[1][1] for b in one)
-        ky = 7.0 / (high - low)
-        out = [put(b, FRONT, [4.9 / (2 * leg[1][0]), ky, 4.9 / (2 * leg[1][2])], [leg[0][0], low, leg[0][2]], (0, -6.1, 0)) for b in one]
-        for c, h, *_ in out:
-            a, z = max(c[2] - h[2], -2.8), min(c[2] + h[2], 4.4)
-            c[2], h[2] = (a + z) / 2, (z - a) / 2
-        return out
+        pair = any(b[0][0] < -1.5 for b in boxes) and any(b[0][0] > 1.5 for b in boxes)
+        one = [b for b in boxes if b[0][0] > 0.5] if pair else boxes
+        lo, hi = bounds(one)
+        k = [5.4 / (hi[0] - lo[0]), 7.0 / (hi[1] - lo[1]), min(7.4 / (hi[2] - lo[2]), 1.0)]
+        return [put(b, FRONT, k, [(lo[0] + hi[0]) / 2, lo[1], lo[2]], (0, -6.1, -2.8)) for b in one]
     lo = [min(b[0][i] - b[1][i] for b in boxes) for i in range(3)]
     hi = [max(b[0][i] + b[1][i] for b in boxes) for i in range(3)]
     mid = [(a + b) / 2 for a, b in zip(lo, hi)]
@@ -220,8 +224,10 @@ def pack(models):
 
 def worn_head(item, shape):
     """머리에 씌운 각도. 모델 한 칸은 머리 도트의 0.625배로 그려진다(머리는 8도트)."""
+    if "head" in json.loads((DT / f"models/item/{item}.json").read_text("utf-8")).get("display", {}):
+        return {"parent": f"dungeontrain:item/{item}", "display": {"head": {"translation": HEADS.get(item, [0, 0, 0])}}}  # 아트가 쓴 모습까지 잡아 둔 모델
     if shape == "helmet":
-        d = {"rotation": [0, 180, 0], "translation": [0, 2.4, 0], "scale": [1.42] * 3}
+        d = {"rotation": [0, 180, 0], "translation": [a + b for a, b in zip([0, 2.4, 0], HEADS.get(item, [0, 0, 0]))], "scale": [1.42] * 3}
     elif shape == "mask":
         d = {"rotation": [0, 180, 0], "translation": [0, 0.4, -7.2], "scale": [1.02, 1.0, 0.8]}
     else:  # 귀걸이. 두 짝을 줄여서 양쪽 귀 옆으로 옮긴다

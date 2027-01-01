@@ -137,7 +137,7 @@ public final class WeaponsArt {
                     dash(self, 2);
                 }));
 
-        add("beginner_bow", "초보자의 활", Rarity.COMMON, 30, 0.9, Shape.LINE, 9, 1)
+        add("beginner_bow", "초보자의 활", Rarity.COMMON, 38, 0.85, Shape.LINE, 9, 1)
                 .tag(Tag.SKILL).knockback(0.1)
                 .effect("9블록까지 닿는 화살을 쏜다", bow(9, WOOD, 0, 0))
                 .skill(rmb("세 발 쏘기", 8, "앞 10블록에 화살 3발, 70%씩 피해", self -> repeat(self, 0, 3, 4, i -> {
@@ -212,7 +212,7 @@ public final class WeaponsArt {
                     hit(self, Combat.line(self, 8, 1.6), 1.9, t -> t.inflict(self, Status.POISON, 4, 3));
                 }));
 
-        add("spiked_club", "가시 방망이", Rarity.UNCOMMON, 74, 1.35, Shape.CIRCLE, 3.3, 0)
+        add("spiked_club", "가시 방망이", Rarity.UNCOMMON, 70, 1.35, Shape.CIRCLE, 3.3, 0)
                 .tag(Tag.BLEED, Tag.VITALITY).stat(Stat.MAX_HP, 40).knockback(0.6)
                 .effect("맞히면 출혈 1중첩(4초)", WeaponEffects.inflict(Status.BLEED, 4, 1))
                 .skill(rmb("가시 강타", 10, "주변 3.8블록에 150% 피해, 출혈 2중첩(4초)", self -> {
@@ -245,7 +245,7 @@ public final class WeaponsArt {
                     hit(self, Combat.circle(self, o, 4.2), 1.7, Status.SHOCK, t -> t.inflict(self, Status.SHOCK, 4, 1));
                 }));
 
-        add("vine_sword", "덩굴검", Rarity.UNCOMMON, 38, 0.7, Shape.ARC, 3.6, 100)
+        add("vine_sword", "덩굴검", Rarity.UNCOMMON, 42, 0.7, Shape.ARC, 3.6, 100)
                 .tag(Tag.SKILL, Tag.POISON).stat(Stat.HASTE, 8)
                 .skill(rmb("덩굴 묶기", 10, "앞 7블록 직선에 200% 피해, 0.8초 기절, 중독 4중첩(4초)", self -> {
                     Location o = self.location();
@@ -278,7 +278,7 @@ public final class WeaponsArt {
     // ---- 희귀 ----
 
     private static void rare() {
-        add("marksman_bow", "명사수의 활", Rarity.RARE, 56, 0.95, Shape.LINE, 11, 1)
+        add("marksman_bow", "명사수의 활", Rarity.RARE, 76, 0.95, Shape.LINE, 11, 1)
                 .tag(Tag.CRIT, Tag.SKILL).stat(Stat.CRIT_CHANCE, 8).knockback(0.1)
                 .effect("11블록까지 닿는 화살을 쏜다\n6블록 밖의 적에게 치명타 확률 +20%", bow(11, BLOOD_COLOR, 6, 20))
                 .skill(rmb("관통 사격", 11, "0.4초 뒤 앞 14블록을 꿰뚫어 320% 피해", self -> {
@@ -317,7 +317,7 @@ public final class WeaponsArt {
                     hit(self, Combat.circle(self, o, 4), 1.9, t -> t.inflict(self, Status.CHILL, 4, 3));
                 }), Skill.Key.AIR_RMB));
 
-        add("dragonscale_blade", "비늘검", Rarity.RARE, 74, 0.95, Shape.ARC, 4.1, 130)
+        add("dragonscale_blade", "비늘검", Rarity.RARE, 81, 0.95, Shape.ARC, 4.1, 130)
                 .tag(Tag.TANK, Tag.BURN).stat(Stat.DEFENSE, 6).knockback(0.4)
                 .effect("공격이나 스킬에 맞으면\n다음 공격 피해 +50%(3초마다)", () -> new Effect() {
                     private boolean angry;
@@ -363,7 +363,7 @@ public final class WeaponsArt {
                     hit(self, Combat.sector(self, 4.3, 110), 0.6);
                 }), Skill.Key.SHIFT_LMB));
 
-        add("howoo_katana", "괵도 호우", Rarity.RARE, 45, 0.6, Shape.ARC, 4, 110)
+        add("howoo_katana", "괵도 호우", Rarity.RARE, 48, 0.6, Shape.ARC, 4, 110)
                 .tag(Tag.KATANA, Tag.SKILL).stat(Stat.HASTE, 12).knockback(0.2)
                 .effect("스킬을 쓰면 다음 공격 3번의\n피해 +35%", () -> new Effect() {
                     private int left;
@@ -409,7 +409,7 @@ public final class WeaponsArt {
                     hit(self, Combat.circle(self, o, 4), 1.8, t -> t.inflict(self, Status.BLEED, 4, 2));
                 }), Skill.Key.AIR_RMB));
 
-        add("fairy_guitar", "요정 기타", Rarity.RARE, 56, 0.8, Shape.CIRCLE, 3.9, 0)
+        add("fairy_guitar", "요정 기타", Rarity.RARE, 64, 0.8, Shape.CIRCLE, 3.9, 0)
                 .tag(Tag.SKILL, Tag.VITALITY).stat(Stat.HASTE, 10).stat(Stat.HP_REGEN, 2).knockback(0.2)
                 .effect("4번째 공격을 맞힐 때마다\n최대 체력의 2% 회복", every(4, 1, self -> {
                     Fx.burst(self.center().add(0, 1, 0), Particle.NOTE, 4, 0.4);
@@ -457,7 +457,7 @@ public final class WeaponsArt {
                     });
                 }), Skill.Key.AIR_RMB));
 
-        add("muk", "묵", Rarity.LEGENDARY, 60, 0.6, Shape.ARC, 4.7, 120)
+        add("muk", "묵", Rarity.LEGENDARY, 64, 0.6, Shape.ARC, 4.7, 120)
                 .tag(Tag.KATANA, Tag.CRIT, Tag.SKILL).stat(Stat.CRIT_DAMAGE, 25).knockback(0.2)
                 .effect("맞히면 10%의 취약을 3초 남긴다", WeaponEffects.inflict(Status.VULNERABLE, 3, 10))
                 .skill(rmb("일필", 11, "0.3초 뒤 앞 11블록에 한 획을 그어 380% 피해", self -> {
@@ -502,7 +502,7 @@ public final class WeaponsArt {
                     critHit(self, Combat.sector(self, 5.5, 150), 2.7);
                 }), Skill.Key.AIR_RMB));
 
-        add("swift_sword", "쾌검", Rarity.LEGENDARY, 34, 0.35, Shape.ARC, 4.5, 100)
+        add("swift_sword", "쾌검", Rarity.LEGENDARY, 36, 0.35, Shape.ARC, 4.5, 100)
                 .tag(Tag.SPEED).stat(Stat.MOVE_SPEED, 10).stat(Stat.ATTACK_SPEED, 8).knockback(0.1)
                 .effect("8번째 공격을 맞힐 때마다\n앞 8블록에 검기(기본 피해의 150%)", every(8, 1, self -> {
                     Location o = self.location();

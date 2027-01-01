@@ -53,11 +53,11 @@ layout(location = 0) out vec4 fragColor;
 // DungeonTrain: 낀 장신구의 3D 모델. entity.vsh의 설명을 볼 것
 #if defined(ALPHA_CUTOUT) && defined(NO_OVERLAY) && defined(PER_FACE_LIGHTING) && !defined(GLINT)
 #define WORN
-layout(location = 8) flat in vec4 wornOrigin;
-layout(location = 9) flat in vec3 wornRight;
-layout(location = 10) flat in vec4 wornFront;
-layout(location = 11) in vec3 wornPos;
-layout(location = 12) flat in int wornCode;
+layout(location = 8) flat in vec4 wornSide;
+layout(location = 9) flat in ivec2 wornCode;
+layout(location = 10) in vec3 wornPos;
+layout(location = 11) in vec3 wornReal;
+layout(location = 12) in vec3 wornUv;
 
 // worn_models의 점을 한 줄로 이어 읽는다. 점 하나에 바이트 세 개
 vec3 wornByte(int at) { return round(texelFetch(Sampler0, ivec2(at & 511, at >> 9), 0).rgb * 255.0); }
@@ -123,37 +123,19 @@ void wornModel(int model, vec3 ro, vec3 rd, inout float best, inout vec3 normal,
 }
 
 void wornDraw() {
-    float px = wornOrigin.w;
-    vec3 origin = wornOrigin.xyz, right = wornRight, front = wornFront.xyz, up;
-    bool legs = (wornCode >> 23) != 0, limb = wornFront.w > 1.5, other = wornFront.w > 3.5;
-    if (wornFront.w < 1.5 || wornFront.w > 2.5) {
-        up = cross(right, front) * (other ? -1.0 : 1.0);
-    } else { // 팔은 어느 면이든 무늬 좌표의 기울기로 방향을 구한다
-        vec2 uv = texCoord0 * vec2(64.0, 32.0), local = uv - vec2(40.0, 16.0);
-        if (local.x < 0.0) discard;
-        vec3 px1 = dFdx(wornPos), py1 = dFdy(wornPos), n = front;
-        vec2 ux = dFdx(uv), uy = dFdy(uv);
-        float det = ux.x * uy.y - uy.x * ux.y;
-        vec3 u = normalize((px1 * uy.y - py1 * ux.y) * sign(det)), v = normalize((py1 * ux.x - px1 * uy.x) * sign(det));
-        const float across = 3.0, tall = 7.0;
-        // 면마다 무늬의 가로, 세로가 부위의 어느 방향인지
-        vec2 f;
-        if (local.y >= 4.0) {
-            int side = int(local.x / 4.0);
-            f = vec2(fract(local.x / 4.0) * 2.0 - 1.0, (local.y - 4.0) / 6.0 - 1.0);
-            up = -v;
-            right = side == 0 ? n : side == 1 ? -u : side == 2 ? -n : u;
-            front = side == 0 ? u : side == 1 ? n : side == 2 ? -u : -n;
-            origin = wornPos - n * (across + 2.0) * px - u * f.x * across * px - v * f.y * tall * px;
-        } else {
-            bool bottom = local.x >= 8.0;
-            f = vec2(fract(local.x / 4.0) * 2.0 - 1.0, local.y / 2.0 - 1.0);
-            up = bottom ? -n : n;
-            right = -u;
-            front = v;
-            origin = wornPos - n * (tall + 2.0) * px - u * f.x * across * px - v * f.y * across * px;
-        }
-    }
+    // 원래 자리는 옆면 좌표에 비례하므로, 화면에서 바뀌는 정도를 견주면 앞과 위가 어느 쪽인지 정확히 나온다
+    vec3 px1 = dFdx(wornReal), py1 = dFdy(wornReal);
+    vec2 ux = dFdx(wornUv.xy), uy = dFdy(wornUv.xy);
+    if (wornUv.z < 0.99999) discard;
+    float det = ux.x * uy.y - uy.x * ux.y, px = wornSide.w;
+    vec3 across = (px1 * uy.y - py1 * ux.y) / det, down = (py1 * ux.x - px1 * uy.x) / det;
+    vec3 right = wornSide.xyz, front = normalize(across), up = -normalize(down);
+    int code = wornCode.x, size = (code >> 18) & 31;
+    bool legs = (code >> 23) != 0, boots = legs && size == 31, limb = wornCode.y != 1;
+    bool other = dot(cross(right, up), front) > 0.0; // 왼쪽 팔다리는 거울처럼 뒤집혀 있다
+    float grow = boots ? 0.9 : legs ? 0.5 : 1.0;
+    vec3 origin = wornReal - right * ((limb ? 2.0 : 4.0) + grow) * px - across * (wornUv.x - 0.5) - down * (wornUv.y - 0.5); // 부위 가운데
+    if (!limb) origin += up * 6.0 * px; // 몸통은 목이 원점
 
     mat4 inv = inverse(ModelViewMat);
     vec3 eye = (inv * vec4(0.0, 0.0, 0.0, 1.0)).xyz, dir = normalize(wornPos - eye);
@@ -168,14 +150,14 @@ void wornDraw() {
     float t = 1e9;
     vec3 normal = vec3(0.0), rgb = vec3(0.0);
     // 번호. 상의: 몸 5, 목 5, 손 5비트 / 하의: 벨트 4, 어깨 4, 등 5 / 신발: 신발 5, 크기 5, 허리춤 5
-    int a = wornCode & 31, b = (wornCode >> 5) & 31, c = (wornCode >> 10) & 31;
+    int a = code & 31, b = (code >> 5) & 31, c = (code >> 10) & 31;
     if (!legs && !limb) {
         if (a > 0) wornModel(a, ro, rd, t, normal, rgb);
         if (b > 0) wornModel(32 + b, ro, rd, t, normal, rgb);
     } else if (!legs) {
         if (c > 0) wornModel(64 + c, ro, rd, t, normal, rgb);
     } else if (!limb) {
-        int waist = wornCode & 15, shoulder = (wornCode >> 4) & 15, back = (wornCode >> 8) & 31;
+        int waist = code & 15, shoulder = (code >> 4) & 15, back = (code >> 8) & 31;
         if (back > 0) wornModel(96 + back, ro, rd, t, normal, rgb);
         if (waist > 0) wornModel(128 + waist, ro, rd, t, normal, rgb);
         if (shoulder > 0) wornModel(192 + shoulder, ro, rd, t, normal, rgb);
@@ -190,7 +172,7 @@ void wornDraw() {
     float z = clip.z / clip.w, z0 = here.z / here.w;
     gl_FragDepth = abs(z0 - gl_FragCoord.z) <= abs(z0 * 0.5 + 0.5 - gl_FragCoord.z) ? z : z * 0.5 + 0.5; // 그래픽 백엔드마다 깊이 범위가 다르다
     normal = normalize(right * normal.x + up * normal.y + front * normal.z);
-    int flash = (wornCode >> 15) & 7;
+    int flash = (code >> 15) & 7;
     if (flash != 0) { // 피격 깜빡임. 색 순서는 engine/Worn의 FLASH와 같다
         const vec3 colors[6] = vec3[6](vec3(255.0, 255.0, 255.0), vec3(255.0, 145.0, 54.0), vec3(99.0, 214.0, 75.0), vec3(196.0, 32.0, 47.0), vec3(140.0, 134.0, 255.0), vec3(124.0, 217.0, 255.0));
         float shade = minecraft_mix_light(Light0_Direction, Light1_Direction, normal, vec4(1.0)).r;
@@ -233,7 +215,7 @@ vec4 calculateFinalColor(vec4 color) {
 
 void main() {
     #ifdef WORN
-    if (wornFront.w > 0.5) {
+    if (wornCode.y != 0) {
         wornDraw();
         return;
     }
