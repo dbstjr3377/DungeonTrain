@@ -209,6 +209,9 @@ def main():
         sys.exit(__doc__)
     ttf = ImageFont.truetype(sys.argv[1], 16 / gen_font.EM_PX)
     icons = Path(os.environ.get("HUD_ICONS", HERE / "hud"))
+    for old in (DT / "textures/font/hud").glob("*_*.png"):  # 없어진 아이템의 그림이 남지 않게
+        if old.name.startswith(("weapon_", "skill_", "item_")):
+            old.unlink()
 
     # ---- 체력바와 버프 ----
     f = "hud_bar"

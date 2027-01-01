@@ -62,11 +62,30 @@ vec3 swapMotion(int motion, float start, int kind, int value) {
     if (motion == 7) at.x = -34.0 * (1.0 - p);
     return vec3(at, fade);
 }
+#else
+// DungeonTrain: 튀어 오르는 피해 숫자. 서버는 색에 시작 시각과 방향만 담아 한 번 보내고 여기서 매 프레임 움직인다(engine/DamageTextStyle.moving).
+#include <minecraft:globals.glsl>
+
+const float DAMAGE_LIFE = 16.0, DAMAGE_TOP = 0.55, DAMAGE_FADE = 0.35; // 0.8초, 가장 높은 때와 투명해지기 시작하는 때(비율)
+const vec2 DAMAGE_JUMP = vec2(0.8, 1.0); // 옆으로, 위로 가는 거리(블록)
+const vec3 DAMAGE[11] = vec3[11](vec3(232.0, 106.0, 106.0), vec3(255.0, 219.0, 59.0), vec3(255.0, 176.0, 18.0), vec3(255.0), vec3(240.0, 199.0, 102.0),
+        vec3(213.0, 222.0, 232.0), vec3(255.0, 145.0, 54.0), vec3(99.0, 214.0, 75.0), vec3(196.0, 32.0, 47.0), vec3(140.0, 134.0, 255.0), vec3(124.0, 217.0, 255.0));
 #endif
 
 void main() {
     vec3 pos = Position;
-#ifdef IS_GUI
+    vec4 tint = Color;
+    vec4 shift = vec4(0.0);
+#ifndef IS_GUI
+    ivec3 mark = ivec3(Color.rgb * 255.0 + 0.5);
+    if (mark.r == 215 && (mark.g >> 5) == 5 && (mark.g & 15) < 11) {
+        float age = mod(GameTime * 24000.0 - float(mark.b), 250.0); // 24000의 약수여야 한다
+        if (age > 200.0) age = 0.0; // 아직 시작 전
+        float p = min(age / DAMAGE_LIFE, 1.0), arc = (p - DAMAGE_TOP) / DAMAGE_TOP;
+        shift.xy = DAMAGE_JUMP * vec2((mark.g & 16) != 0 ? p : -p, 1.0 - arc * arc); // 화면 기준 오른쪽과 위
+        tint = vec4(DAMAGE[mark.g & 15] / 255.0, Color.a * (1.0 - max(0.0, (p - DAMAGE_FADE) / (1.0 - DAMAGE_FADE))));
+    }
+#else
     // DungeonTrain: 빨강 250~254, 초록 64~79인 글자는 HUD 조각이다.
     // 빨강은 위로 올리는 정도(254 = 그대로, 253과 252 = 버프 윗줄, 251 = 보조무기 카드, 250 = 보조무기 스킬), 초록의 8은 화면 오른쪽 끝 기준이라는 뜻.
     ivec3 c = ivec3(Color.rgb * 255.0 + 0.5);
@@ -134,7 +153,7 @@ void main() {
         hudValue = age > 200.0 ? 0.0 : min(age / FLASH_TICKS, 1.0);
     }
 #endif
-    gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+    gl_Position = ProjMat * (ModelViewMat * vec4(pos, 1.0) + shift);
 #ifdef IS_GUI
     hudScreen = gl_Position.xy / gl_Position.w; // DungeonTrain
 #endif
@@ -142,9 +161,9 @@ void main() {
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
     sphericalVertexDistance = fog_spherical_distance(Position);
     cylindricalVertexDistance = fog_cylindrical_distance(Position);
-    vertexColor = Color * sample_lightmap(Sampler2, UV2);
+    vertexColor = tint * sample_lightmap(Sampler2, UV2);
 #else
-    vertexColor = Color;
+    vertexColor = tint;
 #endif
     texCoord0 = UV0;
 }

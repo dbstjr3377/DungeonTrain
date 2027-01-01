@@ -111,7 +111,7 @@ public final class ItemRenderer {
 
     /** stats는 강화가 반영된 값. */
     private static ItemStack icon(Material base, ItemDef def, Map<Stat, Double> stats, int level) {
-        Tooltip t = new Tooltip(def.name + (level > 0 ? " +" + level : ""), def.rarity.color, def.isWeapon() ? "근접 무기" : def instanceof OffhandDef ? "보조무기" : "장신구");
+        Tooltip t = new Tooltip(def.name + (level > 0 ? " +" + level : ""), def.rarity.color, def instanceof WeaponDef w ? w.shape == WeaponDef.Shape.LINE && w.range >= 8 ? "원거리 무기" : "근접 무기" : def instanceof OffhandDef ? "보조무기" : "장신구");
         if (def instanceof WeaponDef w)
             t.pair("초당 공격력", String.format("%.1f", w.damage * (1 + 0.2 * level) / w.cooldownSeconds), NamedTextColor.YELLOW);
         t.row(def.rarity.label + " 아이템", NamedTextColor.GRAY);

@@ -140,6 +140,8 @@ public final class Engine implements Listener, Combat.Listener {
             // 리소스팩이 없는 사람에게는 글자로만 보여준다.
             HeadBar.tick(plugin, f, p);
             Puppet.tick(plugin, f, p);
+            if (Puppet.hides(f)) Worn.forget(f.uuid, p); // 몸이 숨어도 입은 것은 보이므로 벗겨 둔다
+            else Worn.tick(f, p);
             DuelBar.tick(f, p);
             if (p.hasResourcePack()) HudOverlay.tick(f, p);
             else if (t % 5 == 0 && !f.dead) Hud.actionBar(f, p);
@@ -150,6 +152,7 @@ public final class Engine implements Listener, Combat.Listener {
             HudOverlay.forget(s.fighter.uuid);
             HeadBar.forget(s.fighter.uuid);
             Puppet.forget(s.fighter.uuid);
+            Worn.forget(s.fighter.uuid, s.player);
             DuelBar.forget(s.fighter.uuid);
             if (s.player != null) s.player.sendActionBar(Component.empty());
             resetVanilla(s.player);

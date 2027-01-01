@@ -11,11 +11,13 @@ import io.github.dbstjr3377.dungeontrain.engine.Engine;
 import io.github.dbstjr3377.dungeontrain.engine.HitFlash;
 import io.github.dbstjr3377.dungeontrain.game.Game;
 import io.github.dbstjr3377.dungeontrain.items.AccessoriesA;
+import io.github.dbstjr3377.dungeontrain.items.AccessoriesArt;
 import io.github.dbstjr3377.dungeontrain.items.AccessoriesB;
 import io.github.dbstjr3377.dungeontrain.items.AccessoriesRequested;
 import io.github.dbstjr3377.dungeontrain.items.Armors;
 import io.github.dbstjr3377.dungeontrain.items.Offhands;
 import io.github.dbstjr3377.dungeontrain.items.Weapons;
+import io.github.dbstjr3377.dungeontrain.items.WeaponsArt;
 import io.github.dbstjr3377.dungeontrain.mob.Mobs;
 import io.github.dbstjr3377.dungeontrain.pack.ModelItemCommand;
 import io.github.dbstjr3377.dungeontrain.pack.PackServer;
@@ -28,11 +30,13 @@ public final class DungeonTrainPlugin extends JavaPlugin {
         saveDefaultConfig();
 
         Weapons.register();
+        WeaponsArt.register();
         Offhands.register();
         AccessoriesA.register();
         AccessoriesB.register();
         AccessoriesRequested.register();
         Armors.register();
+        AccessoriesArt.register();
         AugmentsA.register();
         AugmentsB.register();
 

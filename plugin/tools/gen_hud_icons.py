@@ -4,7 +4,7 @@
     python3 plugin/tools/gen_hud_icons.py                    전부 생성
     python3 plugin/tools/gen_hud_icons.py --preview out.png  생성하고 6배 확대 미리보기도 저장
 
-weapon 32x32  무기 모델을 비스듬히 그린 그림 (모델이 바뀌면 다시 돌리면 된다)
+weapon 32x32  무기 모델을 핫바에 보이는 각도로 찍은 그림
 skill  24x24  무기 스킬 아이콘, 두 번째 스킬은 <무기id>_2 (테두리는 HUD가 그린다)
 stat   16x16  버프, status 16x16 디버프, item 16x16 자체 쿨타임이 있는 장신구의 모델을 인벤토리에서 보이는 각도로 찍은 그림, key 높이 14 키 아이콘
 알파는 0 또는 255만 쓴다.
@@ -48,12 +48,6 @@ def around(m):
 
 # ---------------------------------------------------------------- 무기
 
-SIDE = [90, 45, -90]  # 옆면이 보이고 손잡이가 왼쪽 아래, 날이 오른쪽 위로 가는 display 회전
-# 무기를 길이와 직각인 방향으로 부풀리는 배율. 가는 무기가 작은 크기에서 사라지지 않게 한다.
-FATTEN = {"ashen_spear": 1.5, "iron_pike": 1.3, "rusty_dagger": 1.0, "viper_dagger": 1.0, "gilded_rapier": 1.5, "whip": 1.3, "eye_whip": 1.1,
-          "practice_katana": 1.4, "frost_katana": 1.4, "thunder_katana": 1.4, "eclipse_katana": 1.4,
-          "old_sword": 1.15, "nothung": 1.0, "devil_blood_sword": 1.0}
-TILT = {"eye_whip": 24, "crimson_scythe": -14}  # 휘어진 무기를 대각선에 맞추려고 더 세우는 각도
 # corners()의 점 번호로 적은 면: (왼쪽 위, 오른쪽 위, 왼쪽 아래)
 FACES = {"north": (3, 2, 1), "south": (6, 7, 4), "west": (2, 6, 0), "east": (7, 3, 5), "up": (2, 3, 6), "down": (4, 5, 0)}
 
@@ -66,32 +60,19 @@ def texture(model, ref, cache={}):
     return cache[ref]
 
 
-def weapon(item_id, inner=30):
-    """손잡이가 왼쪽 아래, 날이 오른쪽 위로 가게 눕힌 무기."""
-    fat, tilt = FATTEN.get(item_id, 1.2), math.radians(TILT.get(item_id, 0))
-
-    def project(c):
-        x, y, z = view(SIDE, c)
-        along, across = (x + y) / 2, (x - y) / 2 * fat
-        x, y = along + across, along - across
-        return x * math.cos(tilt) - y * math.sin(tilt), x * math.sin(tilt) + y * math.cos(tilt), z
-
-    return shoot(item_id, project, inner)
-
-
 def weapon_skill(item_id):
     """새 스킬 아이콘은 따로 그리지 않는다. 무기 모델을 찍어 어두운 바탕에 얹는다."""
     im = Icon(24, "#4A3A48", "#1A121C").image()
-    art = weapon(item_id, 22)
+    art = item(item_id, 22)
     im.alpha_composite(art)
     return im
 
 
-def accessory(item_id):
-    """인벤토리에서 보이는 그대로."""
+def item(item_id, inner=14):
+    """핫바에 보이는 각도 그대로."""
     model = json.loads((ASSETS / "models" / "item" / f"{item_id}.json").read_text("utf-8"))
     turn = model.get("display", {}).get("gui", {}).get("rotation", [30, 225, 0])
-    return shoot(item_id, lambda c: view(turn, c), 14)
+    return shoot(item_id, lambda c: view(turn, c), inner)
 
 
 def shoot(item_id, project, inner, ss=6):
@@ -1046,17 +1027,18 @@ def glyph(text, colors):
 
 def build():
     ids = re.findall(r'WeaponDef\("([a-z_]+)"', WEAPONS_JAVA.read_text("utf-8"))
+    ids += re.findall(r'^        add\("([a-z_]+)"', (WEAPONS_JAVA.parent / "WeaponsArt.java").read_text("utf-8"), re.M)
     skills = {f.__name__: f for f in SKILLS}
     known = {i.removesuffix("_2") for i in skills}  # 두 번째 스킬은 없는 무기도 있다
     assert known <= set(ids), f"없는 무기의 스킬 아이콘: {known - set(ids)}"
     java = "".join(f.read_text("utf-8") for f in WEAPONS_JAVA.parent.glob("*.java"))
     accessories = sorted(set(re.findall(r'ready\("([a-z_]+)"', java)))  # 자체 쿨타임이 있는 장신구
     return {
-        "weapon": {i: weapon(i) for i in ids},
+        "weapon": {i: item(i, 30) for i in ids},
         "skill": {i: draw().image() for i, draw in skills.items()} | {i: weapon_skill(i) for i in ids if i not in skills},
         "stat": {k: Icon(16, "#3A3C44", "#16171B").art(*v, outline="#0B0B0E").image() for k, v in STATS.items()},
         "status": {k: Icon(16, "#3A3C44", "#16171B").art(*v, outline="#0B0B0E").image() for k, v in STATUSES.items()},
-        "item": {i: accessory(i) for i in accessories},
+        "item": {i: item(i) for i in accessories},
         "key": {k: keycap(v) for k, v in KEYS.items()},
     }
 
@@ -1087,8 +1069,20 @@ def main():
     parser.add_argument("--preview", type=Path, help="6배 확대 미리보기 PNG를 저장할 경로")
     args = parser.parse_args()
     groups = build()
+    offhands = re.findall(r'OffhandDef\("([a-z_]+)"', (WEAPONS_JAVA.parent / "Offhands.java").read_text("utf-8"))
+    shots = PLUGIN / "catalog/icons"  # 도감에 쓰는 아이템 그림 전부
+    shots.mkdir(exist_ok=True)
+    models = {p.stem for p in (ASSETS / "models/item").glob("*.json") if not p.stem.endswith(("_worn", "_stance"))}
+    for old in shots.glob("*.png"):
+        if old.stem not in models:
+            old.unlink()
+    for name in sorted(models):
+        item(name, 30).save(shots / f"{name}.png", optimize=True)
     for group, icons in groups.items():
         (OUT / group).mkdir(parents=True, exist_ok=True)
+        for old in (OUT / group).glob("*.png"):
+            if old.stem not in icons and old.stem not in offhands:  # 보조무기 스킬 그림은 따로 넣어 둔 것이다
+                old.unlink()
         for name, img in icons.items():
             assert set(img.getchannel("A").tobytes()) <= {0, 255}
             img.save(OUT / group / f"{name}.png", optimize=True)
