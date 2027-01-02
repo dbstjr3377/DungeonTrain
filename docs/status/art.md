@@ -70,8 +70,7 @@
 | `eye_pendant` | 눈 펜던트 |
 | `rapier` | 레이피어 |
 | `swift_sword` | 쾌검 |
-| `thorn_sword` | 가시검 |
-| `tooth_sword` | 이빨검 |
+| `thorn_sword` | 이빨검 (옛 이름 가시검. 옛 모델 `tooth_sword`는 사용자 말대로 지움) |
 | `flame_torch` | 횃불 |
 | `thunder_shield` | 천둥 방패 |
 | `uchigatana` | 타도 |

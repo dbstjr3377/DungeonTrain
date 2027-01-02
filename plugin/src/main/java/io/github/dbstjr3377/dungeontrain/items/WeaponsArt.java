@@ -37,10 +37,12 @@ import io.github.dbstjr3377.dungeontrain.core.Stat;
 import io.github.dbstjr3377.dungeontrain.core.Status;
 import io.github.dbstjr3377.dungeontrain.core.Swing;
 import io.github.dbstjr3377.dungeontrain.core.Tag;
+import io.github.dbstjr3377.dungeontrain.core.Trace;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef.Shape;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef.Strike;
 import io.github.dbstjr3377.dungeontrain.engine.Danger;
+import io.github.dbstjr3377.dungeontrain.engine.Gash;
 import io.github.dbstjr3377.dungeontrain.engine.Lava;
 import java.util.HashSet;
 import java.util.List;
@@ -375,29 +377,6 @@ public final class WeaponsArt {
                     hit(self, Combat.line(self, 9, 1.8), 2.6, t -> t.inflict(self, Status.WEAK, 3, Status.MARK_PERCENT));
                 }, Skill.Key.SHIFT_LMB));
 
-        add("thorn_sword", "가시검", Rarity.RARE, 78, 1.0, Shape.ARC, 4.2, 130)
-                .tag(Tag.TANK, Tag.BLEED).stat(Stat.DEFENSE, 5).knockback(0.4)
-                .effect("공격이나 스킬에 맞으면 때린 적에게\n기본 피해의 30%(0.5초마다)", () -> new Effect() {
-                    @Override public void onHurt(Fighter self, DamageInfo d) {
-                        if (d.source != null && d.isDirect() && self.ready("thorn_sword", 0.45)) Combat.effect(self, d.source, self.baseDamage() * 0.3);
-                    }
-                })
-                .skill(rmb("가시밭", 12, "발밑 4블록에 3초 동안 가시밭, 0.5초마다 45% 피해", self -> {
-                    Location o = self.location();
-                    Fx.sound(o, Sound.BLOCK_SWEET_BERRY_BUSH_PLACE, 1, 0.6);
-                    repeat(self, 0, 6, 10, i -> {
-                        Fx.ring(o, 4, INK);
-                        around(o, 1.2 + (i % 2) * 1.6, 8, p -> Fx.beam(p, p.clone().add(0, 0.8, 0), INK));
-                        hit(self, Combat.circle(self, o, 4), 0.45);
-                    });
-                }))
-                .skill(new Skill("가시 낙하", 11, "착지한 곳 4블록에 180% 피해, 출혈 2중첩(4초)", self -> plunge(self, 0.25, INK, o -> {
-                    Fx.ring(o, 4, INK);
-                    around(o, 3, 10, p -> Fx.beam(p, p.clone().add(0, 1.2, 0), BLOOD_COLOR));
-                    Fx.sound(o, Sound.ITEM_MACE_SMASH_GROUND, 0.9, 0.8);
-                    hit(self, Combat.circle(self, o, 4), 1.8, t -> t.inflict(self, Status.BLEED, 4, 2));
-                }), Skill.Key.AIR_RMB));
-
         add("fairy_guitar", "요정 기타", Rarity.RARE, 64, 0.8, Shape.CIRCLE, 3.9, 0)
                 .tag(Tag.SKILL, Tag.VITALITY).stat(Stat.HASTE, 10).stat(Stat.HP_REGEN, 2).knockback(0.2)
                 .effect("4번째 공격을 맞힐 때마다\n최대 체력의 2% 회복", every(4, 1, self -> {
@@ -446,6 +425,19 @@ public final class WeaponsArt {
                 })
                 .convert(Status.BURN, 40)
                 .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해. 그 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해와 화상 1중첩(4초). 내리꽂고 0.5초 뒤부터 1초 안에 다시 우클릭하면 앞 5.5블록 직선을 내려찍어 260% 피해", WeaponsArt::magmaGuillotine));
+
+        add("thorn_sword", "이빨검", Rarity.LEGENDARY, 84, 0.75, Shape.ARC, 4.2, 130)
+                .tag(Tag.BLEED, Tag.SKILL).stat(Stat.HASTE, 12).knockback(0.15)
+                .combo(new Strike(Shape.ARC, 4.2, 130, 1 / 3.0, 3, 2, true)).bite().blink()
+                .effect("평타 한 번에 3번 때린다\n(한 번마다 1/3 피해)", () -> new Effect() {
+                    @Override public void onSwing(Fighter self, Swing s) { if (self.spendPrimed()) bloodEdge(self); }
+                })
+                .skill(new Skill("벼려낸 칼날", 5, "칼이 붉게 번쩍인다. 다음 기본공격에 앞 7블록(반지름 3.5블록 원)을 붉은 참격이 8번 갈라 한 번마다 35% 피해", self -> {
+                    self.prime();
+                    Location o = self.location();
+                    Fx.sound(o, Sound.ITEM_TRIDENT_RETURN, 0.9, 0.6);
+                    Fx.sound(o, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 0.6, 1.6);
+                }, Skill.Key.RMB, self -> !self.primed(self.weapon())));
 
         add("mjolnir", "묠니르", Rarity.LEGENDARY, 144, 1.35, Shape.CIRCLE, 4.7, 0)
                 .tag(Tag.SHOCK, Tag.TANK).stat(Stat.DEFENSE, 8).knockback(0.6)
@@ -555,6 +547,23 @@ public final class WeaponsArt {
         in.removeIf(t -> !alive(t));
         hit(self, in, 3, t -> Fx.burst(t.center(), Particle.SWEEP_ATTACK, 1, 0));
     }
+
+    /** 벼려낸 칼날의 붉은 참격. 자리와 방향은 휘두른 순간 정해진다. 참격의 길이는 맞는 원의 지름과 같다. */
+    private static void bloodEdge(Fighter self) {
+        Location c = ahead(self.location(), EDGE_RADIUS);
+        int side = self.attackCount % 2 == 0 ? 1 : -1;
+        repeat(self, 1, EDGE_ROLL.length, 2, i -> Trace.with("thorn_sword:벼려낸 칼날", () -> {
+            Gash.cut(c.clone().add(0, 1.1, 0), EDGE_RADIUS * 2, side * EDGE_ROLL[i], side * EDGE_TURN[i], EDGE_WIDE[i]);
+            Fx.sound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.9, 1.3 + 0.08 * i);
+            if (i % 2 == 0) Fx.sound(c, Sound.ITEM_TRIDENT_HIT, 0.6, 1.5);
+            hit(self, Combat.circle(self, c, EDGE_RADIUS), 0.35);
+        }));
+    }
+
+    private static final double EDGE_RADIUS = 3.5;
+    /** 참격마다 기운 각도와, 앞뒤로 비튼 각도. 바로 앞의 것과 늘 크게 엇갈린다. */
+    private static final int[] EDGE_ROLL = {25, -4, 82, 12, -28, 98, -52, 50}, EDGE_TURN = {20, -45, 0, 50, -25, 0, 30, -15};
+    private static final double[] EDGE_WIDE = {1, 0.7, 1.15, 0.8, 1, 0.6, 1.1, 0.8};
 
     /**
      * 용암 길로틴. 짧게 웅크렸다가 뛰어올라 칼을 내리꽂는다. 0.5초 굳은 뒤에는 어떤 행동으로든 끊을 수 있고, 그때부터 1초 안에 한 번 더 누르면 후려친다.

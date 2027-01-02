@@ -493,6 +493,16 @@ def heavy_blade_2():  # 회전베기: 한 바퀴를 도는 강철 칼자국
     return i.disc(12, 12, 2.2, "#E0483C", "#FF9A86", outline="#120809")
 
 
+def thorn_sword():  # 벼려낸 칼날: 잿빛 보라 바탕을 비뚤게 가르는 붉은 참격
+    i = Icon(24, "#75626F", "#4E404E")
+    i.poly([(12, 0), (14.5, 0), (10.5, 12), (5, 24), (0.5, 24), (7.5, 11)], "#C23226")
+    i.poly([(0, 2), (4, 3.5), (13, 7), (20, 10.5), (24, 11.5), (24, 14), (18, 13.5), (11, 10.5), (4, 7), (0, 5)], "#EA4620")
+    i.poly([(0, 14), (5, 14.5), (13, 17), (24, 18.5), (24, 21), (13, 20.5), (5, 18.5), (0, 17)], "#EA4620")
+    i.streak(17, 3, 20, 11, 0.8, 1.8, "#C23226")
+    i.streak(1, 4.2, 12, 8.6, 0.6, 1, "#FF7038")
+    return i.streak(1, 15.6, 13, 18.6, 0.6, 1, "#FF7038")
+
+
 def glacier_hammer_2():  # 빙산 낙하: 떨어지는 얼음 덩어리
     i = Icon(24, "#2B5C8E", "#0C1B33")
     for x, y0, y1 in ((3, 1, 9), (21, 1, 9), (7.5, 0, 4), (16.5, 0, 4)):
@@ -543,7 +553,7 @@ def sun_greatsword_2():  # 흑점 폭발: 검은 태양이 터진다
 
 SKILLS = [old_sword, practice_katana, rusty_dagger, wooden_maul, iron_pike, whip, ashen_spear, frost_katana, viper_dagger,
           storm_maul, gilded_rapier, crimson_scythe, eye_whip, thunder_katana, bounty_greatsword, glacier_hammer, nothung,
-          devil_blood_sword, eclipse_katana, sun_greatsword,
+          devil_blood_sword, eclipse_katana, sun_greatsword, thorn_sword,
           crimson_scythe_2, eye_whip_2, thunder_katana_2, bounty_greatsword_2, heavy_blade_2, glacier_hammer_2, nothung_2,
           devil_blood_sword_2, eclipse_katana_2, sun_greatsword_2]
 
@@ -1091,7 +1101,7 @@ def main():
     offhands = re.findall(r'OffhandDef\("([a-z_]+)"', (WEAPONS_JAVA.parent / "Offhands.java").read_text("utf-8"))
     shots = PLUGIN / "catalog/icons"  # 도감에 쓰는 아이템 그림 전부
     shots.mkdir(exist_ok=True)
-    models = {p.stem for p in (ASSETS / "models/item").glob("*.json") if not p.stem.endswith(("_worn", "_stance"))}
+    models = {p.stem for p in (ASSETS / "models/item").glob("*.json") if not p.stem.endswith(("_worn", "_stance", "_blink")) and not p.stem.startswith(("bite_", "gash_"))}  # 참격 그림은 아이템이 아니다
     for old in shots.glob("*.png"):
         if old.stem not in models:
             old.unlink()

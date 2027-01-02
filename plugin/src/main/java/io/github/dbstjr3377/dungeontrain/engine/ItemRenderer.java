@@ -35,6 +35,11 @@ public final class ItemRenderer {
 
     private ItemRenderer() {}
 
+    /** 기술을 담을 때의 깜빡임. 켜고 끄는 때는 tools/gen_tooth.py가 만드는 모델에 있다. */
+    static final int BLINK_TICKS = 8;
+
+    static Key blinkGroup(WeaponDef w) { return Key.key("dungeontrain", "blink_" + w.id); }
+
     /** 손에 드는 무기. 공격 쿨타임과 사거리 컴포넌트가 들어간다. hidden이면 3인칭 손에서만 안 보이고(모션이 무기를 따로 그린다), hand가 있으면 1인칭 손이 그 동작을 한다. */
     public static ItemStack weapon(Fighter f, ItemInstance item, boolean stance, boolean hidden, Puppet.Hand hand) {
         WeaponDef w = (WeaponDef) item.def;
@@ -61,6 +66,7 @@ public final class ItemRenderer {
         s.setData(DataComponentTypes.ATTACK_ANIMATION, w.shape == WeaponDef.Shape.LINE
                 ? SwingAnimation.swingAnimation().type(SwingAnimation.Animation.STAB).duration(Math.min(13, cd))
                 : SwingAnimation.swingAnimation().type(SwingAnimation.Animation.WHACK).duration(Math.clamp(cd / 2, 6, 10)));
+        if (w.blink) s.setData(DataComponentTypes.USE_COOLDOWN, UseCooldown.useCooldown(1).cooldownGroup(blinkGroup(w)));
         if (hand != null) {
             BodySkin skin = BodySkin.of(f.player());
             s.setData(DataComponentTypes.ITEM_MODEL, Key.key("dungeontrain", "hand/" + w.id + "_" + skin.shape()));

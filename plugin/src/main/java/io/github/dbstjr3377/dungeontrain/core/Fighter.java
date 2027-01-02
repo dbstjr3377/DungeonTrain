@@ -349,6 +349,7 @@ public final class Fighter extends Combatant {
 
     /** 전투가 끝날 때 임시 버프, 쿨타임, 상태이상, 보호막을 지운다. */
     public void clearTemporary() {
+        primed = null;
         recast = null;
         stance = null;
         buffs.clear();
@@ -557,6 +558,26 @@ public final class Fighter extends Combatant {
 
     /** 끊을 수 있게 된 후딜레이를 끊는다. */
     public void cutRecovery() { if (act != null && Combat.now() >= act.cancelAt) act = null; }
+
+    /** 다음 평타에 기술을 담아 둔 무기. 그 무기로 평타를 칠 때까지 남는다. */
+    private ItemInstance primed;
+
+    /** 마지막으로 담은 시각. 그때 칼이 잠깐 깜빡인다(WeaponDef.blink). */
+    public long primedAt = -100;
+
+    public void prime() {
+        primed = skillWeapon();
+        primedAt = Combat.now();
+    }
+
+    public boolean primed(ItemInstance w) { return primed != null && primed == w; }
+
+    /** 담아 둔 것을 쓴다. 담아 둔 것이 없으면 false. */
+    public boolean spendPrimed() {
+        if (!primed(skillWeapon())) return false;
+        primed = null;
+        return true;
+    }
 
     /** 기본 스킬을 한 번 더 눌러 쓰는 뒷부분. from부터 until까지 그 무기를 들고 있으면 쿨타임과 상관없이 나간다. */
     private record Recast(ItemInstance weapon, Skill skill, long from, long until) {}

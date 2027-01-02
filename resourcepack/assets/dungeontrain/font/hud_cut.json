@@ -1,1 +1,1 @@
-{"providers":[{"type":"bitmap","file":"dungeontrain:font/hud/cut_back.png","height":4096,"ascent":2048,"chars":["\ue1a1"]},{"type":"bitmap","file":"dungeontrain:font/hud/cut_vs.png","height":20,"ascent":0,"chars":["\ue1a2"]}]}
+{"providers":[{"type":"bitmap","file":"dungeontrain:font/hud/cut_back.png","height":4096,"ascent":2048,"chars":["\ue1a0"]},{"type":"bitmap","file":"dungeontrain:font/hud/cut_vs.png","height":20,"ascent":0,"chars":["\ue1a1"]}]}

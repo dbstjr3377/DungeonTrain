@@ -1,0 +1,1 @@
+{"textures":{"0":"dungeontrain:item/bite_2","particle":"dungeontrain:item/bite_2"},"elements":[{"from":[0,0,8],"to":[16,16,8],"light_emission":15,"shade":false,"faces":{"south":{"uv":[0,0,16,16],"texture":"#0"},"north":{"uv":[16,0,0,16],"texture":"#0"}}}]}

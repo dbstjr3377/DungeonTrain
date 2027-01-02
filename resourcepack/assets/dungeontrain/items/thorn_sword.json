@@ -1,6 +1,1 @@
-{
-  "model": {
-    "type": "minecraft:model",
-    "model": "dungeontrain:item/thorn_sword"
-  }
-}
+{"model":{"type":"minecraft:range_dispatch","property":"minecraft:cooldown","fallback":{"type":"minecraft:model","model":"dungeontrain:item/thorn_sword"},"entries":[{"threshold":0,"model":{"type":"minecraft:model","model":"dungeontrain:item/thorn_sword"}},{"threshold":0.001,"model":{"type":"minecraft:model","model":"dungeontrain:item/thorn_sword_blink"}},{"threshold":0.376,"model":{"type":"minecraft:model","model":"dungeontrain:item/thorn_sword"}},{"threshold":0.626,"model":{"type":"minecraft:model","model":"dungeontrain:item/thorn_sword_blink"}}]}}

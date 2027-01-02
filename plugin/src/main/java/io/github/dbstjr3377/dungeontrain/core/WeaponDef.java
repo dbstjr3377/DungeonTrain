@@ -32,8 +32,13 @@ public final class WeaponDef extends ItemDef {
     public double converted;
     public Status convertedTo;
 
-    /** 콤보의 한 타. hits번을 잇달아 때리고, 한 번마다 mult배의 피해를 준다. */
-    public record Strike(Shape shape, double range, double size, double mult, int hits) {}
+    /** 콤보의 한 타. hits번을 gap틱마다 때리고, 한 번마다 mult배의 피해를 준다. oneSwing이면 한 번 휘두른 참격 하나가 여러 번 때린다. */
+    public record Strike(Shape shape, double range, double size, double mult, int hits, int gap, boolean oneSwing) {
+        public Strike(Shape shape, double range, double size, double mult, int hits) { this(shape, range, size, mult, hits, 4, false); }
+    }
+
+    /** 평타를 점으로 그리지 않고 톱니 참격 모델(engine/Gash)로 보여준다. 그림의 각도에 맞춰 size는 130이어야 한다. */
+    public boolean bite;
 
     /** 평타가 차례로 도는 콤보. 비어 있으면 늘 같은 평타다. */
     public List<Strike> combo = List.of();
@@ -85,6 +90,13 @@ public final class WeaponDef extends ItemDef {
 
     /** 초당 공격력. 콤보 무기는 한 바퀴를 평균 낸다. */
     public double dps() { return damage * combo.stream().mapToDouble(s -> s.mult * s.hits).average().orElse(1) / cooldownSeconds; }
+
+    public WeaponDef bite() { bite = true; return this; }
+
+    /** 기술을 담을 때(Fighter.prime) 손에 든 칼이 단색으로 깜빡인다. 아이템을 바꾸면 손이 내려갔다 올라오므로, 모델(items/<id>)이 쿨다운의 남은 양을 보고 그림만 바꾼다. */
+    public boolean blink;
+
+    public WeaponDef blink() { blink = true; return this; }
 
     public WeaponDef stance() { stanceModel = true; return this; }
 

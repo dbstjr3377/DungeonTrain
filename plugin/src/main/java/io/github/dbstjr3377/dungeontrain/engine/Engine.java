@@ -77,6 +77,8 @@ public final class Engine implements Listener, Combat.Listener {
 
     /** 접속해 있는 참가자 한 명의 표시 상태. */
     private static final class State {
+        /** 이미 보여준 깜빡임의 시각. */
+        long blinked = -100;
         boolean stance, hidden;
         Puppet.Hand hand;
         final Fighter fighter;
@@ -198,6 +200,10 @@ public final class Engine implements Listener, Combat.Listener {
         boolean hidden = Puppet.hides(f);
         Puppet.Hand hand = Puppet.hand(f);
         if (hand != null && !hand.equals(s.hand)) p.setCooldown(hand.group(), hand.length() - (int) (Combat.now() - hand.start()));
+        if (f.primedAt != s.blinked) {
+            s.blinked = f.primedAt;
+            if (f.weapon() != null) p.setCooldown(ItemRenderer.blinkGroup((WeaponDef) f.weapon().def), ItemRenderer.BLINK_TICKS);
+        }
         if (stance != s.stance || hidden != s.hidden || !Objects.equals(hand, s.hand)) {
             s.stance = stance;
             s.hidden = hidden;
@@ -287,14 +293,11 @@ public final class Engine implements Listener, Combat.Listener {
             int nth = i;
             Bukkit.getScheduler().runTaskLater(JavaPlugin.getProvidingPlugin(Engine.class), () -> {
                 if (f.player() == null || f.dead || f.has(Status.STUN) || f.weapon() != item) return;
-                f.player().swingMainHand();
+                if (!strike.oneSwing()) f.player().swingMainHand();
                 strikeOnce(f, w, swing, strike, nth);
-            }, (long) i * STRIKE_GAP);
+            }, (long) i * strike.gap());
         }
     }
-
-    /** 한 번에 여러 대를 때리는 평타의 사이(틱). */
-    private static final int STRIKE_GAP = 4;
 
     /** 평타 한 대. 맞은 적들을 돌려준다. */
     private static List<Combatant> strikeOnce(Fighter f, WeaponDef w, Swing swing, WeaponDef.Strike strike, int nth) {
@@ -306,7 +309,8 @@ public final class Engine implements Listener, Combat.Listener {
             case LINE -> Combat.line(f, range, strike.size());
             case CIRCLE -> Combat.circle(f, at, range);
         };
-        drawSwing(w, strike, at, range, nth);
+        if (nth == 0 && w.bite) Gash.bite(at, range, swing.count % 2 == 0);
+        else if (nth == 0 || !strike.oneSwing()) drawSwing(w, strike, at, range, nth);
 
         double damage = f.baseDamage() * swing.mult * strike.mult();
         List<Combatant> hits = new ArrayList<>();
