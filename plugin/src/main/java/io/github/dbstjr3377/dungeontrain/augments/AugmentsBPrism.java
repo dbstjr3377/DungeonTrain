@@ -33,9 +33,6 @@ final class AugmentsBPrism {
         Registry.add(new AugmentDef("circle_of_death", "죽음의 고리", Tier.PRISM, Material.WITHER_ROSE)
                 .tag(Tag.LIFESTEAL, Tag.VITALITY).stat(Stat.LIFESTEAL, 6).stat(Stat.HP_REGEN, 6)
                 .effect("체력을 회복하면 회복량의 40%를\n8블록 안의 가장 가까운 적에게\n피해로 준다", CircleOfDeath::new));
-        Registry.add(new AugmentDef("nesting_doll", "마트료시카", Tier.PRISM, Material.TOTEM_OF_UNDYING)
-                .tag(Tag.TANK, Tag.SPEED)
-                .effect("전투마다 2번, 죽을 때 더 작은\n몸으로 부활한다 (체력 50%, 25%)\n부활하면 1.5초 무적, 4블록 안에\n최대 체력의 7% 피해\n부활마다 크기 -20%, 이동 속도 +15%\n회피 +8%, 주는 피해 +15%", NestingDoll::new));
         Registry.add(new AugmentDef("heartsteel", "강철심장", Tier.PRISM, Material.NETHERITE_CHESTPLATE)
                 .tag(Tag.VITALITY).stat(Stat.MAX_HP, 100)
                 .effect("3.5초마다 다음에 맞히는 공격이\n최대 체력의 5%를 더 주고\n최대 체력 +3 (최대 +400)\n쌓일수록 몸이 최대 20% 커진다", Heartsteel::new));
@@ -79,57 +76,6 @@ final class AugmentsBPrism {
         }
 
         @Override public void onBattleStart(Fighter self) { stored = 0; }
-    }
-
-    private static final class NestingDoll extends Sized {
-        private int deaths;
-        private long safeUntil;
-
-        NestingDoll() { super("nesting_doll"); }
-
-        @Override double size() { return -0.2 * deaths; }
-
-        @Override public void stats(Fighter self, StatSheet s) {
-            s.add(Stat.MOVE_SPEED, 15 * deaths);
-            s.add(Stat.DODGE, 8 * deaths);
-        }
-
-        @Override public void onDealing(Fighter self, DamageInfo d) { d.multiply(1 + 0.15 * deaths); }
-
-        @Override public void onTaking(Fighter self, DamageInfo d) {
-            if (Combat.now() < safeUntil) d.cancelled = true;
-        }
-
-        @Override public void onBattleStart(Fighter self) {
-            super.onBattleStart(self);
-            reset(self);
-        }
-
-        @Override public void onBattleEnd(Fighter self) {
-            super.onBattleEnd(self);
-            reset(self);
-        }
-
-        private void reset(Fighter self) {
-            deaths = 0;
-            safeUntil = 0;
-            resize(self);
-        }
-
-        @Override public boolean onLethal(Fighter self, DamageInfo d) {
-            if (deaths >= 2) return false;
-            deaths++;
-            self.clearStatuses();
-            self.setHp(self.maxHp() * (deaths == 1 ? 0.5 : 0.25));
-            safeUntil = Combat.now() + 30;
-            resize(self);
-            for (Combatant c : AugmentsBKit.blast(self, self.location(), 4, self.maxHp() * 0.07, null, true))
-                c.knockback(self.location(), 0.9);
-            Fx.ring(self.location(), 4, Color.YELLOW);
-            Fx.burst(self.center(), Particle.TOTEM_OF_UNDYING, 60, 0.6);
-            Fx.sound(self.location(), Sound.ITEM_TOTEM_USE, 0.8, 1 + 0.25 * deaths);
-            return true;
-        }
     }
 
     private static final class Heartsteel extends Sized {
