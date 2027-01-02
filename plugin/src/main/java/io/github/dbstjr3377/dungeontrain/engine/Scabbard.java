@@ -24,6 +24,7 @@ final class Scabbard {
     private final Motion motion;
     /** 칼집, 꽂힌 칼. */
     private final ItemDisplay[] parts = new ItemDisplay[2];
+    private final Transformation[] poses = new Transformation[2];
 
     private Scabbard(Player p, String weapon, Motion motion) {
         player = p;
@@ -71,7 +72,8 @@ final class Scabbard {
         if (sheathed == parts[1].getItemStack().isEmpty()) parts[1].setItemStack(sheathed ? Puppet.model(weapon, null) : null);
         for (int i = 0; i < parts.length; i++) {
             Transformation pose = pose(i);
-            if (!pose.equals(parts[i].getTransformation())) {
+            if (!pose.equals(poses[i])) { // 그대로인데 보간을 다시 시작시키면 떨린다
+                poses[i] = pose;
                 parts[i].setInterpolationDelay(0);
                 parts[i].setTransformation(pose);
             }

@@ -17,6 +17,7 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.util.Transformation;
 
 /**
  * 모션이 있는 무기로 자세를 잡거나 동작({@link Fighter.Act})을 하는 동안, 몸을 숨기고 아이템 디스플레이로 만든 몸이 대신 움직인다.
@@ -31,6 +32,7 @@ final class Puppet {
     private final Motion motion;
     private final String weapon;
     private final ItemDisplay[] parts;
+    private final Transformation[] poses;
     /** 맞아서 깜빡이는 색. 아니면 -1. */
     private int flash = -1;
     private BodySkin worn;
@@ -46,6 +48,7 @@ final class Puppet {
         at.setYaw(0);
         at.setPitch(0);
         parts = new ItemDisplay[motion.bones.size()];
+        poses = new Transformation[parts.length];
         for (int i = 0; i < parts.length; i++) {
             parts[i] = p.getWorld().spawn(at, ItemDisplay.class, d -> {
                 d.setPersistent(false);
@@ -114,8 +117,12 @@ final class Puppet {
         if (skin != worn) paint(flash); // 스킨을 늦게 받았으면 그때 갈아입는다
         for (int i = 0; i < parts.length; i++) {
             ItemDisplay d = parts[i];
-            d.setInterpolationDelay(0);
-            d.setTransformation(motion.pose(frame, i, player, at.getYaw(), false));
+            Transformation pose = motion.pose(frame, i, player, at.getYaw(), false);
+            if (!pose.equals(poses[i])) { // 그대로인데 보간을 다시 시작시키면 직전 움직임이 되감겨 떨린다
+                poses[i] = pose;
+                d.setInterpolationDelay(0);
+                d.setTransformation(pose);
+            }
             if (d.getVehicle() != player) player.addPassenger(d);
         }
     }
