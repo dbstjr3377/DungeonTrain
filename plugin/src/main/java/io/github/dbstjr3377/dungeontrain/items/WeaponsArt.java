@@ -620,7 +620,6 @@ public final class WeaponsArt {
             if (i == 5) Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.5);
             if (i < 8) return true;
             hit(self, Combat.line(self, o, 5.5, 2.5), 2.6, t -> t.knockback(o, 0.7));
-            for (int k = 0; k < 4; k++) Lava.spout(ahead(o, 2.2 + k), 0.8 + k * 0.1, k); // 칼이 떨어진 줄을 따라 앞으로 번진다
             Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1, 0.5);
             Fx.sound(o, Sound.ITEM_MACE_SMASH_GROUND, 1, 0.8);
             return false;
