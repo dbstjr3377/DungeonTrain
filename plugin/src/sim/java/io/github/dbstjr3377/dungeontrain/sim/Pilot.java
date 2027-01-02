@@ -58,7 +58,7 @@ final class Pilot {
     }
 
     private boolean ready(ItemInstance w, Skill s, double dist) {
-        return f.skillCooldownLeft(w, s) == 0 && dist <= Content.RANGE.getOrDefault(s.name(), 4.0) + 0.2;
+        return f.skillCooldownLeft(w, s) == 0 && s.usable().test(f) && dist <= Content.range(s) + 0.2;
     }
 
     private Skill pick(ItemInstance w, double dist) {
@@ -89,6 +89,12 @@ final class Pilot {
             return;
         }
         if (f.inStance()) return;
+
+        // 이어지는 기술(비늘검의 후려치기)
+        if (now >= clickAt && f.canRecast() && f.lockedTicks() == 0 && dist <= 5) {
+            if (f.castSkill(Skill.Key.RMB)) clickAt = now + CLICK;
+            return;
+        }
 
         // 스킬
         if (now >= clickAt) {
@@ -123,7 +129,7 @@ final class Pilot {
                 Engine.tryAttack(f);
                 p.sneaking = false;
             }
-            default -> { if (f.castSkill(Skill.Key.RMB)) clickAt = now + CLICK; }
+            default -> { if (f.castSkill(s.key())) clickAt = now + CLICK; }
         }
     }
 

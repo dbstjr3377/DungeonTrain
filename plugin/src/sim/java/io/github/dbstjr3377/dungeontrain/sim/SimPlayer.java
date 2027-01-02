@@ -10,6 +10,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 /** 위치와 속도가 있는 가짜 플레이어. 바닐라의 중력과 마찰을 따른다. */
@@ -44,6 +45,8 @@ public abstract class SimPlayer implements Player {
     @Override public UUID getUniqueId() { return id; }
     @Override public String getName() { return "sim"; }
     @Override public Location getLocation() { return new Location(SimWorld.world, x, y, z, yaw, 0); }
+    @Override public Location getEyeLocation() { return getLocation().add(0, 1.62 * scale.value, 0); }
+    @Override public BoundingBox getBoundingBox() { return BoundingBox.of(new Vector(x, y + getHeight() / 2, z), getWidth() / 2, getHeight() / 2, getWidth() / 2); }
     @Override public World getWorld() { return SimWorld.world; }
     @Override public double getWidth() { return 0.6 * scale.value; }
     @Override public double getHeight() { return 1.8 * scale.value; }

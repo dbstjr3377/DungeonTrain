@@ -1,11 +1,13 @@
 package io.github.dbstjr3377.dungeontrain.sim;
 
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
@@ -54,5 +56,15 @@ public abstract class SimWorld implements World {
         Vector end = s.toVector().add(d.clone().normalize().multiply(max));
         boolean hit = d.getY() < 0 ? inside(s.getX(), s.getZ()) && end.getY() < 0 : !inside(end.getX(), end.getZ());
         return hit ? new RayTraceResult(end) : null;
+    }
+
+    /** 조종하는 쪽은 위아래를 보지 않으므로, 커서는 높이와 상관없이 몸에 맞은 것으로 본다. */
+    @Override public RayTraceResult rayTrace(Location s, Vector d, double max, FluidCollisionMode m, boolean ignore, double size, Predicate<? super Entity> ok) {
+        for (SimPlayer p : players) {
+            if (p == null || !ok.test(p)) continue;
+            RayTraceResult r = p.getBoundingBox().expand(size, 10, size).rayTrace(s.toVector(), d, max);
+            if (r != null) return new RayTraceResult(r.getHitPosition(), p);
+        }
+        return null;
     }
 }

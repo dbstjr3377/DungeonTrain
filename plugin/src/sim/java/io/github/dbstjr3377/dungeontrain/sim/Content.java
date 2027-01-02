@@ -6,6 +6,8 @@ import io.github.dbstjr3377.dungeontrain.items.*;
 import io.github.dbstjr3377.dungeontrain.ui.Foods;
 import java.lang.reflect.Field;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** 게임의 아이템과 증강을 등록하고 출처를 재도록 감싼다. */
 final class Content {
@@ -60,6 +62,16 @@ final class Content {
             "피의 향연", 5, "피의 갑주", 5, "월영난무", 6, "월광 낙하", 5, "낙일", 8.5, "흑점 폭발", 4, "단검 투척", 9, "폭탄 투척", 7,
             "거합", 4.6, "막기", 5, "수호의 빛", 9};
         for (int i = 0; i < r.length; i += 2) RANGE.put((String) r[i], ((Number) r[i + 1]).doubleValue());
+    }
+
+    private static final Pattern BLOCKS = Pattern.compile("([0-9.]+)블록");
+
+    /** 이 거리 안이면 스킬을 쓴다. 따로 정하지 않은 스킬은 설명에 적힌 거리의 0.9배. */
+    static double range(Skill s) {
+        return RANGE.computeIfAbsent(s.name(), n -> {
+            Matcher m = BLOCKS.matcher(s.description());
+            return m.find() ? Math.min(9, Double.parseDouble(m.group(1)) * 0.9) : 4;
+        });
     }
 
     static String name(String id) {

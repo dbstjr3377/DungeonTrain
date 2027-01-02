@@ -189,6 +189,7 @@ public final class WeaponsArt {
                 .tag(Tag.VITALITY).stat(Stat.MAX_HP, 55).knockback(0.7)
                 .skill(new Skill("내려베기", 8, "커서를 올려놓은 3블록 안의 적 하나에게 140% 피해. 위력의 영향을 3배로 받는다", self -> {
                     Combatant t = aimed(self, 3);
+                    if (t == null) return; // 메아리 주문은 조건을 다시 보지 않고 쓴다
                     Location o = self.location();
                     self.entity().swingMainHand();
                     Fx.chop(o, 3, STEEL);

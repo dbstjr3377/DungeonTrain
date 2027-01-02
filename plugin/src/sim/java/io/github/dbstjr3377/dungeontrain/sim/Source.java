@@ -26,7 +26,7 @@ final class Source {
         Consumer<Fighter> in = s.cast();
         // 메아리 주문처럼 다른 효과가 스킬을 다시 쓰면 그 효과의 피해로 센다
         return new Skill(s.name(), s.cooldownSeconds(), s.description(),
-                f -> with(now != null ? now : "스킬:" + s.name(), () -> in.accept(f)), s.key());
+                f -> with(now != null ? now : "스킬:" + s.name(), () -> in.accept(f)), s.key(), s.usable());
     }
 
     /** 한 사람이 준 피해의 출처별 합계. 지속 피해는 그 상태이상을 건 횟수대로 나눈다. */
