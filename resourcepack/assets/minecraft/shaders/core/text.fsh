@@ -160,14 +160,12 @@ vec4 hudPiece(vec4 tex) {
         vec4 shade = (turn > done) == (kind == 1) ? vec4(0.02, 0.03, 0.08, 0.66) : vec4(1.0, 1.0, 1.0, 0.0);
         return mix(shade, vec4(1.0, 1.0, 1.0, 0.95), edge);
     }
-    if (kind == 2) { // 반짝임. v = 진행도. 가운데 아이콘(24) 안에서만 번쩍이고 빛이 비스듬히 지나간다
+    if (kind == 2) { // 깜빡임. v = 진행도. 가운데 아이콘(24)에 반투명 흰 사각형을 씌운다. 빠르게 켜지고(easeOutCubic) 부드럽게 꺼진다(easeInOutCubic)
         vec2 d = abs(p - size * 0.5);
-        float box = max(d.x, d.y) - 12.0;
-        float fade = 1.0 - v;
-        if (box >= 0.0) return vec4(0.0);
-        float band = (p.x + p.y) / size * 0.5;
-        float a = 0.85 * fade * fade * fade + 0.8 * fade * (1.0 - smoothstep(0.0, 0.13, abs(band - (0.15 + v * 0.9))));
-        return vec4(mix(vec3(1.0), vec3(0.72, 0.93, 1.0), v), clamp(a, 0.0, 1.0));
+        if (max(d.x, d.y) >= 12.0) return vec4(0.0);
+        float on = 1.0 - pow(1.0 - min(v / 0.25, 1.0), 3.0), t = clamp((v - 0.25) / 0.75, 0.0, 1.0);
+        float off = t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(2.0 - 2.0 * t, 3.0) * 0.5;
+        return vec4(1.0, 1.0, 1.0, 0.7 * on * (1.0 - off));
     }
     float x = p.x / (size < 10.0 ? DUEL_WIDTH : BAR_WIDTH); // 높이가 8인 것은 결투 상대 체력바
     float y = p.y / size;
