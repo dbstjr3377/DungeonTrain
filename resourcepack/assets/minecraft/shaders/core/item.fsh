@@ -3,9 +3,7 @@
 
 // 바닐라 26.3 core/item.fsh에 단색 칠하기를 더한 것. "DungeonTrain" 표시가 있는 부분이 추가분이다.
 
-#ifdef GLINT
 #include <minecraft:globals.glsl>
-#endif
 #include <minecraft:fog.glsl>
 #include <minecraft:dynamictransforms.glsl>
 #include <minecraft:oit.glsl>
@@ -80,6 +78,17 @@ void main() {
     }
     #endif
 
+    // DungeonTrain: 알파 240~249는 빨강으로 번쩍인 지 몇 틱째인지. 0.5초에 걸쳐 easeInOutCubic으로 원래 그림이 드러난다(tools/gen_tooth.py)
+    float red = 0.0;
+    #ifndef GLINT
+    float stamp = color.a * 255.0;
+    if (stamp > 239.6 && stamp < 249.4) {
+        float p = (round(stamp) - 240.0 + fract(GameTime * 24000.0)) / 10.0;
+        red = 1.0 - (p < 0.5 ? 4.0 * p * p * p : 1.0 - pow(2.0 - 2.0 * p, 3.0) * 0.5);
+        color.a = 1.0;
+    }
+    #endif
+
     color *= vertexColor * ColorModulator;
 
     #ifdef GLINT
@@ -90,5 +99,6 @@ void main() {
     executeAlphaOnlyPhase(gl_FragCoord.z, color.a);
     #else
     fragColor = calculateFinalColor(color);
+    fragColor.rgb = mix(fragColor.rgb, vec3(0.92, 0.16, 0.11), red); // DungeonTrain
     #endif
 }

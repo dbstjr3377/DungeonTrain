@@ -429,10 +429,9 @@ public final class WeaponsArt {
         add("thorn_sword", "이빨검", Rarity.LEGENDARY, 84, 0.75, Shape.ARC, 4.2, 130)
                 .tag(Tag.BLEED, Tag.SKILL).stat(Stat.HASTE, 12).knockback(0.15)
                 .combo(new Strike(Shape.ARC, 4.2, 130, 1 / 3.0, 3, 2, true)).bite().blink()
-                .effect("평타 한 번에 3번 때린다\n(한 번마다 1/3 피해)", () -> new Effect() {
-                    @Override public void onSwing(Fighter self, Swing s) { if (self.spendPrimed()) bloodEdge(self); }
-                })
-                .skill(new Skill("벼려낸 칼날", 5, "칼이 붉게 번쩍인다. 다음 기본공격에 앞 7블록(반지름 3.5블록 원)을 붉은 참격이 8번 갈라 한 번마다 35% 피해", self -> {
+                .effect("평타 한 번에 3번 때린다\n(한 번마다 1/3 피해)", () -> new Effect() {})
+                .release(WeaponsArt::bloodEdge)
+                .skill(new Skill("벼려낸 칼날", 5, "칼이 붉게 번쩍인다. 다음 좌클릭에 평타 대신 앞 7블록(반지름 3.5블록 원)을 붉은 참격이 8번 갈라 한 번마다 35% 피해", self -> {
                     self.prime();
                     Location o = self.location();
                     Fx.sound(o, Sound.ITEM_TRIDENT_RETURN, 0.9, 0.6);

@@ -44,7 +44,7 @@ public final class DuelBar {
         void aim(Combatant f) {
             if (target == f) return;
             target = f;
-            lost.reset(f.hp());
+            lost.reset();
             combo = 0;
         }
     }
@@ -111,7 +111,7 @@ public final class DuelBar {
 
         double max = v.target.maxHp(), hp = v.endAt != 0 ? v.endHp : health(v.target);
         long time = p.getWorld().getGameTime();
-        v.lost.update(hp, time);
+        v.lost.update(hp, max, time);
 
         if (!p.hasResourcePack()) {
             v.bar.name(Component.text((v.target instanceof Fighter x ? x.name + "  " : "보스  ") + Math.round(hp) + " / " + Math.round(max)));
@@ -121,7 +121,7 @@ public final class DuelBar {
         t.image(FONT, "duel_frame", LEFT, false);
         if (!(v.target instanceof Fighter foe)) t.image(FONT, "boss_skull", LEFT + 2, false);
         else if (foe.player() != null) t.head(foe.player(), LEFT + 2);
-        if (v.lost.active(time)) t.live(FONT, "duel_fill", FILL, v.lost.code(max));
+        if (v.lost.active(time)) t.live(FONT, "duel_fill", FILL, v.lost.code());
         if (hp > 0) t.draw(FONT, "duel_fill", FILL, false, HudOverlay.HP, HudOverlay.share(hp, max));
         if (v.combo >= 0.5 && now - v.comboAt <= COMBO_SHOWN)
             t.number(FONT, "dealt_", String.valueOf(Math.max(1, Math.round(v.combo))), FILL + WIDTH, 2, false);

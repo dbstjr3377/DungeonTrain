@@ -106,17 +106,22 @@ def gash():
     return shots
 
 
+BLINK = 10  # 번쩍임의 길이(틱). engine/ItemRenderer.BLINK_TICKS와 같다
+
+
 def hot():
-    """벼려낸 칼날을 쓰는 순간 잠깐 깜빡이는 단색 빨강 칼. 알파 251은 core/item 셰이더가 명암 없이 단색으로 칠하라는 표시다."""
-    Image.new("RGBA", (16, 16), (235, 40, 28, 251)).save(DT / "textures/item/thorn_sword_blink.png")
-    model = json.loads((DT / "models/item/thorn_sword.json").read_text())
-    for k in model["textures"]:
-        model["textures"][k] = "dungeontrain:item/thorn_sword_blink"
-    dump("models/item/thorn_sword_blink.json", model)
-    plain, red = ({"type": "minecraft:model", "model": f"dungeontrain:item/thorn_sword{k}"} for k in ("", "_blink"))
-    # 쿨다운 8틱 가운데 처음 3틱과 마지막 3틱에 켜진다. 값은 남은 비율이라 1에서 0으로 준다
-    dump("items/thorn_sword.json", {"model": {"type": "minecraft:range_dispatch", "property": "minecraft:cooldown", "fallback": plain, "entries": [
-        {"threshold": 0, "model": plain}, {"threshold": .001, "model": red}, {"threshold": .376, "model": plain}, {"threshold": .626, "model": red}]}})
+    """벼려낸 칼날을 쓰는 순간 단색 빨강으로 번쩍였다가 서서히 원래 칼로 돌아온다. 알파 240~249는 몇 틱째인지이고, core/item 셰이더가 그만큼 빨강을 겹친다."""
+    sword = np.array(Image.open(DT / "textures/item/thorn_sword.png").convert("RGBA"))
+    plain = {"type": "minecraft:model", "model": "dungeontrain:item/thorn_sword"}
+    frames = [{"threshold": 0, "model": plain}]
+    for i in reversed(range(BLINK)):  # 쿨다운의 값은 남은 비율이라 1에서 0으로 준다
+        name = f"dungeontrain:item/thorn_sword_blink{i}"
+        im = sword.copy()
+        im[..., 3] = np.where(im[..., 3] > 127, 240 + i, 0)
+        Image.fromarray(im).save(DT / f"textures/item/thorn_sword_blink{i}.png", optimize=True)
+        dump(f"models/item/thorn_sword_blink{i}.json", {"parent": "dungeontrain:item/thorn_sword", "textures": {"0": name, "particle": name}})
+        frames.append({"threshold": round((BLINK - 1 - i) / BLINK + .001, 3), "model": {"type": "minecraft:model", "model": name}})
+    dump("items/thorn_sword.json", {"model": {"type": "minecraft:range_dispatch", "property": "minecraft:cooldown", "fallback": plain, "entries": frames}})
 
 
 def main():

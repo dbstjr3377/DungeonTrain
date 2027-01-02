@@ -77,7 +77,7 @@ public final class Engine implements Listener, Combat.Listener {
 
     /** 접속해 있는 참가자 한 명의 표시 상태. */
     private static final class State {
-        /** 이미 보여준 깜빡임의 시각. */
+        /** 이미 보여준 번쩍임의 시각. */
         long blinked = -100;
         boolean stance, hidden;
         Puppet.Hand hand;
@@ -282,6 +282,10 @@ public final class Engine implements Listener, Combat.Listener {
         }
         f.attackReadyAt = Math.max(now, f.attackReadyAt) + f.attackCooldownTicks(w);
         f.cutRecovery();
+        if (w.release != null && f.spendPrimed()) { // 담아 둔 기술이 평타 대신 나간다
+            w.release.accept(f);
+            return;
+        }
 
         Swing swing = new Swing(w, ++f.attackCount);
         f.fire(e -> e.onSwing(f, swing));

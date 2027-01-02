@@ -231,13 +231,12 @@ final class HudOverlay {
 
     private static void drawBar(Painter t, Fighter f, State st, long time) {
         double max = f.maxHp(), hp = Math.max(0, f.hp()), shield = f.shield();
-        st.lost.update(hp, time);
-
         // 보호막이 있으면 롤처럼 막대 전체가 체력 + 보호막에 맞춰 줄어든다.
         double full = Math.max(max, hp + shield);
+        st.lost.update(hp, full, time);
         int left = -BAR / 2, in = left + 3;
         t.image(BAR_FONT, "bar_frame", left, false);
-        if (st.lost.active(time)) t.live(BAR_FONT, "bar", in, st.lost.code(full));
+        if (st.lost.active(time)) t.live(BAR_FONT, "bar", in, st.lost.code());
         if (shield >= 1) t.draw(BAR_FONT, "bar", in, false, SHIELD, share(hp + shield, full));
         t.draw(BAR_FONT, "bar", in, false, HP, share(hp, full));
         t.draw(BAR_FONT, "bar", in, false, TICKS, (int) Math.round(full / 25));

@@ -93,10 +93,15 @@ public final class WeaponDef extends ItemDef {
 
     public WeaponDef bite() { bite = true; return this; }
 
-    /** 기술을 담을 때(Fighter.prime) 손에 든 칼이 단색으로 깜빡인다. 아이템을 바꾸면 손이 내려갔다 올라오므로, 모델(items/<id>)이 쿨다운의 남은 양을 보고 그림만 바꾼다. */
+    /** 기술을 담을 때(Fighter.prime) 손에 든 칼이 단색으로 번쩍였다가 서서히 돌아온다. 아이템을 바꾸면 손이 내려갔다 올라오므로, 모델(items/<id>)이 쿨다운의 남은 양을 보고 그림만 바꾼다. */
     public boolean blink;
 
     public WeaponDef blink() { blink = true; return this; }
+
+    /** 기술을 담은(Fighter.prime) 뒤의 좌클릭에 평타 대신 나가는 것. */
+    public java.util.function.Consumer<Fighter> release;
+
+    public WeaponDef release(java.util.function.Consumer<Fighter> r) { release = r; return this; }
 
     public WeaponDef stance() { stanceModel = true; return this; }
 

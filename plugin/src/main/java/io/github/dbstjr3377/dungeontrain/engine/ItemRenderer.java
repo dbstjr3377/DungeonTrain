@@ -35,8 +35,8 @@ public final class ItemRenderer {
 
     private ItemRenderer() {}
 
-    /** 기술을 담을 때의 깜빡임. 켜고 끄는 때는 tools/gen_tooth.py가 만드는 모델에 있다. */
-    static final int BLINK_TICKS = 8;
+    /** 기술을 담을 때의 번쩍임. 틱마다 바뀌는 그림은 tools/gen_tooth.py가 만든다(BLINK). */
+    static final int BLINK_TICKS = 10;
 
     static Key blinkGroup(WeaponDef w) { return Key.key("dungeontrain", "blink_" + w.id); }
 
