@@ -111,7 +111,10 @@ public final class Fighter extends Combatant {
     @Override protected String markOrigin() { return uuid + "/" + (skillWeapon() == null ? "" : skillWeapon().def.id); }
 
     /** 위력으로 곱해지는 값. 화상에 걸려 있으면 위력이 15 줄어든다. */
-    public double powerMult() { return Math.max(0, 100 + stat(Stat.POWER) - (has(Status.BURN) ? Status.BURN_POWER : 0)) / 100; }
+    public double powerMult() { return powerMult(1); }
+
+    /** 위력의 영향을 scale배로 받는 피해의 배율. 화상으로 줄어든 위력도 같이 커진다. */
+    public double powerMult(double scale) { return Math.max(0, 100 + scale * (stat(Stat.POWER) - (has(Status.BURN) ? Status.BURN_POWER : 0))) / 100; }
 
     @Override public double defense() { return stat(Stat.DEFENSE); }
 
@@ -416,7 +419,7 @@ public final class Fighter extends Combatant {
 
     /** owner는 스킬이 붙은 아이템(쿨타임), w는 피해를 계산할 주무기. */
     private boolean cast(ItemInstance owner, ItemInstance w, Skill s) {
-        if (dead || s == null || has(Status.STUN) || skillCooldownLeft(owner, s) > 0) return false;
+        if (dead || s == null || has(Status.STUN) || skillCooldownLeft(owner, s) > 0 || !s.usable().test(this)) return false;
         if (inStance() && stance.queued != null) return false;
         Act a = act();
         if (a != null) { // 베는 중에는 아무 스킬도 못 쓰고, 후딜레이는 끊는다

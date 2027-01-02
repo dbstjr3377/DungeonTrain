@@ -376,8 +376,9 @@ public final class Engine implements Listener, Combat.Listener {
         s.castThisPress = true;
     }
 
-    /** 떠 있을 때는 점프 스킬이 먼저다. 없거나 쿨타임이면 기본 스킬이 나간다. */
+    /** 웅크리고 있으면 쉬프트 스킬만 나간다. 떠 있을 때는 점프 스킬이 먼저고, 없거나 쿨타임이면 기본 스킬이 나간다. */
     private static boolean castHeld(Fighter f) {
+        if (f.player().isSneaking() && f.weapon() != null && ((WeaponDef) f.weapon().def).skill(Skill.Key.SHIFT_RMB) != null) return f.castSkill(Skill.Key.SHIFT_RMB);
         return !f.player().isOnGround() && f.castSkill(Skill.Key.AIR_RMB) || f.castSkill();
     }
 

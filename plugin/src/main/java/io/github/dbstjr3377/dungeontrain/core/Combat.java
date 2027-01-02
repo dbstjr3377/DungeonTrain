@@ -100,7 +100,7 @@ public final class Combat {
             double fixed = 0;
             if (src != null) {
                 src.fire(e -> e.onDealing(src, d));
-                if (!d.flat) d.amount *= src.powerMult();
+                if (!d.flat) d.amount *= src.powerMult(d.powerScale);
                 if (d.kind == DamageInfo.Kind.SKILL) d.amount *= 1 + src.stat(Stat.SKILL_POWER) / 100;
                 if (d.canCrit && r.nextDouble(100) < src.stat(Stat.CRIT_CHANCE) + d.bonusCritChance) d.crit = true;
                 if (d.crit) {

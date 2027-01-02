@@ -5,6 +5,7 @@ import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.alive;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.around;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.bolt;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.critHit;
+import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.aimed;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.dash;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.dashThrough;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.hit;
@@ -182,18 +183,25 @@ public final class WeaponsArt {
                     hit(self, Combat.circle(self, self.location(), 4), 1.1);
                 })));
 
-        add("heavy_blade", "대검", Rarity.UNCOMMON, 90, 1.5, Shape.ARC, 3.7, 120)
+        add("heavy_blade", "아이언클래드의 대검", Rarity.UNCOMMON, 90, 1.5, Shape.ARC, 3.7, 120)
                 .tag(Tag.VITALITY).stat(Stat.MAX_HP, 55).knockback(0.7)
-                .skill(rmb("내려베기", 10, "0.4초 뒤 앞 5.5블록 직선을 내려쳐 230% 피해", self -> {
-                    Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.8, 0.6);
-                    later(self, 8, () -> {
-                        Location o = self.location();
-                        Fx.line(o, 5.5, STEEL);
-                        Fx.burst(ahead(o, 4).add(0, 0.3, 0), Particle.CLOUD, 15, 0.7);
-                        Fx.sound(o, Sound.ITEM_MACE_SMASH_GROUND, 1, 0.8);
-                        hit(self, Combat.line(self, 5.5, 2), 2.3, t -> t.knockback(o, 0.7));
-                    });
-                }));
+                .skill(new Skill("내려베기", 8, "커서를 올려놓은 3블록 안의 적 하나에게 140% 피해. 위력의 영향을 3배로 받는다", self -> {
+                    Combatant t = aimed(self, 3);
+                    Location o = self.location();
+                    self.entity().swingMainHand();
+                    Fx.chop(o, 3, STEEL);
+                    Fx.burst(t.center(), Particle.CRIT, 12, 0.3);
+                    Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1, 0.6);
+                    Fx.sound(o, Sound.ITEM_MACE_SMASH_GROUND, 0.8, 0.9);
+                    DamageInfo d = new DamageInfo(self, t, DamageInfo.Kind.SKILL, self.baseDamage() * 1.4);
+                    d.powerScale = 3;
+                    Combat.deal(d);
+                }, Skill.Key.RMB, self -> aimed(self, 3) != null))
+                .skill(new Skill("회전베기", 6, "주변 4블록을 한 바퀴 돌려 베어 110% 피해", self -> {
+                    self.entity().swingMainHand();
+                    slash(self.location(), 4, 360, STEEL, 0.7);
+                    hit(self, Combat.circle(self, self.location(), 4), 1.1);
+                }, Skill.Key.SHIFT_RMB));
 
         add("venom_shiv_a", "독 단검", Rarity.UNCOMMON, 24, 0.45, Shape.ARC, 3.3, 85)
                 .tag(Tag.POISON).knockback(0.1)

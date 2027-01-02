@@ -54,7 +54,7 @@
 | `dragonscale_blade` | 토룡의 비늘검 |
 | `electric_eel` | 전기뱀장어 |
 | `brass_gauntlet` | 황동 건틀릿 |
-| `heavy_blade` | 대검 |
+| `heavy_blade` | 아이언클래드의 대검 |
 | `hell_poker` | 지옥 불쏘시개 |
 | `brass_helmet` | 황동 투구 |
 | `howoo_katana` | 괵도 호우 |

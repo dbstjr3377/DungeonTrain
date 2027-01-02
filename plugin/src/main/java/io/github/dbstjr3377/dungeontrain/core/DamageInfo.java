@@ -16,6 +16,8 @@ public final class DamageInfo {
     /** 메가 크리티컬. true면 crit도 true다. */
     public boolean megaCrit;
     public boolean ignoreDefense;
+    /** 위력의 영향을 몇 배로 받는지. */
+    public double powerScale = 1;
     /** 정해진 피해. 위력, 스킬 피해가 적용되지 않는다(상태이상 피해, 출혈 폭발, 빙결 해제). */
     public boolean flat;
     public boolean cancelled;

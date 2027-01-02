@@ -486,6 +486,13 @@ def bounty_greatsword_2():  # 목 치기: 비스듬히 내려치는 대검과 �
     return i.streak(18, 17, 18, 20, 1.2, 1.2, "#C8801E")
 
 
+def heavy_blade_2():  # 회전베기: 한 바퀴를 도는 강철 칼자국
+    i = Icon(24, "#5A3434", "#1C0E10")
+    for start in (-60, 120):
+        i.swoosh(12, 12, 8.5, start, start + 150, 5, "#C9CED8", "#FFFFFF", "#7A8090", peak=0.7, outline="#120809")
+    return i.disc(12, 12, 2.2, "#E0483C", "#FF9A86", outline="#120809")
+
+
 def glacier_hammer_2():  # 빙산 낙하: 떨어지는 얼음 덩어리
     i = Icon(24, "#2B5C8E", "#0C1B33")
     for x, y0, y1 in ((3, 1, 9), (21, 1, 9), (7.5, 0, 4), (16.5, 0, 4)):
@@ -537,7 +544,7 @@ def sun_greatsword_2():  # 흑점 폭발: 검은 태양이 터진다
 SKILLS = [old_sword, practice_katana, rusty_dagger, wooden_maul, iron_pike, whip, ashen_spear, frost_katana, viper_dagger,
           storm_maul, gilded_rapier, crimson_scythe, eye_whip, thunder_katana, bounty_greatsword, glacier_hammer, nothung,
           devil_blood_sword, eclipse_katana, sun_greatsword,
-          crimson_scythe_2, eye_whip_2, thunder_katana_2, bounty_greatsword_2, glacier_hammer_2, nothung_2,
+          crimson_scythe_2, eye_whip_2, thunder_katana_2, bounty_greatsword_2, heavy_blade_2, glacier_hammer_2, nothung_2,
           devil_blood_sword_2, eclipse_katana_2, sun_greatsword_2]
 
 
@@ -986,6 +993,18 @@ aaaaa..mmmmm.
 ..mDm...mRRmDDm
 .mDDDm..mRRmDDm
 mDDDDDm.mRRmDDm
+mmmDmmm.mmmmmmm
+..mDm...mDDDDDm
+..mDm...mDDDDDm
+..mDm...mDDDDDm
+..mmm....mmmmm.
+""",
+    # 쉬프트 + 우클릭
+    "shift_rmb": """
+...m.....mmmmm.
+..mDm...mDDmRRm
+.mDDDm..mDDmRRm
+mDDDDDm.mDDmRRm
 mmmDmmm.mmmmmmm
 ..mDm...mDDDDDm
 ..mDm...mDDDDDm

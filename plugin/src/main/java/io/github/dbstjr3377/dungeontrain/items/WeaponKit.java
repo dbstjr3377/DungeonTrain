@@ -24,6 +24,7 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 /** 무기 스킬이 함께 쓰는 도구. */
@@ -83,6 +84,17 @@ final class WeaponKit {
             d.bonusCritChance = 100;
             Combat.deal(d);
         }
+    }
+
+    /** 커서를 올려놓은 적. 눈에서 range블록 안에 없거나 벽에 가렸으면 null. */
+    static Combatant aimed(Fighter self, double range) {
+        if (self.player() == null) return null;
+        Location eye = self.player().getEyeLocation();
+        RayTraceResult r = eye.getWorld().rayTrace(eye, eye.getDirection(), range, FluidCollisionMode.NEVER, true, 0.1, e -> {
+            Combatant c = Combat.of(e);
+            return c != null && c != self && alive(c) && !c.invulnerable && Combat.isEnemy(self, c);
+        });
+        return r == null || r.getHitEntity() == null ? null : Combat.of(r.getHitEntity());
     }
 
     /** 보는 방향으로 약 blocks칸 돌진한다. 음수면 뒤로. */
