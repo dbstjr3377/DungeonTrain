@@ -44,6 +44,8 @@ public final class BodySkin {
         part(img, "head", 0, 0, 32, 0, 8, 8, 8, 0, 8);
         part(img, "chest", 16, 16, 16, 32, 8, 12, 4, 0, 12);
         limb(img, "arm_r", "fore_r", 40, 16, 40, 32, w);
+        part(img, "hand_r", 40, 16, 40, 32, w, 12, 4, 0, 12); // 1인칭 팔은 나누지 않은 통짜다
+        part(img, "hand_l", old ? 40 : 32, old ? 16 : 48, old ? 40 : 48, old ? 32 : 48, w, 12, 4, 0, 12);
         limb(img, "leg_r", "shin_r", 0, 16, 0, 32, 4);
         limb(img, "arm_l", "fore_l", old ? 40 : 32, old ? 16 : 48, old ? 40 : 48, old ? 32 : 48, w);
         limb(img, "leg_l", "shin_l", old ? 0 : 16, old ? 16 : 48, old ? 0 : 0, old ? 32 : 48, 4);
@@ -82,7 +84,7 @@ public final class BodySkin {
 
     /** 1인칭 팔 두 개의 색. items/hand의 번호 순서와 같다. */
     List<Color> hands() {
-        return Stream.of("fore_r", "arm_r", "fore_l", "arm_l").flatMap(b -> tints.get(b).stream()).toList();
+        return Stream.of("hand_r", "hand_l").flatMap(b -> tints.get(b).stream()).toList();
     }
 
     String shape() { return slim ? "slim" : "wide"; }
