@@ -10,6 +10,7 @@ import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.dashThrough;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.hit;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.later;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.loop;
+import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.lunge;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.plunge;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.pull;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.reachable;
@@ -140,7 +141,7 @@ public final class Weapons {
         Registry.add(new WeaponDef("uchigatana", "타도", Rarity.UNCOMMON, 28, 0.55, Shape.ARC, 3.4, 100)
                 .tag(Tag.KATANA, Tag.BLEED).knockback(0.2).stance()
                 .effect("맞히면 출혈 1중첩(4초)", WeaponEffects.inflict(Status.BLEED, 4, 1))
-                .skill(new Skill("거합", 6, "2초 동안 납도 자세. 좌클릭하면 앞 4.2블록을 넓게 횡베기 295% 피해, 다시 우클릭하면 앞 5블록 직선에 종베기 450% 피해. 출혈 2중첩(4초). 공격 속도만큼 동작이 빨라진다(타격까지 최소 0.5초)", Weapons::iaiStance)));
+                .skill(new Skill("거합", 6, "2초 동안 납도 자세. 좌클릭하면 1.3블록 내디디며 앞 4.2블록을 넓게 횡베기 295% 피해, 다시 우클릭하면 1블록 내디디며 앞 5블록 직선에 종베기 450% 피해. 출혈 2중첩(4초). 공격 속도만큼 동작이 빨라진다(타격까지 최소 0.5초)", Weapons::iaiStance)));
 
         Registry.add(new WeaponDef("frost_katana", "서리 카타나", Rarity.UNCOMMON, 34, 0.6, Shape.ARC, 3.4, 100)
                 .tag(Tag.KATANA, Tag.CHILL).knockback(0.2)
@@ -219,6 +220,7 @@ public final class Weapons {
     private static void iaiAcross(Fighter self) {
         int hit = self.act("across", 4, 13, 26);
         Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 2);
+        later(self, hit - 2, () -> lunge(self, 1.3)); // 베는 순간 앞으로 내딛는다
         later(self, hit, () -> {
             Location o = self.location();
             for (double r = 3.2; r <= 4.2; r += 0.5) Fx.arc(o, r, 170, r > 4 ? STEEL : BLOOD_COLOR);
@@ -231,6 +233,7 @@ public final class Weapons {
     private static void iaiDown(Fighter self) {
         int hit = self.act("down", 7, 17, 32);
         Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 1.6);
+        later(self, hit - 2, () -> lunge(self, 1));
         later(self, hit, () -> {
             Location o = self.location();
             Vector f = Combat.flat(o);

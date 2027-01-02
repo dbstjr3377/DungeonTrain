@@ -47,7 +47,7 @@
 | `beginner_sword` | 초보자의 검 |
 | `gold_crown` | 왕관 |
 | `demon_hand` | 악마의 손 |
-| `dragonscale_blade` | 비늘검 |
+| `dragonscale_blade` | 토룡의 비늘검 |
 | `electric_eel` | 전기뱀장어 |
 | `brass_gauntlet` | 황동 건틀릿 |
 | `heavy_blade` | 대검 |

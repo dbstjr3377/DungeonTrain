@@ -9,6 +9,7 @@ import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.dash;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.dashThrough;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.hit;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.later;
+import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.loop;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.plunge;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.reachable;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.repeat;
@@ -36,6 +37,7 @@ import io.github.dbstjr3377.dungeontrain.core.Swing;
 import io.github.dbstjr3377.dungeontrain.core.Tag;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef.Shape;
+import io.github.dbstjr3377.dungeontrain.engine.Lava;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -317,9 +319,9 @@ public final class WeaponsArt {
                     hit(self, Combat.circle(self, o, 4), 1.9, t -> t.inflict(self, Status.CHILL, 4, 3));
                 }), Skill.Key.AIR_RMB));
 
-        add("dragonscale_blade", "비늘검", Rarity.RARE, 81, 0.95, Shape.ARC, 4.1, 130)
+        add("dragonscale_blade", "토룡의 비늘검", Rarity.RARE, 81, 0.95, Shape.ARC, 4.1, 130)
                 .tag(Tag.TANK, Tag.BURN).stat(Stat.DEFENSE, 6).knockback(0.4)
-                .effect("공격이나 스킬에 맞으면\n다음 공격 피해 +50%(3초마다)", () -> new Effect() {
+                .effect("평타 피해의 40%는 화염 피해\n공격이나 스킬에 맞으면\n다음 공격 피해 +50%(3초마다)", () -> new Effect() {
                     private boolean angry;
 
                     @Override public void onHurt(Fighter self, DamageInfo d) {
@@ -333,14 +335,8 @@ public final class WeaponsArt {
                         s.mult *= 1.5;
                     }
                 })
-                .skill(rmb("비늘 폭풍", 12, "4초 동안 방어력 +12, 주변 4.5블록을 3번 긁어 80%씩 피해", self -> {
-                    self.buff("dragonscale_blade", Stat.DEFENSE, 12, 4, 1);
-                    Fx.sound(self.location(), Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1, 0.8);
-                    repeat(self, 0, 3, 5, i -> {
-                        slash(self.location(), 4.5, 360, i % 2 == 0 ? INK : BURN_COLOR, 0.8);
-                        hit(self, Combat.circle(self, self.location(), 4.5), 0.8);
-                    });
-                }))
+                .convert(Status.BURN, 40)
+                .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해, 이어서 앞 5블록을 후려쳐 260% 피해. 내리꽂은 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해", WeaponsArt::magmaGuillotine))
                 .skill(new Skill("용꼬리 치기", 11, "앞 5.5블록을 넓게 휩쓸어 220% 피해, 화상 2중첩(4초), 밀어낸다", self -> {
                     Location o = self.location();
                     for (double r = 4.5; r <= 5.5; r += 0.5) Fx.arc(o, r, 160, BURN_COLOR);
@@ -546,5 +542,70 @@ public final class WeaponsArt {
         Fx.sound(to, Sound.ENTITY_PLAYER_TELEPORT, 0.7, 1.8);
         in.removeIf(t -> !alive(t));
         hit(self, in, 3, t -> Fx.burst(t.center(), Particle.SWEEP_ATTACK, 1, 0));
+    }
+
+    /**
+     * 용암 길로틴. 짧게 웅크렸다가 뛰어올라 칼을 내리꽂고, 칼을 뽑아 들어 한 번 후려친다.
+     * 내리꽂은 자리에는 용암 장판이 남는다. 틱 수는 motions/dragonscale_blade.json(tools/gen_motion.py)과 맞춘다.
+     */
+    private static void magmaGuillotine(Fighter self) {
+        Fighter.Act leap = self.actFixed("leap", 5, 40, 40);
+        Location from = self.location();
+        Fx.sound(from, Sound.ENTITY_BLAZE_AMBIENT, 0.8, 0.6);
+        Fx.sound(from, Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1, 0.6);
+        double[] go = new double[1];
+        loop(self, 1, 1, i -> {
+            if (self.act() != leap) return false; // 기절하면 끊긴다
+            int t = i + 1;
+            Location at = self.location();
+            if (t < 13) Fx.burst(at.clone().add(0, 0.5, 0), Particle.FLAME, 2, 0.35);
+            if (t == 5) {
+                double near = Combat.line(self, 7, 3).stream().mapToDouble(c -> c.location().distance(at)).min().orElse(7);
+                go[0] = Math.clamp(near - 1.6, 0.4, 4.5) / 4.9; // 앞의 적을 지나치지 않는다. 뛰어 있는 동안 처음 속도의 약 4.9배만큼 간다
+                self.entity().setVelocity(Combat.flat(at).multiply(go[0]).setY(0.62));
+                Fx.sound(at, Sound.ENTITY_RAVAGER_ATTACK, 0.8, 0.7);
+                Fx.burst(at, Particle.LAVA, 4, 0.3);
+            }
+            if (t == 13) self.entity().setVelocity(Combat.flat(at).multiply(go[0] * 0.28).setY(-1.1));
+            if (t < 14 || !self.entity().isOnGround() && t < 32) return true;
+            guillotineLand(self);
+            return false;
+        });
+    }
+
+    private static void guillotineLand(Fighter self) {
+        Location o = self.location(), c = ahead(o, 1.5);
+        Fighter.Act smash = self.actFixed("smash", 9, 16, 22);
+        hit(self, Combat.circle(self, c, 4), 1.7, t -> t.knockback(c, 0.3));
+        Lava.pool(c, 4, 60);
+        Lava.spout(ahead(o, 3), 1.6, 0);
+        for (int k = 0; k < 7; k++) { // 눈앞을 가리지 않게 앞쪽과 옆에서만 솟는다
+            Location dir = o.clone();
+            dir.setYaw(o.getYaw() - 105 + 35 * k);
+            Lava.spout(ahead(dir, 2.6 + k % 2 * 0.9), 0.75 + k % 3 * 0.2, 1 + k % 3);
+        }
+        Fx.burst(c, Particle.LAVA, 14, 1.2);
+        Fx.sound(c, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1, 0.7);
+        Fx.sound(c, Sound.ITEM_FIRECHARGE_USE, 1, 0.6);
+        Fx.sound(c, Sound.BLOCK_LAVA_POP, 1, 0.6);
+        repeat(self, 10, 6, 10, i -> {
+            if (i % 2 == 0) Fx.sound(c, Sound.BLOCK_LAVA_AMBIENT, 0.8, 0.9);
+            hit(self, Combat.circle(self, c, 4), 0.2, Status.BURN, t -> {});
+        });
+        loop(self, 1, 1, i -> {
+            if (self.act() != smash) return false;
+            if (i == 5) Fx.sound(self.location(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.5);
+            if (i < 8) return true;
+            Location at = self.location();
+            hit(self, Combat.sector(self, 5, 150), 2.6, t -> t.knockback(at, 0.7));
+            for (int k = 0; k < 5; k++) { // 칼이 지나간 오른쪽부터 왼쪽으로
+                Location dir = at.clone();
+                dir.setYaw(at.getYaw() + 56 - 28 * k);
+                Lava.spout(ahead(dir, 3.7), 0.9, k / 2);
+            }
+            Fx.sound(at, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1, 0.5);
+            Fx.sound(at, Sound.ITEM_MACE_SMASH_GROUND, 1, 0.8);
+            return false;
+        });
     }
 }

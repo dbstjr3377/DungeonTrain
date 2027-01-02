@@ -90,6 +90,11 @@ final class WeaponKit {
         self.entity().setVelocity(Combat.flat(self.location()).multiply(blocks * 0.25).setY(0.2));
     }
 
+    /** 땅에서 보는 방향으로 blocks칸 미끄러지듯 내딛는다. 뜨지 않는다. */
+    static void lunge(Fighter self, double blocks) {
+        self.entity().setVelocity(Combat.flat(self.location()).multiply(blocks * 0.38)); // 땅에서는 속도의 약 2.6배만큼 간다(게임에서 잰 값)
+    }
+
     /** 돌진하면서 스치는 적마다 한 번씩 onHit을 부른다. */
     static void dashThrough(Fighter self, double blocks, double radius, Color c, Consumer<Combatant> onHit) {
         dash(self, blocks);

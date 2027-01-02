@@ -531,9 +531,20 @@ public final class Fighter extends Combatant {
         double speed = Math.min(actRate(), (double) length / REACT_TICKS);
         int hit = Math.max((int) Math.round(hitAfter / speed), (int) (earliestHit - now));
         speed = Math.min(speed, (double) hitAfter / hit);
+        begin(clip, speed, hit, cancelAfter, length);
+        return hit;
+    }
+
+    /** act와 같지만 공격 속도와 상관없이 늘 같은 빠르기다. 뛰어오르는 시간처럼 줄일 수 없는 것과 맞물린 동작에 쓴다. */
+    public Act actFixed(String clip, int hitAfter, int cancelAfter, int length) {
+        begin(clip, 1, hitAfter, cancelAfter, length);
+        return act;
+    }
+
+    private void begin(String clip, double speed, int hit, int cancelAfter, int length) {
+        long now = Combat.now();
         act = new Act(skillWeapon(), clip, speed, now, now + hit, now + Math.round(cancelAfter / speed), now + Math.round(length / speed));
         attackReadyAt = Math.max(attackReadyAt, act.end);
-        return hit;
     }
 
     /** 하고 있는 동작. 죽거나 기절하거나 그 무기를 빼면 끝난다. 없으면 null. */

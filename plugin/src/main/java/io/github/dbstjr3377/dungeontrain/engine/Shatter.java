@@ -27,9 +27,9 @@ import org.joml.Vector3f;
  */
 public final class Shatter {
     /** gen_burst.py의 값과 같다. */
-    private static final int SIZE = 112, FRAMES = 14;
-    /** 폭발 그림의 시안 번호(0~3). 사용자가 고르면 나머지를 지운다. */
-    static int style = 0;
+    private static final int SIZE = 32, FRAMES = 10;
+    /** 폭발 그림의 시안 번호(0 충격파, 1 별). 사용자가 고르면 나머지를 지운다. */
+    static int style = 1;
     private static final Key FONT = Key.key("dungeontrain", "body_burst");
 
     /** 스킨 한 픽셀의 크기(블록). 바닐라가 플레이어를 그리는 크기와 같다. */
@@ -37,6 +37,8 @@ public final class Shatter {
     /** 하얗게 부푸는 시간, 조각이 남아 있는 시간, 마지막에 작아지는 시간(틱). */
     private static final int SWELL = 3, LIFE = 48, SHRINK = 6;
     private static final float GRAVITY = 0.055f, DRAG = 0.93f, BOUNCE = 0.5f;
+    /** 서 있는 몸의 키. 폭발은 그 가운데에서 퍼진다. */
+    private static final double HEIGHT = 32 * PX;
     private static final int WHITE = 0xFFFFFF;
 
     private record Part(String bone, float up) {}
@@ -191,9 +193,9 @@ public final class Shatter {
 
     private void pop() {
         for (Chunk c : chunks) for (int i = 0; i < c.shown.size(); i++) c.shown.get(i).setItemStack(skin.item(c.piece.parts.get(i).bone, -1));
-        Location at = origin.clone().add(0, 1, 0);
+        Location at = origin.clone().add(0, HEIGHT / 2, 0);
         World w = at.getWorld();
-        Flipbook.play(at, FONT, SIZE, style * FRAMES, FRAMES, 0.7f, 0.9f);
+        Flipbook.play(at, FONT, SIZE, style * FRAMES, FRAMES, 0.735f, 0.5f);
         w.playSound(at, Sound.ENTITY_WIND_CHARGE_WIND_BURST, SoundCategory.PLAYERS, 1.2f, 0.7f);
         w.playSound(at, Sound.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1, 0.5f);
         w.playSound(at, Sound.BLOCK_DECORATED_POT_SHATTER, SoundCategory.PLAYERS, 1, 0.6f);

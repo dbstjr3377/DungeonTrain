@@ -63,9 +63,14 @@ final class Scabbard {
 
     /** 칼집을 찰 무기. 들고 있는 것이 먼저다. */
     private static ItemInstance find(Fighter f) {
-        if (f.weapon() != null && Motion.of(f.weapon().def.id) != null) return f.weapon();
-        for (ItemInstance w : f.weapons) if (w != null && Motion.of(w.def.id) != null) return w;
+        if (has(f.weapon())) return f.weapon();
+        for (ItemInstance w : f.weapons) if (has(w)) return w;
         return null;
+    }
+
+    private static boolean has(ItemInstance w) {
+        Motion m = w == null ? null : Motion.of(w.def.id);
+        return m != null && m.bones.contains("sheath");
     }
 
     private void update(boolean sheathed) {

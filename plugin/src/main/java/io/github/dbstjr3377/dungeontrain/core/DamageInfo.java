@@ -21,6 +21,9 @@ public final class DamageInfo {
     public boolean cancelled;
     /** 속성. 피해 숫자 색을 정한다. null이면 일반 피해. */
     public Status element;
+    /** 피해 가운데 속성 피해로 바뀐 몫(0~1)과 그 속성. 총량은 그대로고, 숫자가 둘로 나뉘어 뜬다. */
+    public double converted;
+    public Status convertedTo;
     /** 강화된 공격(n번째 공격, 다음 공격 강화 등). 피해 숫자에 아이콘이 붙는다. */
     public boolean empowered;
     /** amount에 포함된 고정 피해. 피해가 들어간 뒤에만 채워진다. */

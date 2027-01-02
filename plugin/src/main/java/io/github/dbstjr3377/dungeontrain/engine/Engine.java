@@ -291,6 +291,8 @@ public final class Engine implements Listener, Combat.Listener {
             if (f.dead) break;
             DamageInfo d = new DamageInfo(f, t, DamageInfo.Kind.ATTACK, damage).element(w.element);
             d.empowered = swing.empowered;
+            d.converted = w.converted;
+            d.convertedTo = w.convertedTo;
             if (Combat.deal(d) <= 0) continue;
             hits.add(t);
             if (!(t instanceof Fighter) && !t.dead && t.entity() != null) t.knockback(at, w.knockback);

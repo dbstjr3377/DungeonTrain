@@ -160,6 +160,8 @@ public final class DamageText implements Combat.Listener, Listener {
         final Map<Status, DamageTextStyle.Sum> elements = new EnumMap<>(Status.class);
         /** 떠 있는 숫자. 둘째 칸은 따로 띄운 속성 피해. */
         final Popup[] shown = new Popup[2];
+        /** 속성으로 바뀐 몫이 있는 피해가 들어와서 속성 피해를 늘 따로 띄운다. */
+        boolean apart;
 
         Batch(Player viewer, Combatant target, boolean pack) {
             this.viewer = viewer;
@@ -172,14 +174,18 @@ public final class DamageText implements Combat.Listener, Listener {
             double main = d.amount - d.fixed;
             if (d.fixed > 0) fixed = DamageTextStyle.Sum.of(d.fixed, DamageTextStyle.FIXED, main > 0 ? null : d).plus(fixed);
             if (main > 0) {
-                DamageTextStyle.Sum hit = DamageTextStyle.Sum.of(main, DamageTextStyle.element(d.element), d);
+                if (d.converted > 0) {
+                    apart = true;
+                    elements.merge(d.convertedTo, DamageTextStyle.Sum.of(main * d.converted, DamageTextStyle.element(d.convertedTo), d), (a, b) -> a.plus(b));
+                }
+                DamageTextStyle.Sum hit = DamageTextStyle.Sum.of(main * (1 - d.converted), DamageTextStyle.element(d.element), d);
                 if (d.element == null) normal = hit.plus(normal);
                 else elements.merge(d.element, hit, (a, b) -> a.plus(b));
             }
             DamageTextStyle.Sum element = elements.values().stream().sorted(Comparator.comparingDouble((DamageTextStyle.Sum x) -> -x.amount()))
                     .reduce(DamageTextStyle.Sum::plus).orElse(null); // 속성끼리는 가장 큰 것의 색
             int types = (fixed == null ? 0 : 1) + (normal == null ? 0 : 1) + elements.size();
-            boolean split = types > MAX_TYPES && (fixed != null || normal != null); // 속성뿐이면 나눌 것이 없다
+            boolean split = (apart || types > MAX_TYPES) && (fixed != null || normal != null); // 속성뿐이면 나눌 것이 없다
             DamageTextStyle.Sum all = null;
             for (DamageTextStyle.Sum x : new DamageTextStyle.Sum[] {fixed, split ? null : element, normal})
                 if (x != null) all = all == null ? x : all.plus(x);
