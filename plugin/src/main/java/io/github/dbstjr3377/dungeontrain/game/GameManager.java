@@ -1,5 +1,6 @@
 package io.github.dbstjr3377.dungeontrain.game;
 
+import io.github.dbstjr3377.dungeontrain.engine.DeathCam;
 import io.github.dbstjr3377.dungeontrain.arena.Arena;
 import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.core.DamageInfo;
@@ -41,7 +42,7 @@ final class GameManager {
     final GameLog log;
     final List<Team> teams = new ArrayList<>();
     private final List<Member> members = new ArrayList<>();
-    private final JavaPlugin plugin;
+    final JavaPlugin plugin;
 
     private Phase phase = Phase.PREPARE;
     private int stage;
@@ -125,6 +126,7 @@ final class GameManager {
     }
 
     private static void resetPlayer(Player p) {
+        DeathCam.stop(p);
         p.setGameMode(GameMode.ADVENTURE);
         p.closeInventory();
         p.getInventory().clear();
@@ -350,6 +352,7 @@ final class GameManager {
     void ghost(Member m, boolean on) {
         Player p = m.player();
         if (p == null) return;
+        if (!on) DeathCam.stop(p);
         for (Player o : Bukkit.getOnlinePlayers()) {
             if (o == p) continue;
             if (on) o.hideEntity(plugin, p);

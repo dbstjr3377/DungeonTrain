@@ -6,6 +6,7 @@ import io.github.dbstjr3377.dungeontrain.augments.AugmentsB;
 import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.engine.BloodBurst;
 import io.github.dbstjr3377.dungeontrain.engine.Danger;
+import io.github.dbstjr3377.dungeontrain.engine.DeathCam;
 import io.github.dbstjr3377.dungeontrain.engine.Lava;
 import io.github.dbstjr3377.dungeontrain.engine.Shatter;
 import io.github.dbstjr3377.dungeontrain.engine.BodySkin;
@@ -50,6 +51,7 @@ public final class DungeonTrainPlugin extends JavaPlugin {
         BodySkin.start(this);
         BloodBurst.start();
         Shatter.start(this);
+        DeathCam.start(this);
         Lava.start(this);
         Danger.start(this);
         Mobs.start(this);

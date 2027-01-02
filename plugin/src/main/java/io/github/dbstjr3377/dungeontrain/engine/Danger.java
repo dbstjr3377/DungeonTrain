@@ -8,11 +8,15 @@ import io.papermc.paper.datacomponent.item.CustomModelData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginDisableEvent;
@@ -31,15 +35,20 @@ public final class Danger {
     /** gen_danger.py의 LEVELS. */
     private static final int LEVELS = 12;
     /** 모델 한 칸이 0.25블록이 되는 크기. */
-    private static final float SCALE = 4, MARK = 1.5f;
+    private static final float SCALE = 4;
+    /** 느낌표 글자의 배율. 높이가 1.6블록쯤 된다. */
+    private static final float MARK = 4.4f;
+    private static final Key MARK_FONT = Key.key("dungeontrain", "danger");
     private static final double MARK_AWAY = 2;
+    /** 이보다 작으면 클라이언트가 글자를 그리지 않거나 불투명하게 그린다. */
+    private static final int MIN_ALPHA = 27;
 
     private static final List<Danger> ACTIVE = new ArrayList<>();
     private static JavaPlugin plugin;
 
     private final ItemDisplay area;
     /** 보는 사람마다 하나. */
-    private final List<ItemDisplay> marks = new ArrayList<>();
+    private final List<TextDisplay> marks = new ArrayList<>();
     private final BooleanSupplier going;
     private final int ticks;
     private int age;
@@ -48,12 +57,12 @@ public final class Danger {
         this.ticks = ticks;
         this.going = going;
         Quaternionf turn = new Quaternionf().rotateY((float) Math.toRadians(-center.getYaw()));
-        area = spawn(center, model, Display.Billboard.FIXED, turn, SCALE, 0.02f);
+        area = spawnArea(center, model, turn);
         for (Player p : center.getWorld().getPlayers()) {
             Combatant c = Combat.of(p);
             if (c != null && !Combat.isEnemy(self, c)) continue;
             p.showEntity(plugin, area);
-            ItemDisplay mark = spawn(markFor(p.getLocation(), center, self.location()), "danger_mark", Display.Billboard.VERTICAL, new Quaternionf(), MARK, 0.35f);
+            TextDisplay mark = spawnMark(markFor(p.getLocation(), center, self.location()));
             p.showEntity(plugin, mark);
             marks.add(mark);
         }
@@ -69,19 +78,37 @@ public final class Danger {
         return viewer.add(to.normalize().multiply(MARK_AWAY));
     }
 
-    private static ItemDisplay spawn(Location at, String model, Display.Billboard billboard, Quaternionf turn, float scale, float y) {
+    private static ItemDisplay spawnArea(Location center, String model, Quaternionf turn) {
+        return center.getWorld().spawn(unturned(center), ItemDisplay.class, e -> {
+            common(e);
+            e.setItemStack(item(model, LEVELS - 1));
+            e.setTransformation(new Transformation(new Vector3f(0, SCALE / 2 + 0.02f, 0), turn, new Vector3f(SCALE), new Quaternionf()));
+        });
+    }
+
+    /** 느낌표는 글자다. 모델로 만들면 면마다 어두워져 색이 탁해진다. */
+    private static TextDisplay spawnMark(Location at) {
+        return at.getWorld().spawn(unturned(at), TextDisplay.class, e -> {
+            common(e);
+            e.setBillboard(Display.Billboard.VERTICAL);
+            e.text(Component.text("!").font(MARK_FONT));
+            e.setBackgroundColor(Color.fromARGB(0));
+            e.setTransformation(new Transformation(new Vector3f(0, 0.1f, 0), new Quaternionf(), new Vector3f(MARK), new Quaternionf()));
+        });
+    }
+
+    private static Location unturned(Location at) {
         Location l = at.clone();
         l.setYaw(0);
         l.setPitch(0);
-        return l.getWorld().spawn(l, ItemDisplay.class, e -> {
-            e.setPersistent(false);
-            e.setVisibleByDefault(false);
-            e.setViewRange(2);
-            e.setBrightness(new Display.Brightness(15, 15));
-            e.setBillboard(billboard);
-            e.setItemStack(item(model, LEVELS - 1));
-            e.setTransformation(new Transformation(new Vector3f(0, scale / 2 + y, 0), turn, new Vector3f(scale), new Quaternionf()));
-        });
+        return l;
+    }
+
+    private static void common(Display e) {
+        e.setPersistent(false);
+        e.setVisibleByDefault(false);
+        e.setViewRange(2);
+        e.setBrightness(new Display.Brightness(15, 15));
     }
 
     private static ItemStack item(String model, int level) {
@@ -103,7 +130,8 @@ public final class Danger {
             double t = (double) age / ticks;
             int level = (int) Math.round((1 - t * t) * (LEVELS - 1)); // 처음에는 또렷하고 갈수록 빨리 사라진다
             show(area, level);
-            marks.forEach(m -> show(m, level));
+            byte alpha = (byte) Math.max(MIN_ALPHA, Math.round((1 - t * t) * 255));
+            marks.forEach(m -> m.setTextOpacity(alpha));
             return true;
         }
         remove();
@@ -112,7 +140,7 @@ public final class Danger {
 
     private void remove() {
         area.remove();
-        marks.forEach(ItemDisplay::remove);
+        marks.forEach(TextDisplay::remove);
     }
 
     /** center를 가운데로 반지름 4블록의 원을 ticks 동안 보여준다. going이 false가 되면 바로 지운다. */

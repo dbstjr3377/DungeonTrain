@@ -36,6 +36,10 @@ public final class Shatter {
     private static final float SCALE = 0.9375f, PX = SCALE / 16;
     /** 하얗게 부푸는 시간, 조각이 남아 있는 시간, 마지막에 작아지는 시간(틱). */
     private static final int SWELL = 3, LIFE = 48, SHRINK = 6;
+    /** 부풀기 전에 몸이 그대로 굳어 있는 시간. 쓰러진 사람의 카메라(DeathCam)가 빠져나와 터지는 것을 본다. */
+    private static final int HOLD = 10;
+    /** 쓰러진 뒤 폭발이 다 퍼질 때까지의 시간. 그 전에 글자를 띄우면 터지는 몸을 가린다. */
+    public static final int BURST_TICKS = HOLD + SWELL + FRAMES;
     private static final float GRAVITY = 0.055f, DRAG = 0.93f, BOUNCE = 0.5f;
     /** 서 있는 몸의 키. 폭발은 그 가운데에서 퍼진다. */
     private static final double HEIGHT = 32 * PX;
@@ -88,7 +92,7 @@ public final class Shatter {
                     d.setPersistent(false);
                     d.setViewRange(2);
                     d.setInterpolationDuration(1);
-                    d.setItemStack(skin.item(piece.parts.get(n).bone, WHITE));
+                    d.setItemStack(skin.item(piece.parts.get(n).bone, -1));
                     d.setBrightness(new Display.Brightness(15, 15));
                     d.setTransformation(pose);
                 }));
@@ -134,7 +138,7 @@ public final class Shatter {
     private final Location origin;
     private final BodySkin skin;
     private final List<Chunk> chunks = new ArrayList<>();
-    private int age;
+    private int age = -HOLD;
 
     private Shatter(Location origin, BodySkin skin) {
         this.origin = origin;
@@ -174,6 +178,8 @@ public final class Shatter {
     /** 끝났으면 false. */
     private boolean tick() {
         age++;
+        if (age < 0) return true;
+        if (age == 0) tint(WHITE);
         if (age < SWELL) {
             chunks.forEach(c -> c.show(1 + 0.09f * age));
             return true;
@@ -191,8 +197,13 @@ public final class Shatter {
         return true;
     }
 
+    /** -1이면 스킨 그대로. */
+    private void tint(int color) {
+        for (Chunk c : chunks) for (int i = 0; i < c.shown.size(); i++) c.shown.get(i).setItemStack(skin.item(c.piece.parts.get(i).bone, color));
+    }
+
     private void pop() {
-        for (Chunk c : chunks) for (int i = 0; i < c.shown.size(); i++) c.shown.get(i).setItemStack(skin.item(c.piece.parts.get(i).bone, -1));
+        tint(-1);
         Location at = origin.clone().add(0, HEIGHT / 2, 0);
         World w = at.getWorld();
         Flipbook.play(at, FONT, SIZE, style * FRAMES, FRAMES, 0.735f, 0.5f);

@@ -3,6 +3,7 @@ package io.github.dbstjr3377.dungeontrain.game;
 import io.github.dbstjr3377.dungeontrain.arena.Arena;
 import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
+import io.github.dbstjr3377.dungeontrain.engine.DeathCam;
 import io.github.dbstjr3377.dungeontrain.engine.DuelBar;
 import io.github.dbstjr3377.dungeontrain.engine.Shatter;
 import io.github.dbstjr3377.dungeontrain.engine.Versus;
@@ -183,8 +184,11 @@ final class DuelPhase {
             }
             Component title = winner == null ? Text.of("무승부", Text.INFO)
                     : t == winner ? Text.of("승리!", Text.GOOD) : Text.of("패배", Text.BAD);
-            for (Member x : t.online())
-                Text.title(x.player(), title, Text.of("이긴 횟수 " + t.wins, Text.INFO), rules.duelResultSeconds);
+            Component wins = Text.of("이긴 횟수 " + t.wins, Text.INFO);
+            for (Member x : t.online()) {
+                if (x.fighter.dead) afterBurst(x, () -> Text.title(x.player(), title, wins, rules.duelResultSeconds - Shatter.BURST_TICKS / 20.0));
+                else Text.title(x.player(), title, wins, rules.duelResultSeconds);
+            }
         }
         String names = m.teams[0].name() + " 대 " + m.teams[1].name() + ": ";
         Bukkit.broadcast(Text.of("[결투] " + names, Text.INFO)
@@ -206,11 +210,12 @@ final class DuelPhase {
         for (Team t : x.teams) if (t != m.team) for (Member o : t.online()) if (from == null || !o.fighter.dead) from = o.player().getLocation();
         Shatter.play(m.player(), from == null ? at.getDirection().multiply(-1) : at.toVector().subtract(from.toVector()));
         game.ghost(m, true);
+        DeathCam.play(m.player(), () -> x.state == State.RESULT);
     }
 
     private void keepInside(Match m) {
         for (Team t : m.teams) for (Member x : t.online())
-            if (!Arena.duel(m.arena).contains(x.player().getLocation(), -3)) x.teleport(home(m, x));
+            if (!DeathCam.watching(x.player()) && !Arena.duel(m.arena).contains(x.player().getLocation(), -3)) x.teleport(home(m, x));
     }
 
     /** 결투에서는 부활하지 않는다. 끝날 때까지 다른 사람에게 보이지 않는 채로 구경한다. */
@@ -219,7 +224,15 @@ final class DuelPhase {
         Player p = m.player();
         if (p == null) return;
         burst(m);
-        Text.title(p, Text.of("쓰러졌습니다", Text.BAD), Text.of("결투가 끝날 때까지 기다립니다", Text.INFO), 2);
+        Match x = match(m.team);
+        afterBurst(m, () -> {
+            if (x.state == State.FIGHT) Text.title(p, Text.of("쓰러졌습니다", Text.BAD), Text.of("결투가 끝날 때까지 기다립니다", Text.INFO), 2);
+        });
+    }
+
+    /** 몸이 다 터진 뒤에 한다. */
+    private void afterBurst(Member m, Runnable action) {
+        Bukkit.getScheduler().runTaskLater(game.plugin, () -> { if (m.player() != null) action.run(); }, Shatter.BURST_TICKS);
     }
 
     /** 결투 중에 나가면 쓰러진 것으로 친다. */
