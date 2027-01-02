@@ -217,7 +217,7 @@ public final class Weapons {
     }
 
     private static void iaiAcross(Fighter self) {
-        self.act("across", 13, 26);
+        self.act("across", 4, 13, 26);
         Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 2);
         later(self, 4, () -> {
             Location o = self.location();
@@ -229,7 +229,7 @@ public final class Weapons {
     }
 
     private static void iaiDown(Fighter self) {
-        self.act("down", 17, 32);
+        self.act("down", 7, 17, 32);
         Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 1.6);
         later(self, 7, () -> {
             Location o = self.location();

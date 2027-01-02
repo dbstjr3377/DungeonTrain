@@ -154,6 +154,18 @@ final class HudOverlay {
             cursor += g.width + 1;
         }
 
+        /** 컷씬 조각. 셰이더가 green으로 무엇인지 알고 start(월드 시간 240틱 안에서)부터 움직인다. */
+        void scene(Component piece, int width, int x, int green, int start) {
+            move(x);
+            out.append(piece.color(TextColor.color(254, green, start)));
+            cursor += width;
+        }
+
+        void scene(Key font, String name, int green, int start) {
+            Glyph g = GLYPHS.get(name);
+            scene(Component.text(g.text, Style.style().font(font).build()), g.width + 1, -g.width / 2, green, start);
+        }
+
         /** 플레이어 얼굴. 셰이더가 두 배로 키워 (x, 화면 위에서 16)부터 16x16으로 그린다. */
         void head(Player p, int x) {
             move(x);

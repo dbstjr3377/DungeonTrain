@@ -4,6 +4,7 @@ import io.github.dbstjr3377.dungeontrain.arena.Arena;
 import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import io.github.dbstjr3377.dungeontrain.engine.DuelBar;
+import io.github.dbstjr3377.dungeontrain.engine.Versus;
 import io.github.dbstjr3377.dungeontrain.ui.Drops;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,12 +17,12 @@ import org.bukkit.entity.Player;
 
 /** 스테이지가 끝난 뒤의 결투. 모든 짝이 결투장에서 동시에 싸운다. */
 final class DuelPhase {
-    private enum State { COUNTDOWN, FIGHT, RESULT }
+    private enum State { CUTSCENE, COUNTDOWN, FIGHT, RESULT }
 
     private final class Match {
         final int arena;
         final Team[] teams;
-        State state = State.COUNTDOWN;
+        State state = State.CUTSCENE;
         /** 지금 상태가 끝나는 틱. */
         long until;
         long fightStartedAt;
@@ -29,7 +30,7 @@ final class DuelPhase {
         Match(int arena, Team a, Team b) {
             this.arena = arena;
             this.teams = new Team[] {a, b};
-            until = Combat.now() + rules.duelCountdown * 20L + 1;
+            until = Combat.now() + Versus.TICKS;
         }
 
         int side(Team t) { return teams[0] == t ? 0 : 1; }
@@ -82,11 +83,17 @@ final class DuelPhase {
             }
         }
         for (int i = 0; i < 2; i++) {
-            List<Fighter> foes = match.teams[1 - i].members.stream().map(m -> m.fighter).toList();
+            List<Fighter> foes = fighters(match.teams[1 - i]);
             match.teams[i].members.forEach(m -> DuelBar.show(m.fighter, foes));
+        }
+        for (int i = 0; i < 2; i++) {
+            Team own = match.teams[i], foe = match.teams[1 - i];
+            for (Member m : own.online()) Versus.play(m.player(), own.name(), fighters(own), foe.name(), fighters(foe));
         }
         for (int i = 0; i < 2; i++) match.teams[i].tell(Text.of("결투 상대: " + match.teams[1 - i].name(), Text.MAIN));
     }
+
+    private static List<Fighter> fighters(Team t) { return t.members.stream().map(m -> m.fighter).toList(); }
 
     private Location home(Match match, Member m) {
         return Arena.duelStart(match.arena, match.side(m.team), m.team.members.indexOf(m));
@@ -104,6 +111,14 @@ final class DuelPhase {
         for (Match m : matches) {
             long left = m.until - now;
             switch (m.state) {
+                case CUTSCENE -> {
+                    int age = (int) (Versus.TICKS - left);
+                    for (Team t : m.teams) for (Member x : t.online()) Versus.sound(x.player(), age);
+                    if (left <= 0) {
+                        m.state = State.COUNTDOWN;
+                        m.until = now + rules.duelCountdown * 20L + 1;
+                    }
+                }
                 case COUNTDOWN -> {
                     if (left <= 0) fight(m);
                     else if (left % 20 == 0) announce(m, Text.of(String.valueOf(left / 20), Text.MAIN), Sound.BLOCK_NOTE_BLOCK_HAT);

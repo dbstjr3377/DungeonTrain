@@ -497,16 +497,16 @@ public final class Fighter extends Combatant {
 
     /**
      * 몸을 쓰는 긴 공격. cancelAt까지는 다른 행동으로 끊을 수 없고, 그 뒤 end까지의 후딜레이는 다른 무기의 스킬로만 끊긴다.
-     * clip은 모션 이름. 시각은 모두 틱.
+     * clip은 모션 이름. 시각은 모두 틱. 타격이 나가는 hitAt까지만 느려진다.
      */
-    public record Act(ItemInstance weapon, String clip, long start, long cancelAt, long end) {}
+    public record Act(ItemInstance weapon, String clip, long start, long hitAt, long cancelAt, long end) {}
 
     private Act act;
 
     /** 지금 스킬을 쓰는 무기로 동작을 시작한다. 끝날 때까지 평타도 못 쓴다. */
-    public void act(String clip, int cancelAfter, int length) {
+    public void act(String clip, int hitAfter, int cancelAfter, int length) {
         long now = Combat.now();
-        act = new Act(skillWeapon(), clip, now, now + cancelAfter, now + length);
+        act = new Act(skillWeapon(), clip, now, now + hitAfter, now + cancelAfter, now + length);
         attackReadyAt = Math.max(attackReadyAt, act.end);
     }
 
@@ -529,8 +529,8 @@ public final class Fighter extends Combatant {
     /** 자세를 잡은 무기. 자세가 아니면 null. */
     public ItemInstance stanceWeapon() { return inStance() ? stance.weapon : null; }
 
-    /** 자세를 잡고 있거나 동작 중이면 느려진다. */
-    public double actSpeed() { return inStance() || act() != null ? STANCE_SPEED : 1; }
+    /** 자세를 잡은 때부터 타격이 나갈 때까지 느려진다. 후딜레이 동안은 원래 속도다. */
+    public double actSpeed() { return inStance() || act() != null && Combat.now() < act.hitAt ? STANCE_SPEED : 1; }
 
     private void endStance() {
         stance = null;

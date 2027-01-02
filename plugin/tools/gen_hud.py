@@ -44,6 +44,7 @@ HhH..........HhH
 ................"""
 GOLD, GOLD_DARK, INK, WHITE = (200, 170, 110, 255), (92, 72, 36, 255), (9, 12, 18, 255), (255, 255, 255, 255)
 
+SHADE = (150, 24, 40, 255)  # 체력바 빨강의 아래쪽 명암. 어두울수록 자줏빛으로 돈다
 BUFF, DEBUFF = (64, 150, 255, 255), (255, 62, 62, 255)  # 버프는 파랑, 디버프는 빨강
 
 glyphs = {}   # 이름 -> (글자, 폭)
@@ -204,6 +205,26 @@ def dots(font, c):
     return [[0] * len(rows[0])] * (tall - len(rows)) + rows
 
 
+def versus():
+    """컷씬 가운데의 VS. 두 글자를 비스듬히 어긋나게 놓고 위는 밝은 금색, 아래로 갈수록 세 단계로 어두워진다."""
+    v = ["##.....##", "##.....##", "##.....##", "###...###", ".##...##.", ".##...##.", ".###.###.", "..##.##..", "..##.##..", "..#####..", "...###...", "...###...", "....#...."]
+    s = [".#######.", "#########", "###...###", "###......", "####.....", "#######..", ".#######.", "...######", ".....####", "......###", "###...###", "#########", ".#######."]
+    im = Image.new("RGBA", (24, 20))
+    body = {}
+    for grid, ox, oy in ((v, 2, 2), (s, 12, 5)):
+        for y, row in enumerate(grid):
+            for x, c in enumerate(row):
+                if c == "#":
+                    body[ox + x, oy + y] = (255, 236, 170, 255) if y < 3 else (244, 188, 72, 255) if y < 8 else (206, 116, 48, 255) if y < 11 else (150, 62, 52, 255)
+    for x, y in body:
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1, 2):
+                im.putpixel((x + i, min(19, y + j)), (20, 10, 20, 255))
+    for at, c in body.items():
+        im.putpixel(at, c)
+    return im
+
+
 def main():
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
@@ -269,10 +290,32 @@ def main():
         for w in (1, 2, 4, 8, 16, 32):
             im = Image.new("RGBA", (w, 6), line)
             ImageDraw.Draw(im).rectangle((0, 1, w - 1, 4), fill=color)
+            if name == "full":
+                ImageDraw.Draw(im).rectangle((0, 4, w - 1, 4), fill=SHADE)
             add(f, f"head_{name}_{w}", im, 71)
         tick = Image.new("RGBA", (1, 6), line)
         ImageDraw.Draw(tick).rectangle((0, 3, 0, 4), fill=color)
+        if name == "full":
+            tick.putpixel((0, 4), SHADE)
         add(f, f"head_{name}_tick", tick, 71)
+
+    # ---- 몬스터 머리 위 체력바. 테두리까지 36x6(1:6)인 직사각형. 빨강은 체력, 주황은 방금 잃은 체력, 검정은 빈 칸 ----
+    f = "mob_bar"
+    add(f, "mob_cap", Image.new("RGBA", (1, 6), line), 71)
+    for name, color, low in (("hp", red, SHADE), ("lost", (240, 138, 40, 255), (186, 84, 36, 255)), ("empty", (20, 17, 22, 255), (20, 17, 22, 255))):
+        for w in (1, 2, 4, 8, 16, 32):
+            im = Image.new("RGBA", (w, 6), line)
+            d = ImageDraw.Draw(im)
+            d.rectangle((0, 1, w - 1, 4), fill=color)
+            d.rectangle((0, 4, w - 1, 4), fill=low)
+            add(f, f"mob_{name}_{w}", im, 71)
+
+    # ---- 결투 전 컷씬(engine/Versus). 자리와 움직임은 셰이더가 정한다 ----
+    f = "hud_cut"
+    add(f, "cut_back", Image.new("RGBA", (8, 8), WHITE), 65)
+    fonts[f][-1].update(height=DANGER_SIZE, ascent=DANGER_SIZE // 2)
+    glyphs["cut_back"] = (glyphs["cut_back"][0], DANGER_SIZE)
+    add(f, "cut_vs", versus(), 65)
 
     # ---- 스킬 ----
     f = "hud_skill"

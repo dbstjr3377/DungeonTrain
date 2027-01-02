@@ -7,6 +7,7 @@ import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import io.github.dbstjr3377.dungeontrain.core.ItemDef;
 import io.github.dbstjr3377.dungeontrain.core.Rarity;
 import io.github.dbstjr3377.dungeontrain.core.Registry;
+import io.github.dbstjr3377.dungeontrain.engine.Versus;
 import io.github.dbstjr3377.dungeontrain.engine.DamageText;
 import io.github.dbstjr3377.dungeontrain.engine.Hud;
 import io.github.dbstjr3377.dungeontrain.mob.MobUnit;
@@ -185,7 +186,8 @@ final class GameManager {
         Features.Kind random = Features.randomKind(stage); // 공평하게 모든 팀이 같은 요소를 만난다
         runs = teams.stream().map(t -> new TeamRun(t, stage, rules, random)).toList();
         runs.forEach(TeamRun::begin);
-        titleAll(Text.of("스테이지 " + stage, Text.MAIN), Component.empty(), 2);
+        List<Fighter> all = members.stream().map(m -> m.fighter).toList();
+        online().forEach(m -> Text.title(m.player(), Text.of("스테이지 " + stage, Text.MAIN), Versus.preload(m.player(), all), 2));
     }
 
     private void warnTime(long seconds) {

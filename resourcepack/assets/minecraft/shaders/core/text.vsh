@@ -40,6 +40,9 @@ const float HEAD_DOWN = 13.0;
 const float FLASH_TICKS = 9.0;
 const float TRAIL_WAIT = 2.0, TRAIL_TICKS = 4.0;
 
+// DungeonTrain: 결투 전 컷씬(engine/Versus). 시각은 모두 시작한 뒤의 틱
+const float CUT_HIT = 6.0, CUT_OUT = 34.0;
+
 float easeOutSine(float x) { return sin(clamp(x, 0.0, 1.0) * 1.57079633); }
 
 // DungeonTrain: 주무기를 바꿔 드는 움직임. motion은 플러그인 HudOverlay의 CARD_OUT..SKILL_IN, start는 시작 시각(월드 시간 16틱 안에서).
@@ -57,6 +60,20 @@ vec3 swapMotion(int motion, float start, int kind, int value) {
     if (motion == 0 || motion == 2) at = back * p + vec2(5.0, 5.0) * bow;
     if (motion == 1 || motion == 3) at = back * (1.0 - p) - vec2(12.0, 12.0) * bow;
     return vec3(at, fade);
+}
+
+// DungeonTrain: 컷씬에서 한쪽(dir -1 왼쪽, 1 오른쪽)이 가운데에서 떨어진 거리. 빠르게 들어와 조금 지나쳤다가 멈추고, 천천히 다가가다가 나간다.
+float cutSide(float age, float dir, float width) {
+    float t = clamp(age / CUT_HIT, 0.0, 1.0) - 1.0;
+    float enter = 1.0 + 2.2 * t * t * t + 1.2 * t * t;
+    float leave = clamp((age - CUT_OUT) / 5.0, 0.0, 1.0);
+    return dir * (width * 0.25 + (1.0 - enter) * width * 0.6 + leave * leave * width * 0.7 + 8.0 - age * 0.4);
+}
+
+// 부딪힌 순간의 흔들림
+vec2 cutShake(float age) {
+    float s = clamp(1.0 - (age - CUT_HIT) / 5.0, 0.0, 1.0) * step(CUT_HIT, age);
+    return vec2(sin(age * 5.1), cos(age * 6.7)) * s * 7.0;
 }
 #else
 // DungeonTrain: 튀어 오르는 피해 숫자. 서버는 색에 시작 시각과 방향만 담아 한 번 보내고 여기서 매 프레임 움직인다(engine/DamageTextStyle.moving).
@@ -144,6 +161,40 @@ void main() {
         pos.y += m.y;
         hudFade = m.z;
     }
+    // 초록 82와 96 이상은 결투 전 컷씬. 파랑은 시작 시각(월드 시간 240틱 안에서)이고 자리는 화면 크기에 맞춰 여기서 정한다.
+    vec2 cutAt = vec2(0.0);
+    bool cut = c.r == 254 && (c.g == 82 || c.g >= 96 && c.g <= 128);
+    if (cut) {
+        vec2 screen = vec2(2.0 / ProjMat[0][0], abs(2.0 / ProjMat[1][1]));
+        vec2 mid = floor(screen * 0.5);
+        float age = mod(GameTime * 24000.0 - float(c.b), 240.0);
+        if (age > 200.0) age = 0.0;
+        float dir = (c.g & 8) != 0 ? 1.0 : -1.0;
+        float unit = max(3.0, floor(screen.y / 36.0)); // 스킨 한 칸의 크기
+        float plate = floor(screen.y * 0.24);          // 이름 띠의 윗변(가운데에서 아래로)
+        hudValue = age;
+        hud = ivec2(1, 0);
+        if (c.g == 82) { // 배경
+            hud = ivec2(11, int(screen.y) * 8192 + int(screen.x));
+            cutAt = pos.xy - mid;
+        } else if (c.g < 112) { // 상반신. 얼굴 사각형을 18x21칸으로 키우고 모자 사각형은 버린다
+            vec2 at = floor(UV0 * 8.0 + 0.5);
+            vec2 corner = at - vec2(at.x >= 5.0 ? 5.0 : 1.0, 1.0);
+            hud = ivec2(12, c.g & 8);
+            cutAt = corner * vec2(18.0, 21.0) - 1.0;
+            vec2 to = mid + vec2(cutSide(age, dir, screen.x) + float((c.g & 7) - 2) * 5.0 * unit, plate) + cutShake(age);
+            pos.xy = at.x >= 5.0 ? vec2(-9999.0) : to + (corner - vec2(0.5, 1.0)) * vec2(18.0, 21.0) * unit;
+        } else if (c.g < 128) { // 이름. 부제목 글자는 가운데에서 10칸 아래부터 두 배 크기로 놓인다
+            pos.xy += vec2(cutSide(age, dir, screen.x), plate + floor(screen.y * 0.055) - 18.0);
+        } else { // VS. 크게 나타났다가 제 크기로 박힌다
+            int id = gl_VertexIndex & 3; // 오른쪽 아래, 오른쪽 위, 왼쪽 위, 왼쪽 아래
+            vec2 corner = vec2(id >= 2 ? 0.0 : 1.0, id == 1 || id == 2 ? 0.0 : 1.0);
+            float pop = clamp((age - CUT_HIT + 2.0) / 3.0, 0.0, 1.0);
+            float scale = max(2.0, floor(screen.y / 72.0)) * mix(4.0, 1.0, pop * pop);
+            hudFade = step(0.01, pop) * step(age, CUT_OUT + 1.0);
+            pos.xy = mid + vec2(0.0, -screen.y * 0.04) + cutShake(age) + (corner - 0.5) * vec2(24.0, 20.0) * scale;
+        }
+    }
     if (hud.x == 3) { // 반짝임은 시작 시각(월드 시간 240틱 안에서)을 받는다
         float age = mod(GameTime * 24000.0 - float(c.b), 240.0);
         hudValue = age > 200.0 ? 0.0 : min(age / FLASH_TICKS, 1.0);
@@ -151,7 +202,7 @@ void main() {
 #endif
     gl_Position = ProjMat * (ModelViewMat * vec4(pos, 1.0) + shift);
 #ifdef IS_GUI
-    hudScreen = gl_Position.xy / gl_Position.w; // DungeonTrain
+    hudScreen = cut ? cutAt : gl_Position.xy / gl_Position.w; // DungeonTrain
 #endif
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)

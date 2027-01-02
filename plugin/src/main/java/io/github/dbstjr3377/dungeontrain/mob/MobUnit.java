@@ -9,6 +9,7 @@ import io.github.dbstjr3377.dungeontrain.core.Fx;
 import io.github.dbstjr3377.dungeontrain.core.Status;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
 import io.github.dbstjr3377.dungeontrain.engine.DuelBar;
+import io.github.dbstjr3377.dungeontrain.engine.MobBar;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -77,7 +78,7 @@ public class MobUnit extends Combatant {
     private Mob body;
     private TextDisplay tag;
     private TextDisplay mark;
-    private int shownCells = -1;
+    private MobBar bar = new MobBar();
     private final Set<Fighter> barViewers = new HashSet<>();
 
     private Fighter target;
@@ -156,7 +157,7 @@ public class MobUnit extends Combatant {
         float s = def.boss() ? 1.6f : 1f;
         tag = display(0.25f, s, s);
         body.addPassenger(tag);
-        shownCells = -1;
+        bar = new MobBar();
         refreshTag();
     }
 
@@ -209,14 +210,8 @@ public class MobUnit extends Combatant {
     // ---- 체력 표시 ----
 
     private void refreshTag() {
-        int cells = (int) Math.ceil(hpRatio() * 10);
-        if (cells == shownCells || tag == null) return;
-        shownCells = cells;
-        TextColor c = cells > 6 ? TextColor.color(0x6FD64A) : cells > 3 ? TextColor.color(0xF2C53D) : TextColor.color(0xE8443A);
-        tag.text(Component.text(def.name(), def.boss() ? NamedTextColor.GOLD : NamedTextColor.WHITE)
-                .appendNewline()
-                .append(Component.text("█".repeat(cells), c))
-                .append(Component.text("█".repeat(10 - cells), TextColor.color(0x3A3A3A))));
+        if (tag == null || !bar.update(hpRatio(), Combat.now())) return;
+        tag.text(Component.text(def.name(), def.boss() ? NamedTextColor.GOLD : NamedTextColor.WHITE).appendNewline().append(bar.text()));
     }
 
     /** 피해가 들어간 뒤 {@link Mobs}가 부른다. */
@@ -321,6 +316,7 @@ public class MobUnit extends Combatant {
                     && f.location().distanceSquared(home) < SIGHT * SIGHT)) createBody(home);
             return;
         }
+        refreshTag();
         boolean slot = (now + phase) % 10 == 0;
         if (slot) upkeep(alive);
         if (has(Status.STUN)) {
@@ -344,7 +340,6 @@ public class MobUnit extends Combatant {
     }
 
     private void upkeep(List<Fighter> alive) {
-        refreshTag();
         Location p = location();
         if (p.getY() < home.getY() - 8) {
             warp(home);
@@ -400,7 +395,7 @@ public class MobUnit extends Combatant {
         float s = def.boss() ? 1.6f : 1f;
         tag = display(0.25f, s, s);
         body.addPassenger(tag);
-        shownCells = -1;
+        bar = new MobBar();
         refreshTag();
         halt();
     }
