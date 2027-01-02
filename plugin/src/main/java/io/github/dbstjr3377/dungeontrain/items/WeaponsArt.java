@@ -336,16 +336,7 @@ public final class WeaponsArt {
                     }
                 })
                 .convert(Status.BURN, 40)
-                .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해. 그 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해. 내리꽂고 0.5초 뒤부터 1초 안에 다시 우클릭하면 앞 5블록을 후려쳐 260% 피해", WeaponsArt::magmaGuillotine))
-                .skill(new Skill("용꼬리 치기", 11, "앞 5.5블록을 넓게 휩쓸어 220% 피해, 화상 2중첩(4초), 밀어낸다", self -> {
-                    Location o = self.location();
-                    for (double r = 4.5; r <= 5.5; r += 0.5) Fx.arc(o, r, 160, BURN_COLOR);
-                    Fx.sound(o, Sound.ENTITY_ENDER_DRAGON_FLAP, 0.8, 0.9);
-                    hit(self, Combat.sector(self, 5.5, 160), 2.2, t -> {
-                        t.knockback(o, 1);
-                        t.inflict(self, Status.BURN, 4, 2);
-                    });
-                }, Skill.Key.SHIFT_LMB));
+                .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해. 그 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해. 내리꽂고 0.5초 뒤부터 1초 안에 다시 우클릭하면 앞 5블록을 후려쳐 260% 피해", WeaponsArt::magmaGuillotine));
 
         add("muramasa", "무라마사", Rarity.RARE, 42, 0.55, Shape.ARC, 3.9, 100)
                 .tag(Tag.KATANA, Tag.LIFESTEAL, Tag.BLEED).stat(Stat.LIFESTEAL, 3).knockback(0.2)
