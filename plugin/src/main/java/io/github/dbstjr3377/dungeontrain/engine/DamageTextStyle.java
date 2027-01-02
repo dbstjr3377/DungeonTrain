@@ -52,16 +52,19 @@ final class DamageTextStyle {
         };
     }
 
-    /** 한 숫자로 합친 피해. 색은 앞에 더한 것을 따르고, 하나라도 치명타나 강화면 표시한다. weight는 직접 피해 1, 추가 효과 0.8, 지속 피해 0.65. */
-    record Sum(double amount, TextColor color, boolean crit, boolean megaCrit, boolean empowered, double weight) {
+    /** 한 숫자로 합친 피해. 색은 앞에 더한 것을 따르고, 하나라도 치명타나 강화면 표시한다. hot은 숫자까지 치명타 색으로 칠할지다. weight는 직접 피해 1, 추가 효과 0.8, 지속 피해 0.65. */
+    record Sum(double amount, TextColor color, boolean hot, boolean crit, boolean megaCrit, boolean empowered, double weight) {
         /** d가 null이면 다른 피해에 딸린 고정 피해. */
         static Sum of(double amount, TextColor color, DamageInfo d) {
-            if (d == null) return new Sum(amount, color, false, false, false, 0.65);
-            return new Sum(amount, color, d.crit, d.megaCrit, d.empowered, d.isDirect() ? 1 : d.kind == DamageInfo.Kind.EFFECT ? 0.8 : 0.65);
+            if (d == null) return new Sum(amount, color, false, false, false, false, 0.65);
+            return new Sum(amount, color, d.crit, d.crit, d.megaCrit, d.empowered, d.isDirect() ? 1 : d.kind == DamageInfo.Kind.EFFECT ? 0.8 : 0.65);
         }
 
+        /** 치명타여도 숫자는 속성 색 그대로 둔다. */
+        Sum ownColor() { return new Sum(amount, color, false, crit, megaCrit, empowered, weight); }
+
         Sum plus(Sum o) {
-            return o == null ? this : new Sum(amount + o.amount, color, crit || o.crit, megaCrit || o.megaCrit, empowered || o.empowered, Math.max(weight, o.weight));
+            return o == null ? this : new Sum(amount + o.amount, color, hot || o.hot, crit || o.crit, megaCrit || o.megaCrit, empowered || o.empowered, Math.max(weight, o.weight));
         }
 
         /** 숫자 높이(블록, 4블록 거리 기준). */
@@ -73,11 +76,11 @@ final class DamageTextStyle {
         double punch() { return megaCrit ? 2.2 : crit ? 1.9 : weight < 0.7 ? 1.2 : 1.55; }
     }
 
-    /** 피해 숫자. pack이 false면 폰트가 없는 화면이라 아이콘을 빼고 기본 글꼴로 만든다. */
-    static Component number(Sum d, boolean pack, UnaryOperator<TextColor> paint) {
-        Component c = plain((int) Math.round(d.amount), paint.apply(d.megaCrit ? MEGA : d.crit ? CRIT : d.color), pack);
+    /** 피해 숫자. label이 false면 치명타 글자를 붙이지 않는다. pack이 false면 폰트가 없는 화면이라 아이콘을 빼고 기본 글꼴로 만든다. */
+    static Component number(Sum d, boolean label, boolean pack, UnaryOperator<TextColor> paint) {
+        Component c = plain((int) Math.round(d.amount), paint.apply(!d.hot ? d.color : d.megaCrit ? MEGA : CRIT), pack);
         if (pack && d.empowered) c = text(EMPOWER_ICON, paint.apply(EMPOWER), true).append(c);
-        if (!d.crit) return c;
+        if (!d.crit || !label) return c;
         return text(d.megaCrit ? "MEGACRIT!" : "CRIT!", paint.apply(d.megaCrit ? MEGA : CRIT), pack)
                 .append(Component.newline()).append(c);
     }

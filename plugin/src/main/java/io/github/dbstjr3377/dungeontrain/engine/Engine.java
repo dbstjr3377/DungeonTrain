@@ -401,6 +401,12 @@ public final class Engine implements Listener, Combat.Listener {
         if (f != null && e.getHand() == EquipmentSlot.HAND) tryAttack(f);
     }
 
+    /** 1인칭 모션은 아이템 쿨다운으로 재생한다. 쿨다운 중에 가까운 블록을 누르면 서버가 처음부터 DENY로 보내므로, 다른 리스너가 취소한 것과 헷갈리지 않게 되돌린다. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onInteractDuringMotion(PlayerInteractEvent e) {
+        if (e.getItem() != null && e.getAction().isRightClick() && e.getPlayer().hasCooldown(e.getItem()) && Combat.fighter(e.getPlayer()) != null) e.setUseItemInHand(Event.Result.DEFAULT);
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent e) {
         Fighter f = Combat.fighter(e.getPlayer());

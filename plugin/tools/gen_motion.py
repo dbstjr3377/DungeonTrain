@@ -21,7 +21,7 @@ PX = 0.9375 / 16
 BLADE_SCALE = 0.85
 BONES = ["head", "chest", "arm_r", "fore_r", "arm_l", "fore_l", "leg_r", "shin_r", "leg_l", "shin_l", "blade"]
 # 칼 모델(1/16)에서 오른손과 왼손이 잡는 곳
-GRIP_R, GRIP_L = np.array([8, -1.4, 9.0]), np.array([8, -3.8, 11.3])
+GRIP_R, GRIP_L = np.array([8, -6.3, 6.8]), np.array([8, -9.1, 9.3])
 V = lambda *a: np.array(a, float)
 
 

@@ -5,6 +5,7 @@ import io.github.dbstjr3377.dungeontrain.core.Combatant;
 import io.github.dbstjr3377.dungeontrain.core.DamageInfo;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import io.github.dbstjr3377.dungeontrain.core.Status;
+import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -176,9 +177,10 @@ public final class DamageText implements Combat.Listener, Listener {
             if (main > 0) {
                 if (d.converted > 0) {
                     apart = true;
-                    elements.merge(d.convertedTo, DamageTextStyle.Sum.of(main * d.converted, DamageTextStyle.element(d.convertedTo), d), (a, b) -> a.plus(b));
+                    elements.merge(d.convertedTo, DamageTextStyle.Sum.of(main * d.converted, DamageTextStyle.element(d.convertedTo), d).ownColor(), (a, b) -> a.plus(b));
                 }
                 DamageTextStyle.Sum hit = DamageTextStyle.Sum.of(main * (1 - d.converted), DamageTextStyle.element(d.element), d);
+                if (keepsColor(d)) hit = hit.ownColor();
                 if (d.element == null) normal = hit.plus(normal);
                 else elements.merge(d.element, hit, (a, b) -> a.plus(b));
             }
@@ -191,13 +193,23 @@ public final class DamageText implements Combat.Listener, Listener {
                 if (x != null) all = all == null ? x : all.plus(x);
             // 위에서부터 고정, 속성, 일반 순. 고정 피해가 없으면 속성 피해가 위로 간다
             double gap = split && shown[1] == null ? all.size(target.maxHp()) * 0.6 : 0;
-            update(0, all, split && fixed == null ? -gap : gap);
-            if (split) update(1, element, fixed == null ? gap : -gap);
+            // 둘로 나뉘면 치명타 글자는 위에 뜨는 숫자에만 붙인다
+            boolean two = split && Math.round(element.amount()) >= 1 && Math.round(all.amount()) >= 1, elementUp = fixed == null;
+            if (two && elementUp && all.crit() && !element.crit()) two = false; // 위에 붙일 글자가 없으면 아래에 붙인다
+            if (two && !elementUp && element.crit() && !all.crit()) two = false;
+            update(0, all, !two || !elementUp, split && elementUp ? -gap : gap);
+            if (split) update(1, element, !two || elementUp, elementUp ? gap : -gap);
         }
 
-        private void update(int i, DamageTextStyle.Sum sum, double y) {
+        /** 공격 피해의 일부를 속성으로 바꾸는 무기(토룡의 비늘검)의 그 속성 피해인지. 치명타가 나도 속성 색으로 보여준다. */
+        private static boolean keepsColor(DamageInfo d) {
+            return d.element != null && d.isDirect() && d.source instanceof Fighter f && f.skillWeapon() != null
+                    && ((WeaponDef) f.skillWeapon().def).convertedTo == d.element;
+        }
+
+        private void update(int i, DamageTextStyle.Sum sum, boolean label, double y) {
             if (Math.round(sum.amount()) < 1) return;
-            Component text = DamageTextStyle.number(sum, pack, pack ? c -> DamageTextStyle.moving(c, side, time) : c -> c);
+            Component text = DamageTextStyle.number(sum, label, pack, pack ? c -> DamageTextStyle.moving(c, side, time) : c -> c);
             double size = sum.size(target.maxHp());
             if (shown[i] == null) shown[i] = popup(viewer, target, sum.weight() >= 1, text, pack, pack, size, sum.punch(), x, y, side);
             else shown[i].change(text, size, sum.punch(), y);

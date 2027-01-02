@@ -428,7 +428,7 @@ public final class WeaponsArt {
                     }
                 })
                 .convert(Status.BURN, 40)
-                .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해. 그 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해. 내리꽂고 0.5초 뒤부터 1초 안에 다시 우클릭하면 앞 5.5블록 직선을 내려찍어 260% 피해", WeaponsArt::magmaGuillotine));
+                .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해. 그 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해와 화상 1중첩(4초). 내리꽂고 0.5초 뒤부터 1초 안에 다시 우클릭하면 앞 5.5블록 직선을 내려찍어 260% 피해", WeaponsArt::magmaGuillotine));
 
         add("mjolnir", "묠니르", Rarity.LEGENDARY, 144, 1.35, Shape.CIRCLE, 4.7, 0)
                 .tag(Tag.SHOCK, Tag.TANK).stat(Stat.DEFENSE, 8).knockback(0.6)
@@ -602,7 +602,7 @@ public final class WeaponsArt {
         Fx.sound(c, Sound.BLOCK_LAVA_POP, 1, 0.6);
         repeat(self, 10, 6, 10, i -> {
             if (i % 2 == 0) Fx.sound(c, Sound.BLOCK_LAVA_AMBIENT, 0.8, 0.9);
-            hit(self, Combat.circle(self, c, 4), 0.2, Status.BURN, t -> {});
+            hit(self, Combat.circle(self, c, 4), 0.2, Status.BURN, t -> t.inflict(self, Status.BURN, 4, 1));
         });
     }
 
