@@ -1101,7 +1101,7 @@ def main():
     offhands = re.findall(r'OffhandDef\("([a-z_]+)"', (WEAPONS_JAVA.parent / "Offhands.java").read_text("utf-8"))
     shots = PLUGIN / "catalog/icons"  # 도감에 쓰는 아이템 그림 전부
     shots.mkdir(exist_ok=True)
-    models = {p.stem for p in (ASSETS / "models/item").glob("*.json") if not p.stem.endswith(("_worn", "_stance", "_blink")) and not p.stem.startswith(("bite_", "gash_"))}  # 참격 그림은 아이템이 아니다
+    models = {p.stem for p in (ASSETS / "models/item").glob("*.json") if not p.stem.endswith(("_worn", "_stance")) and "_blink" not in p.stem and not p.stem.startswith(("bite_", "gash_"))}  # 참격 그림은 아이템이 아니다
     for old in shots.glob("*.png"):
         if old.stem not in models:
             old.unlink()
