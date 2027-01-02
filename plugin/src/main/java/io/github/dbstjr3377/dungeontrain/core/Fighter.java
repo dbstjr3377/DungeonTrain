@@ -605,8 +605,15 @@ public final class Fighter extends Combatant {
     /** 자세를 잡은 무기. 자세가 아니면 null. */
     public ItemInstance stanceWeapon() { return inStance() ? stance.weapon : null; }
 
+    private Act rooted;
+
+    /** 지금 하는 동작의 타격이 나갈 때까지 제 발로 움직이거나 뛰지 못하게 한다. */
+    public void rootUntilHit() { rooted = act; }
+
+    public boolean rooted() { return rooted != null && act() == rooted && Combat.now() < rooted.hitAt; }
+
     /** 자세를 잡은 때부터 타격이 나갈 때까지 느려진다. 후딜레이 동안은 원래 속도다. */
-    public double actSpeed() { return inStance() || act() != null && Combat.now() < act.hitAt ? STANCE_SPEED : 1; }
+    public double actSpeed() { return rooted() ? 0 : inStance() || act() != null && Combat.now() < act.hitAt ? STANCE_SPEED : 1; }
 
     private void endStance() {
         stance = null;

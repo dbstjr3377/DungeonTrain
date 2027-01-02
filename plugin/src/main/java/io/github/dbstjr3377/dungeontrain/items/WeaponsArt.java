@@ -37,6 +37,7 @@ import io.github.dbstjr3377.dungeontrain.core.Swing;
 import io.github.dbstjr3377.dungeontrain.core.Tag;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef.Shape;
+import io.github.dbstjr3377.dungeontrain.engine.Danger;
 import io.github.dbstjr3377.dungeontrain.engine.Lava;
 import java.util.HashSet;
 import java.util.List;
@@ -44,9 +45,12 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.bukkit.Color;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 
 /** 아트 세션이 먼저 만든 모델에 맞춰 능력을 붙인 무기 25개. 수치와 능력은 전부 임시값이고, 등급별 기준은 Weapons와 같다. */
 public final class WeaponsArt {
@@ -424,7 +428,7 @@ public final class WeaponsArt {
                     }
                 })
                 .convert(Status.BURN, 40)
-                .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해. 그 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해. 내리꽂고 0.5초 뒤부터 1초 안에 다시 우클릭하면 앞 5블록을 후려쳐 260% 피해", WeaponsArt::magmaGuillotine));
+                .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해. 그 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해. 내리꽂고 0.5초 뒤부터 1초 안에 다시 우클릭하면 앞 5.5블록 직선을 내려찍어 260% 피해", WeaponsArt::magmaGuillotine));
 
         add("mjolnir", "묠니르", Rarity.LEGENDARY, 144, 1.35, Shape.CIRCLE, 4.7, 0)
                 .tag(Tag.SHOCK, Tag.TANK).stat(Stat.DEFENSE, 8).knockback(0.6)
@@ -540,33 +544,49 @@ public final class WeaponsArt {
      * 내리꽂은 자리에는 용암 장판이 남는다. 틱 수는 motions/dragonscale_blade.json(tools/gen_motion.py)과 맞춘다.
      */
     private static void magmaGuillotine(Fighter self) {
-        Fighter.Act leap = self.actFixed("leap", 5, 40, 40);
+        Fighter.Act leap = self.actFixed("leap", 40, 40, 40); // 땅에 닿을 때까지가 타격 전이다. 닿으면 착지 동작이 이어받는다
+        self.rootUntilHit();
         Location from = self.location();
+        // 내리꽂을 자리는 누른 순간 정해진다. 앞의 적을 지나치거나 벽을 뚫지 않는다
+        double near = Combat.line(self, 7, 3).stream().mapToDouble(c -> c.location().distance(from)).min().orElse(7);
+        double go = Math.clamp(near - 1.6, 0.4, 4.5);
+        RayTraceResult wall = from.getWorld().rayTraceBlocks(from.clone().add(0, 0.6, 0), Combat.flat(from), go + 0.5, FluidCollisionMode.NEVER, true);
+        if (wall != null) go = Math.max(0, wall.getHitPosition().distance(from.clone().add(0, 0.6, 0).toVector()) - 0.5);
+        Location land = ahead(from, go);
+        double push = go / 4.9; // 뛰어 있는 동안 처음 속도의 약 4.9배만큼 간다
+        Danger.circle(self, ahead(land, 1.5), LEAP_HIT, () -> self.act() == leap);
         Fx.sound(from, Sound.ENTITY_BLAZE_AMBIENT, 0.8, 0.6);
         Fx.sound(from, Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1, 0.6);
-        double[] go = new double[1];
         loop(self, 1, 1, i -> {
             if (self.act() != leap) return false; // 기절하면 끊긴다
             int t = i + 1;
             Location at = self.location();
             if (t < 13) Fx.burst(at.clone().add(0, 0.5, 0), Particle.FLAME, 2, 0.35);
             if (t == 5) {
-                double near = Combat.line(self, 7, 3).stream().mapToDouble(c -> c.location().distance(at)).min().orElse(7);
-                go[0] = Math.clamp(near - 1.6, 0.4, 4.5) / 4.9; // 앞의 적을 지나치지 않는다. 뛰어 있는 동안 처음 속도의 약 4.9배만큼 간다
-                self.entity().setVelocity(Combat.flat(at).multiply(go[0]).setY(0.62));
+                self.entity().setVelocity(Combat.flat(land).multiply(push).setY(0.62));
                 Fx.sound(at, Sound.ENTITY_RAVAGER_ATTACK, 0.8, 0.7);
                 Fx.burst(at, Particle.LAVA, 4, 0.3);
             }
-            if (t == 13) self.entity().setVelocity(Combat.flat(at).multiply(go[0] * 0.28).setY(-1.1));
+            if (t == 13) { // 떨어지는 두세 틱 동안 정한 자리로 들어간다
+                Vector v = land.toVector().subtract(at.toVector()).setY(0).multiply(0.36);
+                if (v.length() > 0.9) v.normalize().multiply(0.9);
+                self.entity().setVelocity(v.setY(-1.1));
+            }
             if (t < 14 || !self.entity().isOnGround() && t < 32) return true;
-            guillotineLand(self);
+            Location o = land.clone();
+            o.setY(at.getY());
+            guillotineLand(self, o);
             return false;
         });
     }
 
-    private static void guillotineLand(Fighter self) {
-        Location o = self.location(), c = ahead(o, 1.5);
+    /** 누르고 나서 내리꽂을 때까지의 틱. 땅이 평평할 때의 값이다. */
+    private static final int LEAP_HIT = 16;
+
+    private static void guillotineLand(Fighter self, Location o) {
+        Location c = ahead(o, 1.5);
         self.recover("land", 10, 20);
+        self.rootUntilHit(); // 굳어 있는 0.5초 동안
         self.allowRecast(new Skill("용암 길로틴 후려치기", 12, "", WeaponsArt::guillotineSmash), 10, 20);
         hit(self, Combat.circle(self, c, 4), 1.7, t -> t.knockback(c, 0.3));
         Lava.pool(c, 4, 60);
@@ -586,21 +606,23 @@ public final class WeaponsArt {
         });
     }
 
+    /** 두 팔을 곧게 들었다가 앞으로 내려찍는다. 자리와 방향은 누른 순간 정해진다. */
     private static void guillotineSmash(Fighter self) {
         Fighter.Act smash = self.actFixed("smash", 9, 16, 22);
+        self.rootUntilHit();
+        Location o = self.location();
+        RayTraceResult ground = o.getWorld().rayTraceBlocks(o.clone().add(0, 0.1, 0), new Vector(0, -1, 0), 4, FluidCollisionMode.NEVER, true);
+        if (ground != null) o.setY(ground.getHitPosition().getY()); // 떠 있을 때 눌렀으면 바로 아래 땅에 선다
+        self.entity().setVelocity(new Vector(0, self.entity().isOnGround() ? 0 : -0.6, 0)); // 움직이던 힘을 없앤다
+        Danger.box(self, o, 9, () -> self.act() == smash);
         loop(self, 1, 1, i -> {
             if (self.act() != smash) return false;
-            if (i == 5) Fx.sound(self.location(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.5);
+            if (i == 5) Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.5);
             if (i < 8) return true;
-            Location at = self.location();
-            hit(self, Combat.sector(self, 5, 150), 2.6, t -> t.knockback(at, 0.7));
-            for (int k = 0; k < 5; k++) { // 칼이 지나간 오른쪽부터 왼쪽으로
-                Location dir = at.clone();
-                dir.setYaw(at.getYaw() + 56 - 28 * k);
-                Lava.spout(ahead(dir, 3.7), 0.9, k / 2);
-            }
-            Fx.sound(at, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1, 0.5);
-            Fx.sound(at, Sound.ITEM_MACE_SMASH_GROUND, 1, 0.8);
+            hit(self, Combat.line(self, o, 5.5, 2.5), 2.6, t -> t.knockback(o, 0.7));
+            for (int k = 0; k < 4; k++) Lava.spout(ahead(o, 2.2 + k), 0.8 + k * 0.1, k); // 칼이 떨어진 줄을 따라 앞으로 번진다
+            Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1, 0.5);
+            Fx.sound(o, Sound.ITEM_MACE_SMASH_GROUND, 1, 0.8);
             return false;
         });
     }

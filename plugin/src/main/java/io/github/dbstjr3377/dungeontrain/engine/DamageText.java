@@ -101,7 +101,7 @@ public final class DamageText implements Combat.Listener, Listener {
     @Override
     public void onDamage(DamageInfo d) {
         for (Player viewer : viewers(d))
-            if (d.kind != DamageInfo.Kind.DOT || d.target.entity() != viewer) show(viewer, d);
+            if (d.target.entity() != viewer) show(viewer, d); // 자기가 입는 피해는 띄우지 않는다
     }
 
     @Override

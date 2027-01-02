@@ -29,7 +29,7 @@ public final class Shatter {
     /** gen_burst.py의 값과 같다. */
     private static final int SIZE = 32, FRAMES = 10;
     /** 폭발 그림의 시안 번호(0 충격파, 1 별). 사용자가 고르면 나머지를 지운다. */
-    static int style = 1;
+    static int style = 0;
     private static final Key FONT = Key.key("dungeontrain", "body_burst");
 
     /** 스킨 한 픽셀의 크기(블록). 바닐라가 플레이어를 그리는 크기와 같다. */

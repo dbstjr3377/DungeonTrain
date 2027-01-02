@@ -181,9 +181,11 @@ public final class Engine implements Listener, Combat.Listener {
         Fighter f = s.fighter;
         Player p = s.player;
         boolean stunned = !f.dead && f.has(Status.STUN);
+        float walk = f.rooted() ? 0 : 0.2f; // 걷는 속도가 0이면 클라이언트가 속도에 따라 시야를 좁히지 않는다
+        if (p.getWalkSpeed() != walk) p.setWalkSpeed(walk);
         base(p, Attribute.MOVEMENT_SPEED,
                 f.dead ? 0.1 : 0.1 * Math.max(0.1, 1 + f.stat(Stat.MOVE_SPEED) / 100) * f.statusSpeed() * f.actSpeed());
-        base(p, Attribute.JUMP_STRENGTH, stunned ? 0 : 0.42);
+        base(p, Attribute.JUMP_STRENGTH, stunned || f.rooted() ? 0 : 0.42);
 
         long cd = cooldown(f);
         if (cd != s.cooldown) { // 쿨타임 도중에 공격 속도가 바뀌면 클라이언트처럼 마지막 공격 시각부터 다시 잰다
@@ -238,6 +240,7 @@ public final class Engine implements Listener, Combat.Listener {
     }
 
     private static void resetVanilla(Player p) {
+        p.setWalkSpeed(0.2f);
         base(p, Attribute.MOVEMENT_SPEED, 0.1);
         base(p, Attribute.JUMP_STRENGTH, 0.42);
         base(p, Attribute.ATTACK_SPEED, 4);

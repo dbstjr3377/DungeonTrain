@@ -225,8 +225,10 @@ public final class Combat {
     }
 
     /** 보는 방향(수평)의 직선 안의 적. width는 전체 폭. */
-    public static List<Combatant> line(Combatant self, double length, double width) {
-        Location o = self.location();
+    public static List<Combatant> line(Combatant self, double length, double width) { return line(self, self.location(), length, width); }
+
+    /** o에서 o가 보는 방향으로 뻗은 직선 안의 적. */
+    public static List<Combatant> line(Combatant self, Location o, double length, double width) {
         Vector dir = flat(o);
         List<Combatant> l = circle(self, o, length);
         l.removeIf(c -> {
