@@ -6,9 +6,12 @@ import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
@@ -22,7 +25,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 결투에서 진 사람의 몸이 머리, 몸통, 팔다리로 흩어지며 터진다. 몸이 하얗게 부푼 뒤 조각이 제 스킨 그대로 튕겨 나가고,
+ * 결투에서 진 사람의 몸이 머리, 몸통, 팔다리로 흩어지며 바로 터진다. 조각이 제 스킨 그대로 튕겨 나가고,
  * 가운데에서 2D 도트 폭발(tools/gen_burst.py)이 한 번 퍼진다.
  */
 public final class Shatter {
@@ -34,16 +37,17 @@ public final class Shatter {
 
     /** 스킨 한 픽셀의 크기(블록). 바닐라가 플레이어를 그리는 크기와 같다. */
     private static final float SCALE = 0.9375f, PX = SCALE / 16;
-    /** 하얗게 부푸는 시간, 조각이 남아 있는 시간, 마지막에 작아지는 시간(틱). */
-    private static final int SWELL = 3, LIFE = 48, SHRINK = 6;
-    /** 부풀기 전에 몸이 그대로 굳어 있는 시간. 쓰러진 사람의 카메라(DeathCam)가 빠져나와 터지는 것을 본다. */
-    private static final int HOLD = 10;
-    /** 쓰러진 뒤 폭발이 다 퍼질 때까지의 시간. 그 전에 글자를 띄우면 터지는 몸을 가린다. */
-    public static final int BURST_TICKS = HOLD + SWELL + FRAMES;
+    /** 조각이 남아 있는 시간과 마지막에 작아지는 시간(틱). */
+    private static final int LIFE = 45, SHRINK = 6;
+    /** 폭발이 다 퍼질 때까지의 시간. 그 전에 글자를 띄우면 터지는 몸을 가린다. */
+    public static final int BURST_TICKS = FRAMES;
+    /** 폭발 그림의 크기. */
+    private static final float BURST_SCALE = 0.9555f;
+    /** 블록 한 칸에서 나오는 파편 수. */
+    private static final int DEBRIS = 16;
     private static final float GRAVITY = 0.055f, DRAG = 0.93f, BOUNCE = 0.5f;
     /** 서 있는 몸의 키. 폭발은 그 가운데에서 퍼진다. */
     private static final double HEIGHT = 32 * PX;
-    private static final int WHITE = 0xFFFFFF;
 
     private record Part(String bone, float up) {}
 
@@ -138,7 +142,7 @@ public final class Shatter {
     private final Location origin;
     private final BodySkin skin;
     private final List<Chunk> chunks = new ArrayList<>();
-    private int age = -HOLD;
+    private int age;
 
     private Shatter(Location origin, BodySkin skin) {
         this.origin = origin;
@@ -172,19 +176,13 @@ public final class Shatter {
         for (Piece piece : PIECES) s.chunks.add(s.new Chunk(piece, yaw, dir));
         s.chunks.forEach(Chunk::spawn);
         ACTIVE.add(s);
+        s.pop();
         o.getWorld().playSound(o, Sound.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.PLAYERS, 1, 0.5f);
     }
 
     /** 끝났으면 false. */
     private boolean tick() {
         age++;
-        if (age < 0) return true;
-        if (age == 0) tint(WHITE);
-        if (age < SWELL) {
-            chunks.forEach(c -> c.show(1 + 0.09f * age));
-            return true;
-        }
-        if (age == SWELL) pop();
         int left = LIFE - age;
         if (left <= 0) {
             remove();
@@ -197,16 +195,20 @@ public final class Shatter {
         return true;
     }
 
-    /** -1이면 스킨 그대로. */
-    private void tint(int color) {
-        for (Chunk c : chunks) for (int i = 0; i < c.shown.size(); i++) c.shown.get(i).setItemStack(skin.item(c.piece.parts.get(i).bone, color));
+    /** 몸 둘레 5x3x5블록에서 레드스톤 블록이 한꺼번에 부서지는 파편. */
+    private void debris() {
+        BlockData redstone = Material.REDSTONE_BLOCK.createBlockData();
+        for (int x = -2; x <= 2; x++) for (int y = 0; y < 3; y++) for (int z = -2; z <= 2; z++) {
+            Location cell = origin.clone().add(x, y + 0.5, z);
+            if (cell.getBlock().isPassable()) cell.getWorld().spawnParticle(Particle.BLOCK, cell, DEBRIS, 0.25, 0.25, 0.25, 0, redstone);
+        }
     }
 
     private void pop() {
-        tint(-1);
         Location at = origin.clone().add(0, HEIGHT / 2, 0);
         World w = at.getWorld();
-        Flipbook.play(at, FONT, SIZE, style * FRAMES, FRAMES, 0.735f, 0.5f);
+        debris();
+        Flipbook.play(at, FONT, SIZE, style * FRAMES, FRAMES, BURST_SCALE, 0.5f);
         w.playSound(at, Sound.ENTITY_WIND_CHARGE_WIND_BURST, SoundCategory.PLAYERS, 1.2f, 0.7f);
         w.playSound(at, Sound.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1, 0.5f);
         w.playSound(at, Sound.BLOCK_DECORATED_POT_SHATTER, SoundCategory.PLAYERS, 1, 0.6f);

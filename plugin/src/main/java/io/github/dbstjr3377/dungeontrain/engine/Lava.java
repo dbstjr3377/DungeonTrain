@@ -21,6 +21,8 @@ public final class Lava {
     private static final int SPREAD = 5, SINK = 8, RISE = 3, FALL = 7;
 
     private static final List<Lava> ACTIVE = new ArrayList<>();
+    /** 서버 없이 도는 결투 시험(src/sim)에서는 false이고, 그때는 아무것도 보여주지 않는다. */
+    private static boolean started;
 
     private final ItemDisplay display;
     private final Quaternionf turn;
@@ -73,18 +75,19 @@ public final class Lava {
     /** at을 가운데로 반지름 radius블록의 장판을 ticks 동안 깐다. */
     public static void pool(Location at, double radius, int ticks) {
         float s = (float) radius * 16 / POOL_RADIUS;
-        new Lava(at, "lava_pool", at.getYaw(), new Vector3f(s * 0.25f, s * 0.5f, s * 0.25f), new Vector3f(s), new Vector3f(s * 0.3f, s * 0.05f, s * 0.3f),
+        if (started) new Lava(at, "lava_pool", at.getYaw(), new Vector3f(s * 0.25f, s * 0.5f, s * 0.25f), new Vector3f(s), new Vector3f(s * 0.3f, s * 0.05f, s * 0.3f),
                 0, SPREAD, ticks - SPREAD, SINK);
     }
 
     /** delay틱 뒤에 at에서 용암 기둥이 솟았다가 꺼진다. size 1이면 높이 1.8블록. */
     public static void spout(Location at, double size, int delay) {
         float s = (float) size;
-        new Lava(at, "lava_spout", (float) (Math.random() * 360), new Vector3f(s * 0.7f, 0.02f, s * 0.7f), new Vector3f(s), new Vector3f(s * 0.35f, 0.02f, s * 0.35f),
+        if (started) new Lava(at, "lava_spout", (float) (Math.random() * 360), new Vector3f(s * 0.7f, 0.02f, s * 0.7f), new Vector3f(s), new Vector3f(s * 0.35f, 0.02f, s * 0.35f),
                 delay, RISE, 2, FALL);
     }
 
     public static void start(JavaPlugin plugin) {
+        started = true;
         Bukkit.getScheduler().runTaskTimer(plugin, () -> ACTIVE.removeIf(l -> !l.tick()), 1, 1);
         Bukkit.getPluginManager().registerEvents(new Listener() {
             @EventHandler void onDisable(PluginDisableEvent e) {

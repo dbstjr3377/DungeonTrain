@@ -19,12 +19,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
-/** 결투에서 쓰러진 사람의 화면. 눈에서 뒤로 빠져나와 몸 둘레를 돌며 올라가 터지는 자기 몸을 내려다본다. */
+/** 결투에서 쓰러진 사람의 화면. 좌우로는 돌지 않고, 뒤로 살짝 물러나며 위로 올라가 터지는 자기 몸을 내려다본다. */
 public final class DeathCam {
-    /** 움직이는 시간(틱)과 시선을 몸으로 돌리는 시간. */
-    private static final int TICKS = 60, AIM = 10;
-    /** 다 움직였을 때 몸에서 떨어진 거리와 높이(블록), 도는 각도. */
-    private static final double DISTANCE = 4.6, RISE = 3.6, ORBIT = 240;
+    /** 올라가는 시간과 고개를 숙이는 시간(틱). 몸이 바로 터지므로 고개부터 숙인다. */
+    private static final int TICKS = 45, TILT = 12;
+    /** 다 움직였을 때 뒤로 물러난 거리와 올라간 높이(블록). */
+    private static final double BACK = 1.8, RISE = 5;
     private static final double EYE = 1.62, CENTER = 0.95, WALL_GAP = 0.3;
 
     private static final Map<UUID, DeathCam> ACTIVE = new HashMap<>();
@@ -41,7 +41,7 @@ public final class DeathCam {
         this.player = player;
         this.stay = stay;
         body = player.getLocation();
-        camera = body.getWorld().spawn(at(0), ItemDisplay.class, d -> {
+        camera = body.getWorld().spawn(at(), ItemDisplay.class, d -> {
             d.setPersistent(false);
             d.setVisibleByDefault(false);
             d.setTeleportDuration(2);
@@ -81,31 +81,29 @@ public final class DeathCam {
                 return;
             }
         } else {
-            camera.teleport(at((double) age / TICKS));
+            camera.teleport(at());
         }
         if (age < 2) return; // 클라이언트가 카메라를 받은 다음에 옮겨 탄다
         if (player.getGameMode() != GameMode.SPECTATOR) player.setGameMode(GameMode.SPECTATOR);
         if (player.getSpectatorTarget() != camera) player.setSpectatorTarget(camera); // 웅크려서 빠져나와도 되돌린다
     }
 
-    /** 움직임의 t(0~1)에서 카메라의 자리와 방향. */
-    private Location at(double t) {
-        double out = 1 - Math.pow(1 - t, 5), turn = (1 - Math.cos(Math.PI * t)) / 2;
-        double angle = Math.toRadians(body.getYaw() + 180 + ORBIT * turn), r = DISTANCE * out;
+    /** 지금 카메라의 자리와 방향. */
+    private Location at() {
+        double move = easeOut((double) age / TICKS, 5), tilt = easeOut((double) age / TILT, 3);
         Location center = body.clone().add(0, CENTER, 0);
-        Vector to = new Vector(-Math.sin(angle) * r, EYE - CENTER + RISE * turn, Math.cos(angle) * r);
+        double yaw = Math.toRadians(body.getYaw());
+        Vector to = new Vector(Math.sin(yaw) * BACK * move, EYE - CENTER + RISE * move, -Math.cos(yaw) * BACK * move);
         double length = to.length();
         RayTraceResult wall = body.getWorld().rayTraceBlocks(center, to, length + WALL_GAP, FluidCollisionMode.NEVER, true);
         if (wall != null) to.multiply(Math.max(0.1, wall.getHitPosition().distance(center.toVector()) - WALL_GAP) / length);
-        Location eye = center.clone().add(to), look = eye.clone().setDirection(to.multiply(-1));
-        double aim = Math.min(1, age / (double) AIM);
-        aim = 1 - Math.pow(1 - aim, 3);
-        eye.setYaw((float) (body.getYaw() + wrap(look.getYaw() - body.getYaw()) * aim));
-        eye.setPitch((float) (body.getPitch() + (look.getPitch() - body.getPitch()) * aim));
+        double down = Math.toDegrees(Math.atan2(EYE - CENTER + RISE, BACK)); // 다 올라갔을 때 몸을 보는 각도
+        Location eye = center.add(to);
+        eye.setPitch((float) (body.getPitch() + (down - body.getPitch()) * tilt));
         return eye;
     }
 
-    private static double wrap(double degrees) { return degrees - 360 * Math.floor((degrees + 180) / 360); }
+    private static double easeOut(double t, int power) { return 1 - Math.pow(1 - Math.min(1, t), power); }
 
     public static void start(JavaPlugin plugin) {
         DeathCam.plugin = plugin;

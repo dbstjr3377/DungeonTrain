@@ -44,6 +44,7 @@ public final class Danger {
     private static final int MIN_ALPHA = 27;
 
     private static final List<Danger> ACTIVE = new ArrayList<>();
+    /** 서버 없이 도는 결투 시험(src/sim)에서는 null이고, 그때는 아무것도 보여주지 않는다. */
     private static JavaPlugin plugin;
 
     private final ItemDisplay area;
@@ -145,12 +146,12 @@ public final class Danger {
 
     /** center를 가운데로 반지름 4블록의 원을 ticks 동안 보여준다. going이 false가 되면 바로 지운다. */
     public static void circle(Fighter self, Location center, int ticks, BooleanSupplier going) {
-        new Danger(self, "danger_disc", center, ticks, going);
+        if (plugin != null) new Danger(self, "danger_disc", center, ticks, going);
     }
 
     /** from에서 from이 보는 쪽으로 뻗은 길이 5.5, 폭 2.5블록의 상자를 보여준다. */
     public static void box(Fighter self, Location from, int ticks, BooleanSupplier going) {
-        new Danger(self, "danger_box", from.clone().add(Combat.flat(from).multiply(2.75)), ticks, going);
+        if (plugin != null) new Danger(self, "danger_box", from.clone().add(Combat.flat(from).multiply(2.75)), ticks, going);
     }
 
     public static void start(JavaPlugin plugin) {
