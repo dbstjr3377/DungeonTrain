@@ -457,6 +457,8 @@ public final class Fighter extends Combatant {
 
     private Stance stance;
     private static final String STANCE_BUFF = "stance";
+    /** 칼을 넣는 동작의 배율. 자세를 잡은 뒤의 기술에는 걸리지 않는다. */
+    private static final double DRAW_SPEED = 2;
     /** 자세를 잡은 동안의 이동 속도. 55% 둔화. */
     private static final double STANCE_SPEED = 0.45;
 
@@ -468,7 +470,7 @@ public final class Fighter extends Combatant {
 
     /** 든 무기로 자세를 잡는다. draw초 동안은 자세를 잡는 중이라 눌러 둔 기술이 그 뒤에 나간다. draw는 공격 속도만큼 짧아진다. */
     public void takeStance(double draw, double hold, Skill attack, Skill use) {
-        double speed = actRate();
+        double speed = actRate() * DRAW_SPEED;
         long ready = Combat.now() + Math.round(draw * 20 / speed);
         stance = new Stance(skillWeapon(), speed, attack, use, ready, ready + Math.round(hold * 20));
         buff(STANCE_BUFF, null, 0, draw / speed + hold, 1);
