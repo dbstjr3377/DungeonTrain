@@ -140,7 +140,7 @@ public final class Weapons {
         Registry.add(new WeaponDef("uchigatana", "타도", Rarity.UNCOMMON, 28, 0.55, Shape.ARC, 3.4, 100)
                 .tag(Tag.KATANA, Tag.BLEED).knockback(0.2).stance()
                 .effect("맞히면 출혈 1중첩(4초)", WeaponEffects.inflict(Status.BLEED, 4, 1))
-                .skill(new Skill("거합", 11, "2초 동안 납도 자세. 좌클릭하면 앞 4.2블록을 넓게 횡베기 195% 피해, 다시 우클릭하면 앞 5블록 직선에 종베기 245% 피해", Weapons::iaiStance)));
+                .skill(new Skill("거합", 6, "2초 동안 납도 자세. 좌클릭하면 앞 4.2블록을 넓게 횡베기 295% 피해, 다시 우클릭하면 앞 5블록 직선에 종베기 450% 피해", Weapons::iaiStance)));
 
         Registry.add(new WeaponDef("frost_katana", "서리 카타나", Rarity.UNCOMMON, 34, 0.6, Shape.ARC, 3.4, 100)
                 .tag(Tag.KATANA, Tag.CHILL).knockback(0.2)
@@ -213,7 +213,7 @@ public final class Weapons {
     private static void iaiStance(Fighter self) {
         Fx.sound(self.location(), Sound.ITEM_ARMOR_EQUIP_IRON, 0.9, 1.7);
         Fx.sound(self.location(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.35, 2);
-        self.takeStance(0.25, 2, new Skill("횡베기", 11, "", Weapons::iaiAcross), new Skill("종베기", 11, "", Weapons::iaiDown));
+        self.takeStance(0.25, 2, new Skill("횡베기", 6, "", Weapons::iaiAcross), new Skill("종베기", 6, "", Weapons::iaiDown));
     }
 
     private static void iaiAcross(Fighter self) {
@@ -224,7 +224,7 @@ public final class Weapons {
             for (double r = 3.2; r <= 4.2; r += 0.5) Fx.arc(o, r, 170, r > 4 ? STEEL : BLOOD_COLOR);
             Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.8);
             Fx.sound(o, Sound.ITEM_TRIDENT_HIT, 0.6, 1.6);
-            hit(self, Combat.sector(self, 4.2, 170), 1.95);
+            hit(self, Combat.sector(self, 4.2, 170), 2.95);
         });
     }
 
@@ -244,7 +244,7 @@ public final class Weapons {
             self.entity().swingMainHand();
             Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1, 0.7);
             Fx.sound(o, Sound.ITEM_TRIDENT_HIT, 0.7, 1.2);
-            hit(self, Combat.line(self, 5.2, 1.8), 2.45);
+            hit(self, Combat.line(self, 5.2, 1.8), 4.5);
         });
     }
 
