@@ -285,7 +285,7 @@ public final class Drops {
         b.append(Component.text(i.def.name + (i.level > 0 ? " +" + i.level : ""), i.def.rarity.color));
         b.appendNewline().append(Component.text(i.def.rarity.label + " " + kind(i), NamedTextColor.GRAY));
         if (i.def instanceof WeaponDef w)
-            b.appendNewline().append(Component.text(String.format("초당 공격력 %.1f", w.damage * i.levelMult() / w.cooldownSeconds), NamedTextColor.YELLOW));
+            b.appendNewline().append(Component.text(String.format("초당 공격력 %.1f", w.dps() * i.levelMult()), NamedTextColor.YELLOW));
         i.stats().forEach((s, v) -> b.appendNewline().append(Component.text(s.format(Math.round(v * 10) / 10.0), NamedTextColor.GREEN)));
         if (!i.def.tags.isEmpty())
             b.appendNewline().append(Component.text(i.def.tags.stream().map((Tag t) -> "#" + t.label).collect(Collectors.joining(" ")), NamedTextColor.GRAY));

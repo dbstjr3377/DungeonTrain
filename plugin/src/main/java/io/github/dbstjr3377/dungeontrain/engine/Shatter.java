@@ -195,10 +195,10 @@ public final class Shatter {
         return true;
     }
 
-    /** 몸 둘레 5x3x5블록에서 레드스톤 블록이 한꺼번에 부서지는 파편. */
+    /** 몸 둘레 3x2x3블록에서 레드스톤 블록이 한꺼번에 부서지는 파편. */
     private void debris() {
         BlockData redstone = Material.REDSTONE_BLOCK.createBlockData();
-        for (int x = -2; x <= 2; x++) for (int y = 0; y < 3; y++) for (int z = -2; z <= 2; z++) {
+        for (int x = -1; x <= 1; x++) for (int y = 0; y < 2; y++) for (int z = -1; z <= 1; z++) {
             Location cell = origin.clone().add(x, y + 0.5, z);
             if (cell.getBlock().isPassable()) cell.getWorld().spawnParticle(Particle.BLOCK, cell, DEBRIS, 0.25, 0.25, 0.25, 0, redstone);
         }

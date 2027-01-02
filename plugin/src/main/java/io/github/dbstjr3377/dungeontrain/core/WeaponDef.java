@@ -32,6 +32,12 @@ public final class WeaponDef extends ItemDef {
     public double converted;
     public Status convertedTo;
 
+    /** 콤보의 한 타. hits번을 잇달아 때리고, 한 번마다 mult배의 피해를 준다. */
+    public record Strike(Shape shape, double range, double size, double mult, int hits) {}
+
+    /** 평타가 차례로 도는 콤보. 비어 있으면 늘 같은 평타다. */
+    public List<Strike> combo = List.of();
+
     /**
      * 모든 무기 피해와 몬스터 체력에 곱하는 값. 플레이어끼리의 싸움만 따로 줄이지 않고 둘을 같이 낮춘다.
      * 등록할 때 적는 피해는 곱하기 전 값이다. 고정 피해처럼 무기 피해에서 나오지 않는 수치는 이 배율에 맞춰 적는다.
@@ -71,6 +77,14 @@ public final class WeaponDef extends ItemDef {
 
     /** 평타 피해의 percent%를 속성 피해로 바꾼다. */
     public WeaponDef convert(Status s, double percent) { convertedTo = s; converted = percent / 100; return this; }
+
+    public WeaponDef combo(Strike... s) { combo = List.of(s); return this; }
+
+    /** 이 무기로 count번째(1부터) 평타. */
+    public Strike strike(int count) { return combo.isEmpty() ? new Strike(shape, range, size, 1, 1) : combo.get((count - 1) % combo.size()); }
+
+    /** 초당 공격력. 콤보 무기는 한 바퀴를 평균 낸다. */
+    public double dps() { return damage * combo.stream().mapToDouble(s -> s.mult * s.hits).average().orElse(1) / cooldownSeconds; }
 
     public WeaponDef stance() { stanceModel = true; return this; }
 

@@ -22,7 +22,7 @@ import org.bukkit.util.Transformation;
 
 /**
  * 모션이 있는 무기로 자세를 잡거나 동작({@link Fighter.Act})을 하는 동안, 몸을 숨기고 아이템 디스플레이로 만든 몸이 대신 움직인다.
- * 몸의 각 부분은 플레이어 스킨의 색을 그대로 쓴다. 1인칭인 본인에게는 보이지 않는다.
+ * 몸의 각 부분은 플레이어 스킨의 색을 그대로 쓰고, 낀 장신구도 같은 자리에 단다. 1인칭인 본인에게는 보이지 않는다.
  */
 final class Puppet {
     private static final double WALKING = 0.02;
@@ -32,6 +32,8 @@ final class Puppet {
     private final Player player;
     private final Motion motion;
     private final String weapon;
+    private final List<Worn.Piece> gear;
+    /** 몸의 부위들 뒤에 장신구가 이어진다. */
     private final ItemDisplay[] parts;
     private final Transformation[] poses;
     /** 맞아서 깜빡이는 색. 아니면 -1. */
@@ -40,15 +42,16 @@ final class Puppet {
     private Location last;
     private double step;
 
-    private Puppet(Plugin plugin, Player p, Motion motion, String weapon) {
+    private Puppet(Plugin plugin, Player p, Motion motion, String weapon, List<Worn.Piece> gear) {
         player = p;
+        this.gear = gear;
         this.motion = motion;
         this.weapon = weapon;
         last = p.getLocation();
         Location at = p.getLocation().add(0, p.getHeight(), 0); // 올라타기 전 한 틱에도 같은 자리에 있게 한다
         at.setYaw(0);
         at.setPitch(0);
-        parts = new ItemDisplay[motion.bones.size()];
+        parts = new ItemDisplay[motion.bones.size() + gear.size()];
         poses = new Transformation[parts.length];
         for (int i = 0; i < parts.length; i++) {
             parts[i] = p.getWorld().spawn(at, ItemDisplay.class, d -> {
@@ -57,6 +60,7 @@ final class Puppet {
                 d.setViewRange(2);
             });
             p.hideEntity(plugin, parts[i]);
+            if (i >= motion.bones.size() && gear.get(i - motion.bones.size()).bone().equals("head")) parts[i].setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.HEAD);
         }
         HitFlash.takeOver(p, new HitFlash.Painter() {
             @Override public void on(int rgb) { paint(rgb); }
@@ -96,12 +100,13 @@ final class Puppet {
     static void tick(Plugin plugin, Fighter f, Player p) {
         Puppet u = ACTIVE.get(f.uuid);
         Motion m = motionOf(f);
-        if (u != null && (m != u.motion || u.player != p || !u.parts[0].isValid() || u.parts[0].getWorld() != p.getWorld())) {
+        List<Worn.Piece> gear = m == null ? List.of() : Worn.pieces(f);
+        if (u != null && (m != u.motion || !u.gear.equals(gear) || u.player != p || !u.parts[0].isValid() || u.parts[0].getWorld() != p.getWorld())) {
             forget(f.uuid);
             u = null;
         }
         if (m == null) return;
-        if (u == null) ACTIVE.put(f.uuid, u = new Puppet(plugin, p, m, weaponOf(f).def.id));
+        if (u == null) ACTIVE.put(f.uuid, u = new Puppet(plugin, p, m, weaponOf(f).def.id, gear));
         u.update(f);
     }
 
@@ -131,7 +136,8 @@ final class Puppet {
         if (skin != worn) paint(flash); // 스킨을 늦게 받았으면 그때 갈아입는다
         for (int i = 0; i < parts.length; i++) {
             ItemDisplay d = parts[i];
-            Transformation pose = motion.pose(frame, i, player, at.getYaw(), false);
+            int extra = i - motion.bones.size();
+            Transformation pose = extra < 0 ? motion.pose(frame, i, player, at.getYaw(), false) : motion.pose(frame, gear.get(extra), player, at.getYaw());
             if (!pose.equals(poses[i])) { // 그대로인데 보간을 다시 시작시키면 직전 움직임이 되감겨 떨린다
                 poses[i] = pose;
                 d.setInterpolationDelay(0);
@@ -144,7 +150,9 @@ final class Puppet {
     private void paint(int rgb) {
         flash = rgb;
         worn = BodySkin.of(player);
-        for (int i = 0; i < parts.length; i++) {
+        for (int i = 0; i < gear.size(); i++)
+            parts[motion.bones.size() + i].setItemStack(model(gear.get(i).model(), rgb < 0 ? null : List.of(Color.fromRGB(rgb))));
+        for (int i = 0; i < motion.bones.size(); i++) {
             String bone = motion.bones.get(i);
             parts[i].setItemStack(switch (bone) {
                 case "blade" -> model(weapon, null);

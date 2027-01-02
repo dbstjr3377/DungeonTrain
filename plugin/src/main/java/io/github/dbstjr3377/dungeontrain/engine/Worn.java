@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -23,6 +24,8 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * 낀 장신구를 몸에 보이게 한다. 같은 부위에 여러 개면 등급이 높은 것, 같으면 먼저 낀 것 하나만 보인다. 겉모습뿐이고 능력치와는 상관없다.
@@ -34,7 +37,10 @@ import org.bukkit.inventory.ItemStack;
 final class Worn {
     enum Zone { HEAD, BODY, HANDS, NECK, BACK, SHOULDER, WAIST, HIP, FEET }
 
-    private record Look(Zone zone, int number) {}
+    private record Look(Zone zone, int number, List<Piece> pieces) {}
+
+    /** 모션용 몸에 다는 모델 하나. 부위 기준 자리(블록), 방향, 크기. 장갑과 신발은 두 짝이다. */
+    record Piece(String bone, String model, Vector3f at, Quaternionf turn, Vector3f size) {}
 
     private static final Key WORN = Key.key("dungeontrain", "worn");
     private static final Map<String, Look> LOOKS = load();
@@ -63,11 +69,21 @@ final class Worn {
         }
         Map<String, Look> m = new HashMap<>();
         p.forEach((k, v) -> {
-            String[] a = v.toString().split(",");
-            m.put(k.toString(), new Look(Zone.valueOf(a[0]), Integer.parseInt(a[1])));
+            String[] parts = v.toString().split(";"), a = parts[0].split(",");
+            m.put(k.toString(), new Look(Zone.valueOf(a[0]), Integer.parseInt(a[1]), Arrays.stream(parts).skip(1).map(Worn::piece).toList()));
         });
         return m;
     }
+
+    private static Piece piece(String text) {
+        String[] a = text.split(",");
+        float[] n = new float[10];
+        for (int i = 0; i < n.length; i++) n[i] = Float.parseFloat(a[i + 2]);
+        return new Piece(a[0], "worn/" + a[1], new Vector3f(n[0], n[1], n[2]), new Quaternionf(n[3], n[4], n[5], n[6]), new Vector3f(n[7], n[8], n[9]));
+    }
+
+    /** 지금 몸에 보여야 하는 모델들. 모션용 몸({@link Puppet})이 단다. */
+    static List<Piece> pieces(Fighter f) { return pick(f).values().stream().flatMap(i -> LOOKS.get(i.def.id).pieces.stream()).toList(); }
 
     /** 매 틱 부른다. 바뀐 칸만 다시 넣는다. */
     static void tick(Fighter f, Player p) {

@@ -419,8 +419,8 @@ public final class Fighter extends Combatant {
         if (dead || s == null || has(Status.STUN) || skillCooldownLeft(owner, s) > 0) return false;
         if (inStance() && stance.queued != null) return false;
         Act a = act();
-        if (a != null) { // 베는 중에는 아무 스킬도 못 쓰고, 후딜레이는 다른 무기의 스킬로만 끊는다(recover는 예외)
-            if (Combat.now() < a.cancelAt || owner == a.weapon && !a.free) return false;
+        if (a != null) { // 베는 중에는 아무 스킬도 못 쓰고, 후딜레이는 끊는다
+            if (Combat.now() < a.cancelAt) return false;
             act = null;
             attackReadyAt = Math.min(attackReadyAt, Combat.now() + attackCooldownTicks((WeaponDef) w.def));
         }
@@ -512,10 +512,11 @@ public final class Fighter extends Combatant {
     // ---- 동작 ----
 
     /**
-     * 몸을 쓰는 긴 공격. cancelAt까지는 다른 행동으로 끊을 수 없고, 그 뒤 end까지의 후딜레이는 다른 무기의 스킬로만 끊긴다.
-     * clip은 모션 이름. 시각은 모두 틱. 타격이 나가는 hitAt까지만 느려진다. speed는 모션을 몇 배로 빨리 보여줄지다.
+     * 몸을 쓰는 긴 공격. 끝날 때까지 제 발로 움직이거나 뛰지 못한다. cancelAt까지는 끊을 수 없고, 그 뒤 end까지의 후딜레이는
+     * 평타, 스킬, 무기 교체 어느 것으로든 끊긴다.
+     * clip은 모션 이름. 시각은 모두 틱. speed는 모션을 몇 배로 빨리 보여줄지다.
      */
-    public record Act(ItemInstance weapon, String clip, double speed, long start, long hitAt, long cancelAt, long end, boolean free) {
+    public record Act(ItemInstance weapon, String clip, double speed, long start, long cancelAt, long end) {
         /** 지금 보여줄 모션의 장면 번호. */
         public int frame() { return (int) ((Combat.now() - start) * speed); }
     }
@@ -525,7 +526,7 @@ public final class Fighter extends Combatant {
     private long earliestHit;
 
     /**
-     * 지금 스킬을 쓰는 무기로 동작을 시작한다. 끝날 때까지 평타도 못 쓴다. 틱 수는 공격 속도만큼 짧아진다.
+     * 지금 스킬을 쓰는 무기로 동작을 시작한다. 틱 수는 공격 속도만큼 짧아진다.
      * 자세를 잡은 지 0.5초가 안 됐으면 타격이 그때까지 늦어지도록 느리게 움직인다.
      * @return 타격이 나갈 때까지의 틱
      */
@@ -534,25 +535,25 @@ public final class Fighter extends Combatant {
         double speed = Math.min(actRate(), (double) length / REACT_TICKS);
         int hit = Math.max((int) Math.round(hitAfter / speed), (int) (earliestHit - now));
         speed = Math.min(speed, (double) hitAfter / hit);
-        begin(clip, speed, hit, cancelAfter, length, false);
+        begin(clip, speed, cancelAfter, length);
         return hit;
     }
 
     /** act와 같지만 공격 속도와 상관없이 늘 같은 빠르기다. 뛰어오르는 시간처럼 줄일 수 없는 것과 맞물린 동작에 쓴다. */
-    public Act actFixed(String clip, int hitAfter, int cancelAfter, int length) {
-        begin(clip, 1, hitAfter, cancelAfter, length, false);
+    public Act actFixed(String clip, int cancelAfter, int length) {
+        begin(clip, 1, cancelAfter, length);
         return act;
     }
 
-    /** locked틱 동안 굳어 있는 후딜레이. 그 뒤에는 평타와 같은 무기의 스킬까지 어떤 행동으로도 끊긴다. */
+    /** 하던 동작을 끝내고 후딜레이로 넘어간다. locked틱이 지나면 끊을 수 있다. */
     public void recover(String clip, int locked, int length) {
         act = null;
         attackReadyAt = Combat.now();
-        begin(clip, 1, locked, locked, length, true);
+        begin(clip, 1, locked, length);
     }
 
     /** 끊을 수 있게 된 후딜레이를 끊는다. */
-    public void cutRecovery() { if (act != null && act.free && Combat.now() >= act.cancelAt) act = null; }
+    public void cutRecovery() { if (act != null && Combat.now() >= act.cancelAt) act = null; }
 
     /** 기본 스킬을 한 번 더 눌러 쓰는 뒷부분. from부터 until까지 그 무기를 들고 있으면 쿨타임과 상관없이 나간다. */
     private record Recast(ItemInstance weapon, Skill skill, long from, long until) {}
@@ -582,10 +583,10 @@ public final class Fighter extends Combatant {
         return true;
     }
 
-    private void begin(String clip, double speed, int hit, int cancelAfter, int length, boolean free) {
+    private void begin(String clip, double speed, int cancelAfter, int length) {
         long now = Combat.now();
-        act = new Act(skillWeapon(), clip, speed, now, now + hit, now + Math.round(cancelAfter / speed), now + Math.round(length / speed), free);
-        attackReadyAt = Math.max(attackReadyAt, free ? act.cancelAt : act.end);
+        act = new Act(skillWeapon(), clip, speed, now, now + Math.round(cancelAfter / speed), now + Math.round(length / speed));
+        attackReadyAt = Math.max(attackReadyAt, act.cancelAt);
     }
 
     /** 하고 있는 동작. 죽거나 기절하거나 그 무기를 빼면 끝난다. 없으면 null. */
@@ -607,15 +608,11 @@ public final class Fighter extends Combatant {
     /** 자세를 잡은 무기. 자세가 아니면 null. */
     public ItemInstance stanceWeapon() { return inStance() ? stance.weapon : null; }
 
-    private Act rooted;
+    /** 동작을 하는 동안에는 후딜레이가 끝나거나 끊길 때까지 제 발로 움직이거나 뛰지 못한다. */
+    public boolean rooted() { return act() != null; }
 
-    /** 지금 하는 동작의 타격이 나갈 때까지 제 발로 움직이거나 뛰지 못하게 한다. */
-    public void rootUntilHit() { rooted = act; }
-
-    public boolean rooted() { return rooted != null && act() == rooted && Combat.now() < rooted.hitAt; }
-
-    /** 자세를 잡은 때부터 타격이 나갈 때까지 느려진다. 후딜레이 동안은 원래 속도다. */
-    public double actSpeed() { return rooted() ? 0 : inStance() || act() != null && Combat.now() < act.hitAt ? STANCE_SPEED : 1; }
+    /** 자세를 잡고 있으면 느려지고, 동작을 하는 동안에는 멈춘다. */
+    public double actSpeed() { return rooted() ? 0 : inStance() ? STANCE_SPEED : 1; }
 
     private void endStance() {
         stance = null;

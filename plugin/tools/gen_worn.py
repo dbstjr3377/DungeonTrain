@@ -5,12 +5,14 @@
 
 아이템 모델(models/item/<id>.json)의 상자를 그대로 읽어 몸 부위 좌표로 옮기고 worn_models.png에 숫자로 적는다. 셰이더가 바닐라 갑옷이
 그려질 자리에서 몸의 위치와 방향을 알아내, 이 상자들을 진짜 입체로 그린다. 그래서 팔다리를 그대로 따라 움직인다.
-머리에 쓰는 것은 바닐라가 머리에 모델을 씌워 준다. 모델을 고치거나 장신구를 더하면 다시 돌리면 된다.
+머리에 쓰는 것은 바닐라가 머리에 모델을 씌워 준다.
+모션이 있는 무기로 움직이는 동안에는 몸이 아이템 디스플레이(engine/Puppet)라서, 같은 자리에 놓을 모델을 items/worn에 따로 만든다. 모델을 고치거나 장신구를 더하면 다시 돌리면 된다.
 
 부위 좌표(도트): 몸통은 목 가운데가 원점이고 x 오른쪽, y 위, z 앞. 팔다리는 가운데가 원점이고 x가 바깥쪽이다.
 """
 import json
 import math
+import shutil
 from pathlib import Path
 
 from PIL import Image
@@ -123,10 +125,11 @@ def place(item, shape):
         lo, hi = bounds(boxes)
         k, mid = [13 / (hi[0] - lo[0]), 18 / (hi[1] - lo[1]), 7.8 / (hi[2] - lo[2])], [(lo[0] + hi[0]) / 2, hi[1], (lo[2] + hi[2]) / 2]
     elif size == 0:  # 장갑, 신발: fit()에서 따로
-        return zone, fit(boxes, shape)
+        boxes, *how = fit(boxes, shape)
+        return zone, [put(b, *how) for b in boxes], how
     else:
         k, mid = size if isinstance(size, list) else [size] * 3, [0, 0, 0]
-    return zone, [put(b, basis, k, mid, pos) for b in boxes]
+    return zone, [put(b, basis, k, mid, pos) for b in boxes], (basis, k, mid, pos)
 
 
 def put(b, basis, k, mid, pos):
@@ -146,12 +149,12 @@ def fit(boxes, shape):
         one = [b for b in boxes if b[0][0] > 0.5] if pair else boxes
         lo, hi = bounds(one)
         k = [5.4 / (hi[0] - lo[0]), 7.0 / (hi[1] - lo[1]), min(7.4 / (hi[2] - lo[2]), 1.0)]
-        return [put(b, FRONT, k, [(lo[0] + hi[0]) / 2, lo[1], lo[2]], (0, -6.1, -2.8)) for b in one]
+        return one, FRONT, k, [(lo[0] + hi[0]) / 2, lo[1], lo[2]], (0, -6.1, -2.8)
     lo = [min(b[0][i] - b[1][i] for b in boxes) for i in range(3)]
     hi = [max(b[0][i] + b[1][i] for b in boxes) for i in range(3)]
     mid = [(a + b) / 2 for a, b in zip(lo, hi)]
     want, pos, basis = (5.2, 6.2, 5.4), (0, -3.3, 0), SIDE
-    return [put(b, basis, [want[i] / (hi[i] - lo[i]) for i in range(3)], mid, pos) for b in boxes]
+    return boxes, basis, [want[i] / (hi[i] - lo[i]) for i in range(3)], mid, pos
 
 
 def bounds(boxes):
@@ -245,8 +248,69 @@ def worn_head(item, shape):
     return {"parent": f"dungeontrain:item/{item}", "display": {"head": d}}
 
 
+# 부위가 모션용 몸의 어느 뼈인지와, 부위 좌표의 원점이 그 뼈에서 떨어진 높이(도트)
+BONES = {"BODY": ("chest", 12), "NECK": ("chest", 12), "BACK": ("chest", 12), "WAIST": ("chest", 12), "SHOULDER": ("chest", 12),
+         "HIP": ("leg_r", -6), "HANDS": ("fore", 0), "FEET": ("shin", 0), "HEAD": ("head", 4)}
+
+
+def puppet_model(item, name, elements, parent=None, mirror=False):
+    """모션용 몸에 다는 모델. 깜빡일 때는 같은 모양을 받은 색 하나로 칠한다. mirror면 왼쪽 짝이 되게 뒤집는다."""
+    m = json.loads((DT / f"models/item/{item}.json").read_text("utf-8"))
+    out = []
+    for e in json.loads(json.dumps(elements)):
+        if mirror:
+            e["from"][0], e["to"][0] = 16 - e["to"][0], 16 - e["from"][0]
+            f = e["faces"]
+            for v in f.values():
+                u = v["uv"]
+                v["uv"] = [u[0], u[3], u[2], u[1]] if v.get("rotation", 0) % 180 else [u[2], u[1], u[0], u[3]]
+            e["faces"] = {{"east": "west", "west": "east"}.get(k, k): v for k, v in f.items()}
+            if "rotation" in e:
+                r = e["rotation"]
+                r["origin"][0] = 16 - r["origin"][0]
+                r["angle"] *= 1 if r["axis"] == "x" else -1
+        out.append(e)
+    white = [{**e, "faces": {k: {"uv": [0, 0, 16, 16], "texture": "#flash", "tintindex": 0} for k in e["faces"]}} for e in out]
+    head = {"parent": parent} if parent else {}
+    tex = "dungeontrain:item/body/white"
+    for suffix, body in (("", {**head, "textures": m["textures"], "elements": out}), ("_flash", {**head, "textures": {"flash": tex, "particle": tex}, "elements": white})):
+        (DT / f"models/item/worn/{name}{suffix}.json").write_text(json.dumps(body, separators=(",", ":")) + "\n")
+    model = {"type": "minecraft:model", "model": f"dungeontrain:item/worn/{name}"}
+    tint = {"type": "minecraft:custom_model_data", "index": 0, "default": 16777215}
+    (DT / f"items/worn/{name}.json").write_text(json.dumps({"model": {
+        "type": "minecraft:condition", "property": "minecraft:has_component", "component": "minecraft:custom_model_data",
+        "on_true": {**model, "model": model["model"] + "_flash", "tints": [tint]}, "on_false": model}}) + "\n")
+
+
+def puppet(item, zone, how):
+    """모션용 몸에 달 것들을 적은 글: 뼈, 모델, 자리 3(블록), 방향 4, 크기 3."""
+    bone, up = BONES[zone]
+    if zone == "HEAD":
+        m = json.loads((DT / f"models/item/{item}_worn.json").read_text("utf-8"))
+        elements = m.get("elements") or json.loads((DT / f"models/item/{item}.json").read_text("utf-8"))["elements"]
+        puppet_model(item, item, elements, f"dungeontrain:item/{item}_worn")
+        return f"{bone},{item},0,{up / 16},0,0,0,0,1,0.625,0.625,0.625"
+    basis, k, mid, pos = how
+    elements = json.loads((DT / f"models/item/{item}.json").read_text("utf-8"))["elements"]
+    if zone == "FEET" and len(fit(load(item), "boots")[0]) < len(elements):  # 한 짝만
+        elements = [e for e, b in zip(elements, load(item)) if b[0][0] > 0.5]
+    out = []
+    for side in ("r", "l") if zone in ("HANDS", "FEET") else ("",):
+        flip = -1 if side == "l" else 1
+        to = (flip, 1, -1)  # 몸 좌표(앞이 +z, 팔다리는 x가 바깥쪽) -> 뼈 좌표(앞이 -z, 오른쪽이 +x)
+        at = [(pos[i] - sum(basis[j][i] * k[j] * mid[j] for j in range(3)) + (up if i == 1 else 0)) * to[i] / 16 for i in range(3)]
+        q = quat([[to[i] * basis[j][i] * (flip if j == 0 else 1) for j in range(3)] for i in range(3)])
+        name = f"{item}_{side}" if side else item
+        puppet_model(item, name, elements, mirror=side == "l")
+        out.append(",".join([bone + (f"_{side}" if side else ""), name, *(f"{round(v, 5):g}" for v in (*at, *q, *k))]))
+    return ";".join(out)
+
+
 def main():
     models, used, lines = {}, {}, []
+    for d in ("items/worn", "models/item/worn"):
+        shutil.rmtree(DT / d, ignore_errors=True)
+        (DT / d).mkdir(parents=True)
     for f in sorted((ROOT / "plugin/models").glob("*.txt")):
         if f.stem in ("weapons", "offhand"):
             continue
@@ -255,15 +319,15 @@ def main():
                 continue
             item, shape = line.split("|")[:2]
             assert shape in SHAPES, f"{item}: 모양 {shape}을(를) 몸 어디에 붙일지 SHAPES에 적어야 한다"
-            zone, n = SHAPES[shape][0], 0
+            zone, n, how = SHAPES[shape][0], 0, None
             if zone == "HEAD":
                 (DT / f"models/item/{item}_worn.json").write_text(json.dumps(worn_head(item, shape)) + "\n")
                 (DT / f"items/{item}_worn.json").write_text(json.dumps({"model": {"type": "minecraft:model", "model": f"dungeontrain:item/{item}_worn"}}) + "\n")
             else:
                 n = used[zone] = used.get(zone, 0) + 1
                 assert n < LIMIT.get(zone, 32), f"{zone} 부위가 너무 많다. 번호 비트를 늘려야 한다"
-                models[BASE[zone] + n] = place(item, shape)[1]
-            lines.append(f"{item}={zone},{n}")
+                _, models[BASE[zone] + n], how = place(item, shape)
+            lines.append(f"{item}={zone},{n};{puppet(item, zone, how)}")
     im = pack(models)
     for d in ("humanoid", "humanoid_leggings"):
         t = DT / "textures/entity/equipment" / d
@@ -275,7 +339,7 @@ def main():
     # 깜빡이는 동안: 모델은 번호의 깜빡임 비트로 칠하고, 흰색이 아니면 몸도 그 색 옷으로 덮는다
     for name, layers in {"worn": [layer], **{f"worn_{c}": [{"texture": f"dungeontrain:worn_suit_{c}"}, layer] for c in FLASH[1:]}}.items():
         (DT / f"equipment/{name}.json").write_text(json.dumps({"layers": {"humanoid": layers, "humanoid_leggings": layers}}) + "\n")
-    OUT.write_text("# gen_worn.py가 만든다. id=부위,부위 안의 번호\n" + "\n".join(lines) + "\n", "utf-8")
+    OUT.write_text("# gen_worn.py가 만든다. id=부위,부위 안의 번호;모션용 몸에 달 것들(뼈,모델,자리 3,방향 4,크기 3)\n" + "\n".join(lines) + "\n", "utf-8")
     print(f"큐브 {sum(map(len, models.values()))}개, 그림 {im.size}; 장신구 {len(lines)}개: " + ", ".join(f"{z} {n}" for z, n in used.items()))
 
 

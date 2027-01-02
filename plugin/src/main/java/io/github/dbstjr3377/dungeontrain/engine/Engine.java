@@ -143,7 +143,7 @@ public final class Engine implements Listener, Combat.Listener {
             HeadBar.tick(plugin, f, p);
             Puppet.tick(plugin, f, p);
             Scabbard.tick(f, p);
-            if (Puppet.hides(f)) Worn.forget(f.uuid, p); // 몸이 숨어도 입은 것은 보이므로 벗겨 둔다
+            if (Puppet.hides(f)) Worn.forget(f.uuid, p); // 몸이 숨어도 입은 것은 보이므로 벗겨 두고 Puppet이 대신 단다
             else Worn.tick(f, p);
             DuelBar.tick(f, p);
             if (p.hasResourcePack()) HudOverlay.tick(f, p);
@@ -262,7 +262,6 @@ public final class Engine implements Listener, Combat.Listener {
             f.attackReadyAt = Math.max(f.attackReadyAt, now + f.attackCooldownTicks((WeaponDef) item.def));
             return;
         }
-        if (f.act() != null && !f.act().free()) return;
         long early = f.attackReadyAt - now;
         if (early > EARLY_TICKS || f.lockedTicks() > 0) { // 굳어 있는 후딜레이는 조금도 일찍 끊지 않는다
             State s = STATES.get(f.uuid);
@@ -280,16 +279,36 @@ public final class Engine implements Listener, Combat.Listener {
 
         Swing swing = new Swing(w, ++f.attackCount);
         f.fire(e -> e.onSwing(f, swing));
-        double range = w.range * Math.max(0.2, 1 + f.stat(Stat.REACH) / 100) * swing.rangeMult;
+        WeaponDef.Strike strike = w.strike(f.attackCount);
+        swing.hits = strikeOnce(f, w, swing, strike, 0);
+        f.fire(e -> e.onSwingEnd(f, swing));
+        // 한 번에 여러 대를 때리는 타는 나머지가 잇달아 나간다. 도중에 무기를 바꾸면 그만둔다
+        for (int i = 1; i < strike.hits(); i++) {
+            int nth = i;
+            Bukkit.getScheduler().runTaskLater(JavaPlugin.getProvidingPlugin(Engine.class), () -> {
+                if (f.player() == null || f.dead || f.has(Status.STUN) || f.weapon() != item) return;
+                f.player().swingMainHand();
+                strikeOnce(f, w, swing, strike, nth);
+            }, (long) i * STRIKE_GAP);
+        }
+    }
+
+    /** 한 번에 여러 대를 때리는 평타의 사이(틱). */
+    private static final int STRIKE_GAP = 4;
+
+    /** 평타 한 대. 맞은 적들을 돌려준다. */
+    private static List<Combatant> strikeOnce(Fighter f, WeaponDef w, Swing swing, WeaponDef.Strike strike, int nth) {
+        Player p = f.player();
+        double range = strike.range() * Math.max(0.2, 1 + f.stat(Stat.REACH) / 100) * swing.rangeMult;
         Location at = p.getLocation();
-        List<Combatant> targets = switch (w.shape) {
-            case ARC -> Combat.sector(f, range, w.size);
-            case LINE -> Combat.line(f, range, w.size);
+        List<Combatant> targets = switch (strike.shape()) {
+            case ARC -> Combat.sector(f, range, strike.size());
+            case LINE -> Combat.line(f, range, strike.size());
             case CIRCLE -> Combat.circle(f, at, range);
         };
-        drawSwing(w, at, range);
+        drawSwing(w, strike, at, range, nth);
 
-        double damage = f.baseDamage() * swing.mult;
+        double damage = f.baseDamage() * swing.mult * strike.mult();
         List<Combatant> hits = new ArrayList<>();
         for (Combatant t : targets) {
             if (f.dead) break;
@@ -301,20 +320,22 @@ public final class Engine implements Listener, Combat.Listener {
             hits.add(t);
             if (!(t instanceof Fighter) && !t.dead && t.entity() != null) t.knockback(at, w.knockback);
         }
-        swing.hits = hits;
-        f.fire(e -> e.onSwingEnd(f, swing));
         if (!hits.isEmpty()) Fx.sound(at, Sound.ENTITY_PLAYER_ATTACK_STRONG, 0.7, 1);
+        return hits;
     }
 
-    private static void drawSwing(WeaponDef w, Location at, double range) {
-        Color c = Color.fromRGB((w.element == null ? w.rarity.color : color(w.element)).value());
+    private static void drawSwing(WeaponDef w, WeaponDef.Strike s, Location at, double range, int nth) {
+        Color c = Color.fromRGB((w.element != null ? color(w.element) : !w.combo.isEmpty() && w.convertedTo != null ? color(w.convertedTo) : w.rarity.color).value());
         double pitch = Math.clamp(1.5 - w.cooldownSeconds * 0.5, 0.7, 1.4); // 느린 무기는 낮은 소리
-        switch (w.shape) {
-            case ARC -> Fx.arc(at, range, Math.min(360, w.size), c);
-            case LINE -> Fx.line(at, range, c);
+        switch (s.shape()) {
+            case ARC -> Fx.arc(at.clone().add(0, nth * 0.35, 0), range, Math.min(360, s.size()), c);
+            case LINE -> {
+                if (w.combo.isEmpty()) Fx.line(at, range, c);
+                else Fx.chop(at, range, c);
+            }
             case CIRCLE -> Fx.ring(at.clone().add(0, 0.8, 0), range, c);
         }
-        Fx.sound(at, w.shape == WeaponDef.Shape.LINE ? Sound.ITEM_SPEAR_ATTACK : Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.7, pitch);
+        Fx.sound(at, s.shape() == WeaponDef.Shape.LINE && w.combo.isEmpty() ? Sound.ITEM_SPEAR_ATTACK : Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.7, pitch);
     }
 
     /** 상태이상(속성) 색. */
@@ -481,8 +502,7 @@ public final class Engine implements Listener, Combat.Listener {
         f.attackCount = 0;
         f.refresh();
         long cd = cooldown(f);
-        Fighter.Act a = f.act();
-        f.attackReadyAt = Math.max(Combat.now() + cd, a == null ? 0 : a.end());
+        f.attackReadyAt = Combat.now() + cd;
         State s = STATES.get(f.uuid);
         if (s == null) return;
         s.queued = false;

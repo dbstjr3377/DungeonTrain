@@ -29,6 +29,15 @@ public final class Fx {
         for (double r = 0.8; r <= length; r += 0.35) dot(o.clone().add(d.clone().multiply(r)).add(0, 0.8, 0), c, 0.55f);
     }
 
+    /** 머리 위에서 앞 바닥으로 내려찍는 궤적. */
+    public static void chop(Location o, double range, Color c) {
+        Vector d = Combat.flat(o);
+        for (int a = 100; a >= -10; a -= 5) {
+            double t = Math.toRadians(a);
+            dot(o.clone().add(d.clone().multiply(Math.max(0.6, Math.cos(t) * range))).add(0, 0.5 + Math.sin(t) * 2, 0), c, 0.55f);
+        }
+    }
+
     /** 바닥 원 테두리. */
     public static void ring(Location o, double radius, Color c) {
         int n = (int) Math.max(12, radius * 10);

@@ -63,6 +63,16 @@ final class Motion {
         return c[loop ? Math.floorMod(tick, c.length) : Math.clamp(tick, 0, c.length - 1)];
     }
 
+    /** 부위에 붙인 장신구가 이 장면에서 오게 하는 변환. */
+    Transformation pose(float[] frame, Worn.Piece piece, Player p, float yaw) {
+        int o = bones.indexOf(piece.bone()) * 7;
+        Quaternionf turn = new Quaternionf().rotateY((float) Math.toRadians(180 - yaw));
+        Quaternionf bone = new Quaternionf(frame[o + 3], frame[o + 4], frame[o + 5], frame[o + 6]);
+        Vector3f pos = bone.transform(new Vector3f(piece.at())).mul(SCALE).add(frame[o], frame[o + 1], frame[o + 2]);
+        turn.transform(pos).sub(0, (float) p.getHeight(), 0);
+        return new Transformation(pos, turn.mul(bone).mul(piece.turn()).rotateY((float) Math.PI), new Vector3f(piece.size()).mul(SCALE), new Quaternionf());
+    }
+
     /** 플레이어에 올라탄 아이템 디스플레이가 이 장면의 부위 자리에 오게 하는 변환. */
     Transformation pose(float[] frame, int bone, Player p, float yaw, boolean sneaking) {
         int o = bone * 7;

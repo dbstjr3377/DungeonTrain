@@ -55,7 +55,7 @@
 | `electric_eel` | 전기뱀장어 |
 | `brass_gauntlet` | 황동 건틀릿 |
 | `heavy_blade` | 대검 |
-| `hell_poker` | 불쏘시개 |
+| `hell_poker` | 지옥 불쏘시개 |
 | `brass_helmet` | 황동 투구 |
 | `howoo_katana` | 괵도 호우 |
 | `howoo_blade` | 괵도 호우 (첫 시안) |

@@ -10,6 +10,7 @@ import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.dashThrough;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.hit;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.later;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.loop;
+import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.lunge;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.plunge;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.reachable;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.repeat;
@@ -37,6 +38,7 @@ import io.github.dbstjr3377.dungeontrain.core.Swing;
 import io.github.dbstjr3377.dungeontrain.core.Tag;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef.Shape;
+import io.github.dbstjr3377.dungeontrain.core.WeaponDef.Strike;
 import io.github.dbstjr3377.dungeontrain.engine.Danger;
 import io.github.dbstjr3377.dungeontrain.engine.Lava;
 import java.util.HashSet;
@@ -229,15 +231,22 @@ public final class WeaponsArt {
                     hit(self, Combat.circle(self, o, 3.8), 1.5, t -> t.inflict(self, Status.BLEED, 4, 2));
                 }));
 
-        add("hell_poker", "불쏘시개", Rarity.UNCOMMON, 35, 0.7, Shape.ARC, 3.5, 80)
-                .tag(Tag.BURN, Tag.SPEED)
-                .effect("맞히면 화상 1중첩(4초)", WeaponEffects.inflict(Status.BURN, 4, 1))
-                .skill(rmb("불씨 흩뿌리기", 9, "앞 5블록 부채꼴에 180% 피해, 화상 2중첩(4초)", self -> {
-                    Location o = self.location();
-                    for (double r = 2; r <= 5; r += 1.5) Fx.arc(o, r, 70, BURN_COLOR);
-                    Fx.burst(ahead(o, 3).add(0, 0.8, 0), Particle.FLAME, 25, 0.9);
-                    Fx.sound(o, Sound.ENTITY_BLAZE_SHOOT, 0.8, 1.2);
-                    hit(self, Combat.sector(self, 5, 70), 1.8, t -> t.inflict(self, Status.BURN, 4, 2));
+        add("hell_poker", "지옥 불쏘시개", Rarity.UNCOMMON, 35, 0.7, Shape.ARC, 3.5, 80)
+                .tag(Tag.BURN, Tag.SPEED).stat(Stat.BURN_STACKS, 4).convert(Status.BURN, 40)
+                .combo(new Strike(Shape.ARC, 3.5, 80, 1, 1), new Strike(Shape.ARC, 3.5, 80, 0.5, 2),
+                        new Strike(Shape.ARC, 3.5, 80, 1, 1), new Strike(Shape.LINE, 2.8, 1.4, 1.4, 1))
+                .effect("평타 피해의 40%는 화염 피해\n평타가 4타 콤보로 이어진다\n(100%, 50% 두 번, 100%, 종베기 140%)\n맞히면 화상 1중첩(4초)", WeaponEffects.inflict(Status.BURN, 4, 1))
+                .skill(rmb("불씨 발도", 4, "앞으로 3블록 돌진하며 앞 4블록을 넓게 횡베기 150% 피해, 화상 2중첩(4초)", self -> {
+                    Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 1.8);
+                    lunge(self, 3);
+                    later(self, 4, () -> { // 거의 다 나아갔을 때 벤다
+                        Location o = self.location();
+                        for (double r = 3; r <= 4; r += 0.5) Fx.arc(o, r, 150, BURN_COLOR);
+                        self.entity().swingMainHand();
+                        Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.8);
+                        Fx.sound(o, Sound.ENTITY_BLAZE_SHOOT, 0.7, 1.4);
+                        hit(self, Combat.sector(self, 4, 150), 1.5, t -> t.inflict(self, Status.BURN, 4, 2));
+                    });
                 }));
 
         add("electric_eel", "전기뱀장어", Rarity.UNCOMMON, 42, 0.75, Shape.LINE, 3.8, 1.5)
@@ -544,8 +553,7 @@ public final class WeaponsArt {
      * 내리꽂은 자리에는 용암 장판이 남는다. 틱 수는 motions/dragonscale_blade.json(tools/gen_motion.py)과 맞춘다.
      */
     private static void magmaGuillotine(Fighter self) {
-        Fighter.Act leap = self.actFixed("leap", 40, 40, 40); // 땅에 닿을 때까지가 타격 전이다. 닿으면 착지 동작이 이어받는다
-        self.rootUntilHit();
+        Fighter.Act leap = self.actFixed("leap", 40, 40); // 땅에 닿으면 착지 동작이 이어받는다
         Location from = self.location();
         // 내리꽂을 자리는 누른 순간 정해진다. 앞의 적을 지나치거나 벽을 뚫지 않는다
         double near = Combat.line(self, 7, 3).stream().mapToDouble(c -> c.location().distance(from)).min().orElse(7);
@@ -586,7 +594,6 @@ public final class WeaponsArt {
     private static void guillotineLand(Fighter self, Location o) {
         Location c = ahead(o, 1.5);
         self.recover("land", 10, 20);
-        self.rootUntilHit(); // 굳어 있는 0.5초 동안
         self.allowRecast(new Skill("용암 길로틴 후려치기", 12, "", WeaponsArt::guillotineSmash), 10, 20);
         hit(self, Combat.circle(self, c, 4), 1.7, t -> t.knockback(c, 0.3));
         Lava.pool(c, 4, 60);
@@ -608,8 +615,7 @@ public final class WeaponsArt {
 
     /** 두 팔을 곧게 들었다가 앞으로 내려찍는다. 자리와 방향은 누른 순간 정해진다. */
     private static void guillotineSmash(Fighter self) {
-        Fighter.Act smash = self.actFixed("smash", 9, 16, 22);
-        self.rootUntilHit();
+        Fighter.Act smash = self.actFixed("smash", 16, 22);
         Location o = self.location();
         RayTraceResult ground = o.getWorld().rayTraceBlocks(o.clone().add(0, 0.1, 0), new Vector(0, -1, 0), 4, FluidCollisionMode.NEVER, true);
         if (ground != null) o.setY(ground.getHitPosition().getY()); // 떠 있을 때 눌렀으면 바로 아래 땅에 선다

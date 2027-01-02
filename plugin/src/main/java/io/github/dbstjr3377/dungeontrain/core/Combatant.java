@@ -127,9 +127,10 @@ public abstract class Combatant {
         StatusState st = statuses.computeIfAbsent(s, k -> new StatusState());
         double power = source instanceof Fighter f ? 1 + f.stat(Stat.STATUS_POWER) / 100 : 1;
         boolean full = false;
+        int cap = s.maxStacks + (s == Status.BURN && source instanceof Fighter f ? (int) f.stat(Stat.BURN_STACKS) : 0);
         for (int i = 0; i < (s.isMark() ? 1 : stacks); i++) {
-            if (s == Status.BURN) burn(st, Status.BURN_DAMAGE * power, total);
-            if (total < s.maxStacks) total++;
+            if (s == Status.BURN) burn(st, Status.BURN_DAMAGE * power, total, cap);
+            if (total < cap) total++;
             else if (s == Status.BLEED || s == Status.CHILL) { // 꽉 찬 데 또 들어왔다. 중첩은 0이 된다
                 full = true;
                 total = 0;
@@ -167,9 +168,9 @@ public abstract class Combatant {
     }
 
     /** 화상 중첩 하나를 넣는다. 꽉 찼으면 새것보다 약한 중첩을 밀어내고, 그런 중첩이 없으면 버린다. */
-    private static void burn(StatusState st, double damage, int stacks) {
+    private static void burn(StatusState st, double damage, int stacks, int cap) {
         while (st.damage.size() > stacks) st.damage.removeLast(); // 다른 효과가 중첩을 소모했다
-        if (st.damage.size() >= Status.BURN.maxStacks) {
+        if (st.damage.size() >= cap) {
             if (st.damage.getLast() >= damage) return;
             st.damage.removeLast();
         }

@@ -23,6 +23,7 @@ public enum Stat {
     SKILL_POWER("스킬 피해", 0, true),
     STATUS_POWER("상태이상 피해", 0, true),
     DAMAGE_REDUCTION("받는 피해 감소", 0, true),
+    BURN_STACKS("거는 화상 최대 중첩", 0, false),
     GOLD_GAIN("돈 획득", 0, true),
     LUCK("행운", 0, false); // 1마다 고급 이상이 나올 가중치가 1% 커진다
 

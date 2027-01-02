@@ -321,7 +321,7 @@ final class HudOverlay {
             case DODGE -> "dodge";
             case FIXED_DAMAGE -> "fixed_damage";
             case SKILL_POWER -> "skill_power";
-            case STATUS_POWER -> "status_power";
+            case STATUS_POWER, BURN_STACKS -> "status_power";
             case DAMAGE_REDUCTION -> "damage_reduction";
             case GOLD_GAIN -> "gold";
             case LUCK -> "luck";
