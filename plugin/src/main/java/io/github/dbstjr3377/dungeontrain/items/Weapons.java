@@ -138,11 +138,6 @@ public final class Weapons {
                 .effect("맞히면 화상 1중첩(4초)", WeaponEffects.inflict(Status.BURN, 4, 1))
                 .skill(new Skill("잿불 창격", 9, "앞 6블록에 180% 피해, 남은 불길이 2초간 30%씩 4번", Weapons::ashenThrust)));
 
-        Registry.add(new WeaponDef("uchigatana", "타도", Rarity.UNCOMMON, 28, 0.55, Shape.ARC, 3.4, 100)
-                .tag(Tag.KATANA, Tag.BLEED).knockback(0.2).stance()
-                .effect("맞히면 출혈 1중첩(4초)", WeaponEffects.inflict(Status.BLEED, 4, 1))
-                .skill(new Skill("거합", 6, "2초 동안 납도 자세. 좌클릭하면 1.3블록 내디디며 앞 4.2블록을 넓게 횡베기 295% 피해, 다시 우클릭하면 1블록 내디디며 앞 5블록 직선에 종베기 450% 피해. 출혈 2중첩(4초). 공격 속도만큼 동작이 빨라진다(타격까지 최소 0.5초)", Weapons::iaiStance)));
-
         Registry.add(new WeaponDef("frost_katana", "서리 카타나", Rarity.UNCOMMON, 34, 0.6, Shape.ARC, 3.4, 100)
                 .tag(Tag.KATANA, Tag.CHILL).knockback(0.2)
                 .effect("맞히면 냉기 1중첩(4초)", WeaponEffects.inflict(Status.CHILL, 4, 1))
@@ -257,6 +252,11 @@ public final class Weapons {
     // ---- 희귀: 사거리 3.8~4.5(채찍은 6.5), 초당 약 85 ----
 
     private static void rare() {
+        Registry.add(new WeaponDef("uchigatana", "타도", Rarity.RARE, 40, 0.55, Shape.ARC, 3.4, 100)
+                .tag(Tag.KATANA, Tag.BLEED).knockback(0.2).stance()
+                .effect("맞히면 출혈 1중첩(4초)", WeaponEffects.inflict(Status.BLEED, 4, 1))
+                .skill(new Skill("거합", 6, "2초 동안 납도 자세. 좌클릭하면 1.3블록 내디디며 앞 4.2블록을 넓게 횡베기 295% 피해, 다시 우클릭하면 1블록 내디디며 앞 5블록 직선에 종베기 450% 피해. 출혈 2중첩(4초). 공격 속도만큼 동작이 빨라진다(타격까지 최소 0.5초)", Weapons::iaiStance)));
+
         Registry.add(new WeaponDef("crimson_scythe", "진홍 낫", Rarity.RARE, 60, 1.0, Shape.ARC, 4.2, 220)
                 .tag(Tag.BLEED, Tag.LIFESTEAL).knockback(0.25)
                 .effect("맞히면 출혈 1중첩(4초)\n출혈 중인 적을 맞히면 체력 3 회복", WeaponEffects.CrimsonScythe::new)

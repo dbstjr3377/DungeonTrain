@@ -319,25 +319,6 @@ public final class WeaponsArt {
                     hit(self, Combat.circle(self, o, 4), 1.9, t -> t.inflict(self, Status.CHILL, 4, 3));
                 }), Skill.Key.AIR_RMB));
 
-        add("dragonscale_blade", "토룡의 비늘검", Rarity.RARE, 81, 0.95, Shape.ARC, 4.1, 130)
-                .tag(Tag.TANK, Tag.BURN).stat(Stat.DEFENSE, 6).knockback(0.4)
-                .effect("평타 피해의 40%는 화염 피해\n공격이나 스킬에 맞으면\n다음 공격 피해 +50%(3초마다)", () -> new Effect() {
-                    private boolean angry;
-
-                    @Override public void onHurt(Fighter self, DamageInfo d) {
-                        if (d.isDirect() && !angry && self.ready("dragonscale_blade", 3)) angry = true;
-                    }
-
-                    @Override public void onSwing(Fighter self, Swing s) {
-                        if (!angry) return;
-                        angry = false;
-                        s.empowered = true;
-                        s.mult *= 1.5;
-                    }
-                })
-                .convert(Status.BURN, 40)
-                .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해. 그 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해. 내리꽂고 0.5초 뒤부터 1초 안에 다시 우클릭하면 앞 5블록을 후려쳐 260% 피해", WeaponsArt::magmaGuillotine));
-
         add("muramasa", "무라마사", Rarity.RARE, 42, 0.55, Shape.ARC, 3.9, 100)
                 .tag(Tag.KATANA, Tag.LIFESTEAL, Tag.BLEED).stat(Stat.LIFESTEAL, 3).knockback(0.2)
                 .effect("4번째 공격마다 피해 140%,\n출혈 2중첩(4초)", everyInflict(4, 1.4, Status.BLEED, 4, 2))
@@ -426,6 +407,25 @@ public final class WeaponsArt {
     // ---- 전설 ----
 
     private static void legendary() {
+        add("dragonscale_blade", "토룡의 비늘검", Rarity.LEGENDARY, 114, 0.95, Shape.ARC, 4.1, 130)
+                .tag(Tag.TANK, Tag.BURN).stat(Stat.DEFENSE, 6).knockback(0.4)
+                .effect("평타 피해의 40%는 화염 피해\n공격이나 스킬에 맞으면\n다음 공격 피해 +50%(3초마다)", () -> new Effect() {
+                    private boolean angry;
+
+                    @Override public void onHurt(Fighter self, DamageInfo d) {
+                        if (d.isDirect() && !angry && self.ready("dragonscale_blade", 3)) angry = true;
+                    }
+
+                    @Override public void onSwing(Fighter self, Swing s) {
+                        if (!angry) return;
+                        angry = false;
+                        s.empowered = true;
+                        s.mult *= 1.5;
+                    }
+                })
+                .convert(Status.BURN, 40)
+                .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해. 그 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해. 내리꽂고 0.5초 뒤부터 1초 안에 다시 우클릭하면 앞 5블록을 후려쳐 260% 피해", WeaponsArt::magmaGuillotine));
+
         add("mjolnir", "묠니르", Rarity.LEGENDARY, 144, 1.35, Shape.CIRCLE, 4.7, 0)
                 .tag(Tag.SHOCK, Tag.TANK).stat(Stat.DEFENSE, 8).knockback(0.6)
                 .effect("3번째 공격마다 피해 130%, 감전(4초),\n번개가 떨어진다", () -> new WeaponEffects.EveryNth(3, 1.3, 1, Status.SHOCK, 4, 1) {
