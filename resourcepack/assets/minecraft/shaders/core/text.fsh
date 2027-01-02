@@ -102,9 +102,12 @@ vec4 hudPiece(vec4 tex) {
         return near < (big ? 0.75 : 0.5) && (big || y < 0.5) ? vec4(0.0, 0.0, 0.0, 0.6) : vec4(0.0);
     }
     if (x > v) return vec4(0.0);
-    if (kind == 5) return vec4(0.93, 0.74, 0.22, 1.0);                                              // 방금 잃은 체력
+    // 아래쪽 명암. 부드럽게 번지지 않고 픽셀 줄 단위로 두 단계 어두워지며, 어두울수록 자줏빛으로 돈다. 0 = 본색, 1 = 중간(12칸은 2줄, 8칸은 1줄), 2 = 맨 아랫줄
+    float below = size - floor(p.y);
+    int shade = below < 1.5 ? 2 : below < (size < 10.0 ? 2.5 : 3.5) ? 1 : 0;
+    if (kind == 5) return vec4(shade == 0 ? vec3(0.93, 0.74, 0.22) : shade == 1 ? vec3(0.80, 0.53, 0.19) : vec3(0.60, 0.34, 0.20), 1.0); // 방금 잃은 체력
     if (kind == 6) return vec4(mix(vec3(0.95), vec3(0.68, 0.72, 0.76), y), 1.0);                     // 보호막
-    return vec4(0.76, 0.16, 0.14, 1.0);                                                             // 체력
+    return vec4(shade == 0 ? vec3(0.76, 0.16, 0.14) : shade == 1 ? vec3(0.60, 0.10, 0.16) : vec3(0.43, 0.07, 0.17), 1.0);                 // 체력
 }
 #endif
 
