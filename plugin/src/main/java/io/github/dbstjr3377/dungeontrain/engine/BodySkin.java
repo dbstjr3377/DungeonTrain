@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
+import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -78,6 +79,13 @@ public final class BodySkin {
             return Puppet.model("body/" + shape, k < 0 ? c : Collections.nCopies(c.size(), Color.fromRGB(k)));
         });
     }
+
+    /** 1인칭 팔 두 개의 색. items/hand의 번호 순서와 같다. */
+    List<Color> hands() {
+        return Stream.of("fore_r", "arm_r", "fore_l", "arm_l").flatMap(b -> tints.get(b).stream()).toList();
+    }
+
+    String shape() { return slim ? "slim" : "wide"; }
 
     static BodySkin of(Player p) { return LOADED.getOrDefault(p.getUniqueId(), fallback); }
 

@@ -11,9 +11,11 @@ import io.github.dbstjr3377.dungeontrain.core.Tag;
 import io.github.dbstjr3377.dungeontrain.core.WeaponDef;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.AttackRange;
+import io.papermc.paper.datacomponent.item.CustomModelData;
 import io.papermc.paper.datacomponent.item.ItemLore;
 import io.papermc.paper.datacomponent.item.PiercingWeapon;
 import io.papermc.paper.datacomponent.item.SwingAnimation;
+import io.papermc.paper.datacomponent.item.UseCooldown;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -33,8 +35,8 @@ public final class ItemRenderer {
 
     private ItemRenderer() {}
 
-    /** 손에 드는 무기. 공격 쿨타임과 사거리 컴포넌트가 들어간다. hidden이면 3인칭 손에서만 안 보인다(모션이 무기를 따로 그린다). */
-    public static ItemStack weapon(Fighter f, ItemInstance item, boolean stance, boolean hidden) {
+    /** 손에 드는 무기. 공격 쿨타임과 사거리 컴포넌트가 들어간다. hidden이면 3인칭 손에서만 안 보이고(모션이 무기를 따로 그린다), hand가 있으면 1인칭 손이 그 동작을 한다. */
+    public static ItemStack weapon(Fighter f, ItemInstance item, boolean stance, boolean hidden, Puppet.Hand hand) {
         WeaponDef w = (WeaponDef) item.def;
         // 클라이언트는 손에 든 아이템의 종류가 바뀌어야 공격 쿨타임을 처음부터 다시 센다.
         // 그래서 옆 칸 무기끼리는 바탕 재료를 다르게 한다. 겉모습은 ITEM_MODEL이라 같다.
@@ -59,6 +61,13 @@ public final class ItemRenderer {
         s.setData(DataComponentTypes.ATTACK_ANIMATION, w.shape == WeaponDef.Shape.LINE
                 ? SwingAnimation.swingAnimation().type(SwingAnimation.Animation.STAB).duration(Math.min(13, cd))
                 : SwingAnimation.swingAnimation().type(SwingAnimation.Animation.WHACK).duration(Math.clamp(cd / 2, 6, 10)));
+        if (hand != null) {
+            BodySkin skin = BodySkin.of(f.player());
+            s.setData(DataComponentTypes.ITEM_MODEL, Key.key("dungeontrain", "hand/" + w.id + "_" + skin.shape()));
+            s.setData(DataComponentTypes.CUSTOM_MODEL_DATA, CustomModelData.customModelData().addString(hand.clip()).addColors(skin.hands()));
+            s.setData(DataComponentTypes.USE_COOLDOWN, UseCooldown.useCooldown(1).cooldownGroup(hand.group()));
+            s.setData(DataComponentTypes.ATTACK_ANIMATION, SwingAnimation.swingAnimation().type(SwingAnimation.Animation.NONE));
+        }
         return s;
     }
 

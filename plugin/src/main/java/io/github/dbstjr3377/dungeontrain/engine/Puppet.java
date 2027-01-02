@@ -16,6 +16,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.MainHand;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Transformation;
 
@@ -68,6 +69,19 @@ final class Puppet {
 
     /** 이 무기를 든 손을 3인칭에서 숨겨야 하는지. */
     static boolean hides(Fighter f) { return motionOf(f) != null; }
+
+    /** 1인칭 손이 보여줄 동작. 모션이 없거나, 거두는 동안 다른 무기로 바꿨거나, 왼손잡이면 null이고 바닐라처럼 들고만 있는다. */
+    static Hand hand(Fighter f) {
+        Player p = f.player();
+        if (p == null || motionOf(f) == null || weaponOf(f) != f.weapon() || p.getMainHand() == MainHand.LEFT) return null;
+        Fighter.Act a = f.act();
+        return a != null ? new Hand(a.clip(), a.start(), (int) (a.end() - a.start())) : new Hand("enter", f.stanceStart(), motionOf(f).length("enter"));
+    }
+
+    /** 1인칭 동작 하나. 클라이언트는 이름이 같은 쿨다운이 남은 만큼을 보고 장면을 고른다(items/hand). */
+    record Hand(String clip, long start, int length) {
+        Key group() { return Key.key("dungeontrain", "hand_" + clip); }
+    }
 
     private static ItemInstance weaponOf(Fighter f) {
         Fighter.Act a = f.act();

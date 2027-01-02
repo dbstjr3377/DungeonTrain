@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -77,6 +78,7 @@ public final class Engine implements Listener, Combat.Listener {
     /** 접속해 있는 참가자 한 명의 표시 상태. */
     private static final class State {
         boolean stance, hidden;
+        Puppet.Hand hand;
         final Fighter fighter;
         final Player player;
         long cooldown;
@@ -192,9 +194,12 @@ public final class Engine implements Listener, Combat.Listener {
         // 자세를 잡고 있으면 언제든 좌클릭으로 기술을 쓸 수 있어야 한다
         boolean stance = f.inStance();
         boolean hidden = Puppet.hides(f);
-        if (stance != s.stance || hidden != s.hidden) {
+        Puppet.Hand hand = Puppet.hand(f);
+        if (hand != null && !hand.equals(s.hand)) p.setCooldown(hand.group(), hand.length() - (int) (Combat.now() - hand.start()));
+        if (stance != s.stance || hidden != s.hidden || !Objects.equals(hand, s.hand)) {
             s.stance = stance;
             s.hidden = hidden;
+            s.hand = hand;
             Hud.refresh(f);
         }
         base(p, Attribute.ATTACK_SPEED, stunned ? 0.01 : stance ? 100 : 20.0 / cd);
