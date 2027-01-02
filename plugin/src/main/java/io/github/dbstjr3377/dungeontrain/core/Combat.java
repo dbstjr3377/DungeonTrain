@@ -82,6 +82,9 @@ public final class Combat {
 
     // ---- 피해 ----
 
+    /** 플레이어가 플레이어에게 주는 모든 피해에 마지막으로 곱하는 배율(config.yml의 combat.duel-damage). */
+    public static double duelDamage = 1;
+
     /** 롤 방어력. 받는 피해 = 피해 × 100 / (100 + 방어력). 1마다 버티는 양이 늘 1%씩 늘어난다. 음수면 1마다 받는 피해가 1% 늘어난다. */
     public static double defenseReduction(double def) { return def <= 0 ? def / 100 : def / (100 + def); }
 
@@ -123,6 +126,10 @@ public final class Combat {
             // 방어력을 무시하는 상태이상은 감전뿐이다. 대상의 방어력은 그대로다.
             if (d.kind == DamageInfo.Kind.EFFECT && d.element == Status.SHOCK) d.ignoreDefense = true;
             if (!d.ignoreDefense) d.amount *= 1 - defenseReduction(t.defense());
+            if (src != null && tgt != null) {
+                d.amount *= duelDamage;
+                fixed *= duelDamage;
+            }
             d.amount += fixed;
             if (d.kind != DamageInfo.Kind.DOT) d.amount = Math.max(1, d.amount); // 지속 피해는 잘게 나뉘어 들어가서 최소 1을 두지 않는다
             // 속성 없이 방어력을 무시하는 추가 피해는 전부 고정 피해로 본다.

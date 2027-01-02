@@ -1,5 +1,6 @@
 package io.github.dbstjr3377.dungeontrain.game;
 
+import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -80,6 +81,7 @@ final class Rules {
 
         noHitBase = c.getDouble("combat.no-hit-base");
         noHitDivisor = c.getDouble("combat.no-hit-divisor");
+        Combat.duelDamage = c.getDouble("combat.duel-damage", 1);
     }
 
     int killMoney(int stage) {

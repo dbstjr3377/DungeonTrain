@@ -63,6 +63,8 @@ combat:
   # 안 맞기 상자 수령 확률(%) = 100 × base ^ (맞은 횟수 / divisor)
   no-hit-base: 0.1
   no-hit-divisor: 5
+  # 플레이어끼리 주는 모든 피해에 곱하는 배율. 낮추면 결투가 길어진다
+  duel-damage: 1.0
 
 # 접속한 플레이어에게 보낼 리소스팩. 거절해도 접속은 되지만 아이템 모델이 보이지 않는다.
 resource-pack:
