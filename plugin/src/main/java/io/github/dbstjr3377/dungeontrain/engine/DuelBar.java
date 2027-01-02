@@ -7,6 +7,7 @@ import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.StringJoiner;
 import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.key.Key;
@@ -27,45 +28,46 @@ public final class DuelBar {
     /** 그림 왼쪽 끝의 가로 위치(가운데 기준). 막대는 머리 테두리 20칸 뒤에서 시작한다. */
     private static final int LEFT = -124, FILL = LEFT + 20, WIDTH = 220;
 
-    private static final class View {
-        final List<? extends Combatant> foes;
-        final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
-        Player shownTo;
-        Combatant target;
+    /** 상대가 여럿이면 위아래로 쌓는다. 줄 간격은 gen_hud.py와 같다. FRAME은 그림의 폭. */
+    private static final int PITCH = 23, FRAME = 249;
+
+    /** 상대 한 명의 막대. */
+    private static final class Gauge {
+        final Combatant foe;
         final Trail lost = new Trail();
         double combo;
         long comboAt = -COMBO_SHOWN;
-        /** 결투가 끝난 뒤 사라질 틱과 그때 남은 체력. 아직이면 0. */
-        long endAt;
+        /** 결투가 끝난 순간에 남은 체력. */
         double endHp;
 
-        View(List<? extends Combatant> foes) { this.foes = foes; }
+        Gauge(Combatant foe) { this.foe = foe; }
+    }
 
-        void aim(Combatant f) {
-            if (target == f) return;
-            target = f;
-            lost.reset();
-            combo = 0;
-        }
+    private static final class View {
+        final List<Gauge> gauges;
+        final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
+        Player shownTo;
+        /** 결투가 끝난 뒤 사라질 틱. 아직이면 0. */
+        long endAt;
+
+        View(List<? extends Combatant> foes) { gauges = foes.stream().map(Gauge::new).toList(); }
     }
 
     private static final Map<UUID, View> VIEWS = new HashMap<>();
 
     private DuelBar() {}
 
-    /** 결투나 보스전이 시작될 때 부른다. 상대가 여럿이면 마지막으로 때린 상대를 보여준다. */
+    /** 결투나 보스전이 시작될 때 부른다. 상대가 여럿이면 준 순서대로 위부터 놓는다. */
     public static void show(Fighter viewer, List<? extends Combatant> foes) {
         forget(viewer.uuid);
-        View v = new View(foes);
-        v.aim(foes.getFirst());
-        VIEWS.put(viewer.uuid, v);
+        VIEWS.put(viewer.uuid, new View(foes));
     }
 
     /** 싸움이 끝났을 때, 쓰러진 사람을 일으키기 전에 부른다. 그 순간의 체력으로 멈췄다가 사라진다. */
     public static void finish(Fighter viewer, int ticks) {
         View v = VIEWS.get(viewer.uuid);
         if (v == null) return;
-        v.endHp = health(v.target);
+        for (Gauge g : v.gauges) g.endHp = health(g.foe);
         v.endAt = Combat.now() + ticks;
     }
 
@@ -78,17 +80,17 @@ public final class DuelBar {
     static final class Hits implements Combat.Listener {
         @Override public void onDamage(DamageInfo d) {
             if (!(d.source instanceof Fighter self)) return;
-            Combatant foe = d.target;
             View v = VIEWS.get(self.uuid);
-            if (v == null || v.endAt != 0 || !v.foes.contains(foe)) return;
+            if (v == null || v.endAt != 0) return;
             long now = Combat.now();
-            if (d.kind != DamageInfo.Kind.DOT) v.aim(foe);
-            if (v.target != foe) return;
-            if (now - v.comboAt > COMBO_TICKS) {
-                v.combo = 0;
-                v.comboAt = now;
+            for (Gauge g : v.gauges) {
+                if (g.foe != d.target) continue;
+                if (now - g.comboAt > COMBO_TICKS) {
+                    g.combo = 0;
+                    g.comboAt = now;
+                }
+                g.combo += d.amount;
             }
-            v.combo += d.amount;
         }
     }
 
@@ -102,30 +104,40 @@ public final class DuelBar {
             forget(f.uuid);
             return;
         }
-        if (v.target.dead && v.endAt == 0 && now - v.comboAt > COMBO_SHOWN)
-            v.foes.stream().filter(x -> !x.dead).findFirst().ifPresent(v::aim);
         if (v.shownTo != p) {
             p.showBossBar(v.bar);
             v.shownTo = p;
         }
 
-        double max = v.target.maxHp(), hp = v.endAt != 0 ? v.endHp : health(v.target);
         long time = p.getWorld().getGameTime();
-        v.lost.update(hp, max, time);
-
-        if (!p.hasResourcePack()) {
-            v.bar.name(Component.text((v.target instanceof Fighter x ? x.name + "  " : "보스  ") + Math.round(hp) + " / " + Math.round(max)));
+        boolean plain = !p.hasResourcePack();
+        StringJoiner words = new StringJoiner("   |   ");
+        HudOverlay.Painter t = new HudOverlay.Painter();
+        int row = v.gauges.size() > 1 ? 0 : -1;
+        for (Gauge g : v.gauges) {
+            double max = g.foe.maxHp(), hp = v.endAt != 0 ? g.endHp : health(g.foe);
+            g.lost.update(hp, max, time);
+            if (plain) words.add((g.foe instanceof Fighter x ? x.name + "  " : "보스  ") + Math.round(hp) + " / " + Math.round(max));
+            else draw(t, g, row, hp / max, time, now - g.comboAt <= COMBO_SHOWN);
+            row++;
+        }
+        if (plain) {
+            v.bar.name(Component.text(words.toString()));
             return;
         }
-        HudOverlay.Painter t = new HudOverlay.Painter();
-        t.image(FONT, "duel_frame", LEFT, false);
-        if (!(v.target instanceof Fighter foe)) t.image(FONT, "boss_skull", LEFT + 2, false);
-        else if (foe.player() != null) t.head(foe.player(), LEFT + 2);
-        if (v.lost.active(time)) t.live(FONT, "duel_fill", FILL, v.lost.code());
-        if (hp > 0) t.draw(FONT, "duel_fill", FILL, false, HudOverlay.HP, HudOverlay.share(hp, max));
-        if (v.combo >= 0.5 && now - v.comboAt <= COMBO_SHOWN)
-            t.number(FONT, "dealt_", String.valueOf(Math.max(1, Math.round(v.combo))), FILL + WIDTH, 2, false);
         t.move(0);
         v.bar.name(t.out.build());
+    }
+
+    /** row는 위에서부터의 줄 번호. 상대가 한 명뿐이면 -1이고, 피해 합을 막대 위에 띄운다. */
+    private static void draw(HudOverlay.Painter t, Gauge g, int row, double ratio, long time, boolean combo) {
+        String at = row < 0 ? "" : "row" + row + "_";
+        t.image(FONT, at + "duel_frame", LEFT, false);
+        if (!(g.foe instanceof Fighter foe)) t.image(FONT, "boss_skull", LEFT + 2, false);
+        else if (foe.player() != null) t.head(foe.player(), LEFT + 2, Math.max(0, row) * PITCH);
+        if (g.lost.active(time)) t.live(FONT, at + "duel_fill", FILL, g.lost.code());
+        if (ratio > 0) t.draw(FONT, at + "duel_fill", FILL, false, HudOverlay.HP, HudOverlay.share(ratio, 1));
+        if (combo && g.combo >= 0.5)
+            t.number(FONT, at + "dealt_", String.valueOf(Math.max(1, Math.round(g.combo))), row < 0 ? FILL + WIDTH : LEFT + FRAME + 2, row < 0 ? 2 : 0, false);
     }
 }

@@ -25,6 +25,7 @@ HUD_SPRITES = ROOT / "resourcepack/assets/minecraft/textures/gui/sprites/hud"
 
 BAR_W, BAR_H = 194, 12
 DUEL_W, DUEL_H = 220, 8  # 셰이더(core/text.fsh)는 높이 8로 이 막대를 알아본다
+DUEL_PITCH = 23  # 상대가 여럿일 때 위아래로 쌓는 간격. engine/DuelBar와 같다
 DANGER_SIZE = 4096  # GUI 배율 1인 4K 화면도 덮는 크기
 SKULL = """H..............H
 HH............HH
@@ -105,13 +106,13 @@ def vanilla(font, name, icon, top):
     glyphs[name] = (ord(ch), widths[icon])
 
 
-def lifted(font, name, up):
-    """이미 넣은 그림을 up만큼 위에 그리는 글자를 하나 더 만든다. 이름은 <name>_up."""
+def lifted(font, name, up, to=None):
+    """이미 넣은 그림을 up만큼 위에 그리는 글자를 하나 더 만든다. 이름은 따로 주지 않으면 <name>_up."""
     global next_code
     code, width = glyphs[name]
     base = next(p for p in fonts[font] if p["chars"] == [chr(code)])
     fonts[font].append({**base, "ascent": base["ascent"] + up, "chars": [chr(next_code)]})
-    glyphs[name + "_up"] = (next_code, width)
+    glyphs[to or name + "_up"] = (next_code, width)
     next_code += 1
 
 
@@ -269,6 +270,11 @@ def main():
     add(f, "duel_fill", canvas(DUEL_W, DUEL_H, DUEL_H), 75 - 20)
     for c in "0123456789":
         add(f, f"dealt_{c}", outlined(dots(ttf, c)), 75 - 4)
+    for row in range(3):  # 상대가 여럿이면 위에서부터 0, 1, 2번 줄. 피해 합은 막대 오른쪽 옆에 둔다
+        for name in ("duel_frame", "duel_fill"):
+            lifted(f, name, -row * DUEL_PITCH, f"row{row}_{name}")
+        for c in "0123456789":
+            lifted(f, f"dealt_{c}", -14 - row * DUEL_PITCH, f"row{row}_dealt_{c}")
 
     colors = {"H": (226, 214, 188, 255), "h": (150, 134, 108, 255), "K": (10, 8, 10, 255), "R": (196, 44, 36, 255),
               "D": (22, 8, 10, 255), "Y": (255, 196, 60, 255), "W": (240, 232, 214, 255), ".": (44, 20, 24, 255)}
@@ -282,17 +288,18 @@ def main():
     fonts[f][-1].update(height=DANGER_SIZE, ascent=DANGER_SIZE // 2)
     glyphs["danger"] = (glyphs["danger"][0], DANGER_SIZE)
 
-    # ---- 몬스터와 플레이어 머리 위 체력바. 테두리까지 36x6(1:6)인 직사각형. 빨강은 체력, 주황은 방금 잃은 체력, 검정은 빈 칸 ----
+    # ---- 머리 위 체력바. 몬스터는 테두리까지 36x6(1:6)인 직사각형, 플레이어(big_)는 그 1.5배인 54x9. 빨강은 체력, 주황은 방금 잃은 체력, 검정은 빈 칸 ----
     f = "mob_bar"
     red, line = (206, 42, 36, 255), (0, 0, 0, 255)
-    add(f, "mob_cap", Image.new("RGBA", (1, 6), line), 71)
-    for name, color, low in (("hp", red, SHADE), ("lost", (240, 138, 40, 255), (186, 84, 36, 255)), ("empty", (20, 17, 22, 255), (20, 17, 22, 255))):
-        for w in (1, 2, 4, 8, 16, 32):
-            im = Image.new("RGBA", (w, 6), line)
-            d = ImageDraw.Draw(im)
-            d.rectangle((0, 1, w - 1, 4), fill=color)
-            d.rectangle((0, 4, w - 1, 4), fill=low)
-            add(f, f"mob_{name}_{w}", im, 71)
+    for kind, h in (("mob", 6), ("big", 9)):
+        add(f, f"{kind}_cap", Image.new("RGBA", (1, h), line), 71)
+        for name, color, low in (("hp", red, SHADE), ("lost", (240, 138, 40, 255), (186, 84, 36, 255)), ("empty", (20, 17, 22, 255), (20, 17, 22, 255))):
+            for w in (1, 2, 4, 8, 16, 32):
+                im = Image.new("RGBA", (w, h), line)
+                d = ImageDraw.Draw(im)
+                d.rectangle((0, 1, w - 1, h - 2), fill=color)
+                d.rectangle((0, h - 1 - h // 5, w - 1, h - 2), fill=low)
+                add(f, f"{kind}_{name}_{w}", im, 71)
 
     # ---- 결투 전 컷씬(engine/Versus). 자리와 움직임은 셰이더가 정한다 ----
     f = "hud_cut"

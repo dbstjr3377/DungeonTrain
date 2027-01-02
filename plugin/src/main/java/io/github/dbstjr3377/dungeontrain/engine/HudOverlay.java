@@ -166,10 +166,10 @@ final class HudOverlay {
             scene(Component.text(g.text, Style.style().font(font).build()), g.width + 1, -g.width / 2, green, start);
         }
 
-        /** 플레이어 얼굴. 셰이더가 두 배로 키워 (x, 화면 위에서 16)부터 16x16으로 그린다. */
-        void head(Player p, int x) {
+        /** 플레이어 얼굴. 셰이더가 두 배로 키워 (x, 화면 위에서 16 + down)부터 16x16으로 그린다. */
+        void head(Player p, int x, int down) {
             move(x);
-            out.append(Component.object(ObjectContents.playerHead(p)).color(TextColor.color(254, 80, 0)));
+            out.append(Component.object(ObjectContents.playerHead(p)).color(TextColor.color(254, 80, down)));
             cursor += 8;
         }
 
