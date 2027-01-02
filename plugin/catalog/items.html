@@ -27,6 +27,11 @@ h1{font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
 .find{flex:1 1 280px;max-width:620px;margin-left:auto}
 .find input{width:100%;height:44px;padding:0 14px;font-size:16px;background:#fff;color:#1c1c1c;border:0;border-radius:4px}
 
+.sync{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.sync button{height:44px;padding:0 18px;font-weight:700;background:#ffb52e;color:#1c1c1c;border:0;border-radius:4px}
+.sync button:hover{background:#ffc95f}.sync button:disabled{opacity:.6;cursor:default}
+.sync output{font-size:13px;color:#d5d5d5;max-width:340px}
+
 .page{display:grid;grid-template-columns:296px minmax(0,1fr);align-items:start}
 aside{position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:16px 8px 28px 20px;display:grid;gap:18px;overscroll-behavior:contain}
 aside h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;min-height:28px;margin-bottom:6px}
@@ -126,6 +131,7 @@ body.lock{overflow:hidden}}
 <div class="top">
   <h1>DungeonTrain 아이템 도감</h1>
   <div class="find"><input id="q" type="search" placeholder="이름, 설명, 스킬로 찾기" aria-label="검색" autocomplete="off"></div>
+  <div class="sync"><button id="sync" type="button">새로고침</button><output id="synced" aria-live="polite"></output></div>
 </div>
 <div class="page">
   <aside id="panel" aria-label="필터">
@@ -204,7 +210,7 @@ body.lock{overflow:hidden}}
 {"id":"iron_pike","name":"쇠 창","kind":"weapon","grade":"COMMON","type":"STAT","tags":["SKILL"],"stats":[[["HASTE",8,"스킬 가속 +8"]],[["HASTE",9.6,"스킬 가속 +9.6"]],[["HASTE",11.2,"스킬 가속 +11.2"]],[["HASTE",12.8,"스킬 가속 +12.8"]],[["HASTE",14.4,"스킬 가속 +14.4"]],[["HASTE",16,"스킬 가속 +16"]]],"desc":[],"price":40,"sell":[16,19,22,25,28,32],"damage":[12.25,14.7,17.15,19.6,22.05,24.5],"dps":[16.33,19.6,22.87,26.13,29.4,32.67],"cooldown":0.75,"shape":"LINE","size":1.3,"range":3,"skills":[["창 내지르기",6,"앞 6블록 직선에 200% 피해","우클릭"]],"icon":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAChUlEQVR42sWXTWjTYBjH/61tYR48GIKQzV0Kfl88eRE8CLsL4mG7edXJtoI6RqEIaicM2WEKXpzix8BVcCJdW0aodl1BV2jWdm1G69KyBLZ2pR9aNjdeD5Kw1W5du6R9biFv+D3///PBG6AFQVMMoSmGtAxcLGWI0xMgNMUQQ7PAAJAUOABAOCbizfjb5qkuljKkWMqQXF4kubxIenp6lRLom5FEWiwgHBNb02xRPqkor1SviQOVHX6SOaa8e2R/pb1ipyegdLis/tPUB9J19QapNn6aTMGKlEFS4LC1vYl3752wDVkBAGtZUVd5VvUEVlISYDRia3sTX72zsA1Zq4Ll0Kk96945H/KFEiLRFM6f60QklMDg3Vt7JmFQCx4euYdg+yX4A1GwLheYTgasy1XzW91hFQOA29KPLLeAU+Y2DC6b4J527Dq7XwkMjcLdln4AAMOYsLEUBWVuA58o42JWgLsGdGc0vAeWcn/QNfJUeeYTZTh4CcNB7sDwQ5dAtt7BS7hy4Sh6v3yvC96wAzTFkNcTHzHfcRYOXsKkEMHpM5cbEmJoBM5N2WAZnUC7+QQmhQjGbt7GDDvTUAK6euEv7fdhWvsBbnkVw45/9ZYnol7761Yuzb4gfde7yUD3NdWuVEfqsX3B60N5I4Nnn4OqqdUd1PY0v4hf+Z+K7Wo5q6sFf9B3BygIYOcTYENh1eusr6UcBQEef1gT+J4OyMrjIQ7iekYzeFUH5IaLhzikpLSm8P8SoCmGeOd8+L3Ko+P4Or7FEtrO9s5NKK9XfyCK+CKFcZW7fd8eoCmGPH4yBhiNYF0uuKcdTYEDgJ6mGGIZsLYEvqv29ofPW/PHWu2K1cz4C9yyeN+KPV5bAAAAAElFTkSuQmCC"},
 {"id":"whip","name":"채찍","kind":"weapon","grade":"UNCOMMON","type":"EFFECT","tags":["CRIT"],"stats":[[],[],[],[],[],[]],"desc":["3.5블록 밖의 적을 맞히면","치명타 확률 +25%"],"price":80,"sell":[32,38,44,51,57,64],"damage":[16.1,19.32,22.54,25.76,28.98,32.2],"dps":[18.94,22.73,26.52,30.31,34.09,37.88],"cooldown":0.85,"shape":"LINE","size":1.4,"range":6,"skills":[["휘감아 당기기",8,"앞 7블록 적을 끌어와 200% 피해, 25%의 약화를 3초 남긴다","우클릭"]],"icon":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACPklEQVR42u1WT2jTUBz+XoiIyLQkdkLxIHgR/4DDm162uwdhIhkDD/EwYVBhzEEvE+thMMZgjDHGwINu6MWygyIDSUXxMNQysANBlBRHZ5Ml3XRuYAfPQ3mlxtTk5XWn9XcLJO/7fd/3+34vQKv2e5FmHhZXEzToHdspkj1pIK4maF//IABAUdsBAK5jAQB+bLgAgCMxBTNTY381QZoFnhoehZHNwrVLUOLHqw3YJQDAz81qA21HFVy7rmEkPVRrgjQDvKdXx/sPy/j8KRf4PlPJq0Rk8Ol7KXr+3CUaxn/2zfjEHB2fmKNxNUElEfCkrsHIGvi+ZoZmYztFMpIeqj3LUcFvaN0wDAN504okJRtQOUrMkrqGzPNFrJbKwj7KPOCzd29hrbyDl9nXiB06gFUBYBZVmcfvR5lFdNAY3K1fkaWPrMDGdqU6RGoFx8hB4d3BZiAU+/t3Bmh352XadfEC7ThzNnTk/hdDdoYcRvr1L3lI2EXetHz3Oe+6rt+EclDUYlsm1ulvvPr4TchztjFDbUCv7CKS+8necAjrc14vuyhzr+y+1zGTHADMlRwk7HLL7sewp1fH4/kHDc8h3mHLFcqQUeFmzjw+eeo0XMeCorbDdaxAzwljbq7kcEI5jKK7ycWcse7rH8TM1FjgH9A/M2A7RfLwyVOa1DUsv1uCxOlvangUAFAofBWKaG3yee71hWdv6eR0ht4eSAsnJfRPpTdaV67eFAKXePzy2+dLb1405VLac8Va1apG9QceDU4uL4WYOQAAAABJRU5ErkJggg=="},
 {"id":"ashen_spear","name":"잿빛 창","kind":"weapon","grade":"UNCOMMON","type":"EFFECT","tags":["BURN"],"stats":[[],[],[],[],[],[]],"desc":["맞히면 화상 1중첩(4초)"],"price":80,"sell":[32,38,44,51,57,64],"damage":[12.6,15.12,17.64,20.16,22.68,25.2],"dps":[16.8,20.16,23.52,26.88,30.24,33.6],"cooldown":0.75,"shape":"LINE","size":1.4,"range":3.8,"skills":[["잿불 창격",9,"앞 6블록에 180% 피해, 남은 불길이 2초간 30%씩 4번","우클릭"]],"icon":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABp0lEQVR42mNkoDMQFZb6D2O/fvuMkZHelt/b1AHnK/lVMLDQ2/I/L+8wMDAwMBy68pCBgYGBgZFell+amMvAwfUdbnnKxN0Mr98+Y2Shh+W7qrPhlm/bcoKhYOMVhtdvnzHSPARglvN/vsLAwMDAcPzhWxTLGRgYaJcGRIWl/k/PKmDg/3ye4f6jvwwXXr5l6Dh+HcVyqjkAPWvB2MqCvxnuX/2LVy8LtXwKs9Ctdep/BgYGhokV5Qy3WVkY9t/4yKAi+Aer76mWBmAhsKs6m+GTki7DwSNHGZhffWD4LcjJMHXJKoyQoboDkB0ysaKc4f7lawznHtxhOHT1Ok6LYYCJmpY35GYxzFq+hOHBqxcMVnx0LmKnNrT8D7Zz/i8qLPVfVFjq//m+1v9rarv+IydQmoQAzOcXTpxGCfK771kZ9u7bS1+fo8sR8j1VLHcwMqWtRbgsX9Y9EavP6Z7g6G55U0k5VS1nIjW1P75yg6gChibBnurhT/VgZyTG8tzEWIbHV24wbDh9muo+ZxpIywcs2EdeVhv1OcFcMOCFzIDFOd3q7sEMAPKwGtOnu3n1AAAAAElFTkSuQmCC"},
-{"id":"uchigatana","name":"타도","kind":"weapon","grade":"UNCOMMON","type":"EFFECT","tags":["KATANA","BLEED"],"stats":[[],[],[],[],[],[]],"desc":["맞히면 출혈 1중첩(4초)"],"price":80,"sell":[32,38,44,51,57,64],"damage":[9.8,11.76,13.72,15.68,17.64,19.6],"dps":[17.82,21.38,24.95,28.51,32.07,35.64],"cooldown":0.55,"shape":"ARC","size":100,"range":3.4,"skills":[["거합",11,"2초 동안 납도 자세. 좌클릭하면 앞 4.2블록을 넓게 횡베기 195% 피해, 다시 우클릭하면 앞 5블록 직선에 종베기 245% 피해","우클릭"]],"icon":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABk0lEQVR42u3WzysEYRzH8fds5MZhmsuclFply91J/gAlx/0H3OSgthQXbdraxMVFohQHSlk/1oH83CQ/dofYxmLFkta2wiY5PE67YWeXw8xsab/HZw6vz3yfp+/zQLnKVeKSrAYUWRU/15KpO8nyAFlYj+t535y1zlwIyWr44vqe+E2CqclpALZWAtZ04CucfHziOfPGwuICWiSag3+237QAiqyKLKxFY5xoR2iRaA41gk0LkMVXt/e/tbkYaup+p19exezyumh3dwhFVoXRqbcNt214lPGS4t6hcVNx6a8zXI/rjIzNcLC3mzfNTA+gyKro9/kBcDW6ANgMHZqOAziMFpOpO6nX0w3A3GyAh1Saj/cn0/GiHRj09rARvqa6uoZEIs5acMmSyeYohFdVCCozCc71UwD6fX6sOPWSER7aCdFQX8d8cIPwWezXC8WUAF//HGB0YobwWczyC0XK4n2eTk6PNQBiV7e24AAORVZFV7eHyGWKluYmW/Fve+8dGBatbW57x6tRiJIFKPSELte/r081bRdin38m0wAAAABJRU5ErkJggg=="},
+{"id":"uchigatana","name":"타도","kind":"weapon","grade":"UNCOMMON","type":"EFFECT","tags":["KATANA","BLEED"],"stats":[[],[],[],[],[],[]],"desc":["맞히면 출혈 1중첩(4초)"],"price":80,"sell":[32,38,44,51,57,64],"damage":[9.8,11.76,13.72,15.68,17.64,19.6],"dps":[17.82,21.38,24.95,28.51,32.07,35.64],"cooldown":0.55,"shape":"ARC","size":100,"range":3.4,"skills":[["거합",6,"2초 동안 납도 자세. 좌클릭하면 앞 4.2블록을 넓게 횡베기 295% 피해, 다시 우클릭하면 앞 5블록 직선에 종베기 450% 피해. 출혈 2중첩(4초). 공격 속도만큼 동작이 빨라진다(타격까지 최소 0.5초)","우클릭"]],"icon":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABk0lEQVR42u3WzysEYRzH8fds5MZhmsuclFply91J/gAlx/0H3OSgthQXbdraxMVFohQHSlk/1oH83CQ/dofYxmLFkta2wiY5PE67YWeXw8xsab/HZw6vz3yfp+/zQLnKVeKSrAYUWRU/15KpO8nyAFlYj+t535y1zlwIyWr44vqe+E2CqclpALZWAtZ04CucfHziOfPGwuICWiSag3+237QAiqyKLKxFY5xoR2iRaA41gk0LkMVXt/e/tbkYaup+p19exezyumh3dwhFVoXRqbcNt214lPGS4t6hcVNx6a8zXI/rjIzNcLC3mzfNTA+gyKro9/kBcDW6ANgMHZqOAziMFpOpO6nX0w3A3GyAh1Saj/cn0/GiHRj09rARvqa6uoZEIs5acMmSyeYohFdVCCozCc71UwD6fX6sOPWSER7aCdFQX8d8cIPwWezXC8WUAF//HGB0YobwWczyC0XK4n2eTk6PNQBiV7e24AAORVZFV7eHyGWKluYmW/Fve+8dGBatbW57x6tRiJIFKPSELte/r081bRdin38m0wAAAABJRU5ErkJggg=="},
 {"id":"frost_katana","name":"서리 카타나","kind":"weapon","grade":"UNCOMMON","type":"EFFECT","tags":["KATANA","CHILL"],"stats":[[],[],[],[],[],[]],"desc":["맞히면 냉기 1중첩(4초)"],"price":80,"sell":[32,38,44,51,57,64],"damage":[11.9,14.28,16.66,19.04,21.42,23.8],"dps":[19.83,23.8,27.77,31.73,35.7,39.67],"cooldown":0.6,"shape":"ARC","size":100,"range":3.4,"skills":[["서리 발도",8,"4.5블록 돌진하며 스친 적에게 280% 피해, 냉기 4중첩","우클릭"]],"icon":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB7UlEQVR42u2UPWgTcRjGfyfZhGKJsRILJlDNoFMWawdnZ0EoDt2da0DiUigiiA6dpBbhzGBLFAfBKqRQcZCj2CuKQ9JYE0HLHfnoR2IhEHwdJOESL630PhzMCzcc/+N+7/M+7/+BfvXrH5fiByQUDIv1vVTZVDxvwAotlgsdZ5Hj0XYTAa/AVmh2ew+AhfRr7yzoBme399ALuwAspxcByMxN/2FBwC34u2IOgJ8IC2smAOsfTb5nV23BrjUQCoalWC7wZM3oUHsqegyASxfDZObs4Y4tsMK71fbaetcmYIW3VAOkNB2AkZNHGYvE9oUfegItz9/kqyynF21VH6Tc0dh/SEMS6opcHp+S7pDxPNF8gdv92A7eepywAnag3Od1YiNnpVTZVKwBM/X4A+anr5wYPkfr3gOMRWJyWL+VXhNIaToTo/E2aLfZZOb2EkPnT//+qLEBgJqcdLRsyn42pDSdb7UGAPHoALeuz7TPVzMPvd306lZdEuqKGOaOTNx4KtduPnDN978Koi+5Ehsv33IfGDrTRE1Oe6L2SK8lrJTrjMYHuTBgoCYnSWk6nt/5UDAs77WCXLl6T549f9Exbl/g1a26GOaO3L3zyP+Ee5U3OpT7Cs/XapKYnZfE7Ly/cGsDbl8vx9nfr/+mfgG9nDGmFQ1FQgAAAABJRU5ErkJggg=="},
 {"id":"viper_dagger","name":"독니 단검","kind":"weapon","grade":"UNCOMMON","type":"HYBRID","tags":["POISON","SPEED"],"stats":[[["MOVE_SPEED",5,"이동 속도 +5%"]],[["MOVE_SPEED",6,"이동 속도 +6%"]],[["MOVE_SPEED",7,"이동 속도 +7%"]],[["MOVE_SPEED",8,"이동 속도 +8%"]],[["MOVE_SPEED",9,"이동 속도 +9%"]],[["MOVE_SPEED",10,"이동 속도 +10%"]]],"desc":["맞히면 중독 2중첩(4초)"],"price":80,"sell":[32,38,44,51,57,64],"damage":[7,8.4,9.8,11.2,12.6,14],"dps":[17.5,21,24.5,28,31.5,35],"cooldown":0.4,"shape":"ARC","size":70,"range":3.3,"skills":[["독안개",10,"발밑 3.5블록에 3초간 독안개, 0.5초마다 60% 피해","우클릭"]],"icon":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACZElEQVR42t2XUUhTURzGf4ovgyJozXAaYoQU4VMQQVHQSw/14KNECT0UYUovFdhDLHwzCEEicUigkcGQjR6CUa6ajdxmwrSULu4u8y7ZlWpD7ozATg9jl4Vr2527Cp23c8+B7/t9//85hwv/+7BZ7WJbxaMTblHIRPVWGHEGHVufhM1qF2JtSbx8Pry9CcRC4YLr1WbRq0oQfqeL7jU1gVR8busNGKE3NYFS6E3rfKF9EknJLZ4N94hix6+m0tHP/PLQmGgAICGr5pHmktmsdrGqBEQk1S+SklskJbdwOrqEKZdPVmyup1dkjWxGvKwSLD0KcKqvDwA54kLeOU1jooHFmS+EPixwu3+MlW9fqyp+CmxWu5j0PMDnG98gDhgWLyuB2boVgpdakE/fyUtudFQZoZcjLjp8bv3b0RY4Gd2nz727LADca3NUtgTZ6NfTmWM1fGAZbUDS17XRKbTRKSx7JOIxn6EESi7BsdZryBEX6iy0Uwes0rm2THsa1P17oUbhYFjhSbffUA9UlULvDDpYGkrx6s0E2vFmfe3ceVgIKwRfQ9TrBzAkXtRAtu7raZURLUBoFrQBSTeRiitlCxc1kCX3drwF4OqVIwDcev8uI76YoS5XuKCBXPKuyQAAOx6rzCdifFSi+r7Niuc1UIh8etBfEdF/noJc8rELtQDcvT/Od+0HPw/Xm/Kw5U2g8+JlWk/s/ou8UpGXdA9YztZz/cYIgE5uhnje5ut9MSjOdLfpT61nYVCY+VORN4HaQw3cfOqguQkeDvlMhd5gIPkZVFlhfF4h3oQpnV+0CXPnZtf+DwpNbXj5pu8kAAAAAElFTkSuQmCC"},
 {"id":"storm_maul","name":"폭풍 망치","kind":"weapon","grade":"UNCOMMON","type":"HYBRID","tags":["SHOCK","TANK"],"stats":[[["DEFENSE",5,"방어력 +5"]],[["DEFENSE",6,"방어력 +6"]],[["DEFENSE",7,"방어력 +7"]],[["DEFENSE",8,"방어력 +8"]],[["DEFENSE",9,"방어력 +9"]],[["DEFENSE",10,"방어력 +10"]]],"desc":["3번째 공격마다 피해 130%,","감전(4초)"],"price":80,"sell":[32,38,44,51,57,64],"damage":[26.6,31.92,37.24,42.56,47.88,53.2],"dps":[19,22.8,26.6,30.4,34.2,38],"cooldown":1.4,"shape":"CIRCLE","size":0,"range":3.4,"skills":[["낙뢰",10,"7블록 안 가까운 적 3명에게 170% 피해, 감전(4초)","우클릭"]],"icon":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADsklEQVR42sWXXUxbZRjHf4fUkI3MEWo710G6ZUKW6WwCOhYWs8y5GXezxQszvNB4MTIlBuJiuqiJMdFk03LhR20iccY5yYzr7AhxbRfoGNCMUj5Ku5VRCDSFEloKsuwjhNHjBdmxrXWhPQXfy/c85/0//+f/fLwv5GCplBqR/2OplBpRpdSIA7ejYrZOCHLAfZZ6Ou4fZnxynq1bNvLum4eIxsIZnamQA/5LYC8wT/kuLQPurqyI5MkDh/JdWvq8QeL5xVx1eiRZVkWC/wI/+UqfZON5cAxdYRfqne9JcjxyKJ08eXLAzX+0J4Gbv+1At+4CoU5zUjSswQDWYCBttWSUAx33DwPzjI2MMzYyzncnZpO+O544wsOfztHo1LKjws5Vp4eDVTqK+42cm9uZvQQqpUas0zfgaHVQpN6KukQrfdu/eBmA3XvycfoivP+NF4A6fQNTf8U5/vYhDlbpkCVBNBYWvj5zkkF3C6XFBURCwSTWqeAA6tdeJhIK0vjzciRy1gdUSo14vEZPYOIe6hIt+gqrBG4NBiS78vwJDFcCWI3N7KjYJ0UiNQoZl2E0FhYafzhDaXEB+xcvc9Yclpj3jt0lthQnthTHcCXAl+/UMOhuYXNhHjP9n+emDyQ6cafgeSIlR6X9mVsR7N457N45ac9nqeet7X9yoOoZItPd/6oEhZxZEF6/nejoGKYmO9v2buMrYx9M3wRgIsU21ONieMPG3LTihMQU6/QN/Ha+mcrJfbBuktbPPkhivxBZlqfkxd0MD+VIgsTG9PGxGQC6He0UTUaTwE0mG64bC//8NNubOwcAhocWCfW4aDjqZzYyzu0BL6YmO5dO12Iy2TDa/Gwq0+G6sUCox7WcB7e+T8qDrKfhp4bzXAhMoXK0ATDo9gPQd+1ZQs42rD4/0VhYeP2UUbx0uhan7zpDZgvPbVESme5GvalSjMbCgpAtuD8wxVBvO4PulqQul27wJDL2WerxPnia6upTRGNhQSEXPLWxpGu3ic6py8rAcyfzKlgJ+EpWZ/NN2BDJLAlzBZ51uYnTFrH2o1/FA6/WiHJuwI/OSjxDWMngKX/YRWHFZqprf5fNXKXUiIln5D3O0NRkp6j0BQzXF+hs9uUkoqkEhMcxnxeeSltqq675RZtPNJztEvdUHhFX+9WjSJftjnYPUyE/oyM9a5vtvXfviRc/fEN2tmf8MFEpNeIX1/qJLcV58pMfeUk5umbvS0XibabNsXyZaLX51yz0aQfGmukO/A1ZgxDnc8l18gAAAABJRU5ErkJggg=="},
@@ -437,7 +443,50 @@ body.lock{overflow:hidden}}
 <script>
 {
 const $ = id => document.getElementById(id);
-const DATA = JSON.parse($('data').textContent), SHAPES = JSON.parse($('shapes').textContent);
+const SHAPES = JSON.parse($('shapes').textContent);
+/* ---- 새로고침: 버튼을 누르면 서버에 올려 둔 최신 내용(plugin/tools/catalog_docs.py)을 받아 바꾼다. 받은 것은 이 브라우저에 남는다 ---- */
+const KEPT = 'dungeontrain-catalog';
+let shown = {data: JSON.parse($('data').textContent)}, stop;
+const day = at => new Date(at).toLocaleString('ko', {month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+const note = t => { $('synced').textContent = t; };
+
+function show(next) {
+  const before = shown;
+  try { shown = next; boot(next.data); } catch (e) { shown = before; boot(before.data); throw e; }
+}
+function changes(a, b) {
+  const old = new Map(a.entries.map(e => [e.id, JSON.stringify(e)]));
+  const names = b.entries.filter(e => old.get(e.id) !== JSON.stringify(e)).map(e => e.name);
+  const gone = a.entries.filter(e => !b.entries.some(x => x.id === e.id)).length;
+  const head = names.slice(0, 4).join(', ') + (names.length > 4 ? ` 외 ${names.length - 4}개` : '');
+  return [names.length && `바뀜: ${head}`, gone && `${gone}개 없어짐`].filter(Boolean).join(', ') || '바뀐 것 없음';
+}
+const wait = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('늦음')), ms))]);
+async function latest() {
+  const db = window.claude?.use && await wait(claude.use('db'), 15000);
+  if (!db) throw new Error('claude.ai에 로그인한 화면에서만 됩니다');
+  const meta = (await wait(db.doc('catalog/meta').get(), 15000)).data();
+  const parts = await Promise.all(Array.from({length: meta.parts}, (_, i) => wait(db.doc('catalog/p' + i).get(), 15000).then(x => x.data())));
+  if (parts.some(x => x.stamp !== meta.stamp)) throw new Error('지금 새로 올리는 중입니다');
+  return {at: meta.at, data: JSON.parse(parts.map(x => x.text).join(''))};
+}
+$('sync').addEventListener('click', async () => {
+  $('sync').disabled = true;
+  note('불러오는 중');
+  try {
+    const next = await latest(), what = changes(shown.data, next.data);
+    show(next);
+    try { localStorage.setItem(KEPT, JSON.stringify(next)); } catch { /* 저장이 막힌 브라우저에서는 다음에 다시 누르면 된다 */ }
+    note(`${day(next.at)} 기준. ${what}`);
+  } catch (e) {
+    note(`불러오지 못했습니다. ${e.message === '늦음' ? '잠시 뒤 다시 눌러 주세요' : e.message}`);
+  }
+  $('sync').disabled = false;
+});
+function boot(DATA) {
+stop?.abort();
+stop = new AbortController();
+const on = (to, type, run) => to.addEventListener(type, run, {signal: stop.signal});
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const fmt = n => n.toLocaleString('ko', {maximumFractionDigits: 1});
 
@@ -592,7 +641,7 @@ box('tag').innerHTML = TAGS.map(([id, label]) => chip('tag', id, label)).join(''
 box('grade').innerHTML = GRADES.map(g => chip('grade', g.id, g.label, 'grade ' + g.id)).join('');
 box('type').innerHTML = TYPES.map(([id, label]) => chip('type', id, label)).join('');
 $('kinds').innerHTML = KINDS.map(([id, label]) => `<button type="button" data-kind="${id}">${label} <i></i></button>`).join('');
-$('lv').innerHTML += Array.from({length: DATA.maxLevel + 1}, (_, i) => `<button type="button" data-lv="${i}">+${i}</button>`).join('');
+$('lv').innerHTML = '<span>강화</span>' + Array.from({length: DATA.maxLevel + 1}, (_, i) => `<button type="button" data-lv="${i}">+${i}</button>`).join('');
 
 function render() {
   if (S.kind && S.kind !== 'accessory') S.type.clear();
@@ -653,7 +702,7 @@ function render() {
 }
 
 const flip = (set, v) => set.delete(v) || set.add(v);
-document.addEventListener('click', ev => {
+on(document, 'click', ev => {
   const b = ev.target.closest('button');
   if (!b) return;
   const d = b.dataset;
@@ -676,13 +725,20 @@ function panel(show) {
   document.body.classList.toggle('lock', show);
   $(show ? 'close' : 'open').focus({preventScroll: true});
 }
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('panel').classList.contains('show')) panel(false); });
-$('q').addEventListener('input', () => { S.q = $('q').value; render(); });
-$('sort').addEventListener('change', () => { S.sort = $('sort').value; S.up = false; render(); });
-$('direct').addEventListener('change', () => { S.direct = $('direct').checked; render(); });
-addEventListener('hashchange', () => { load(); render(); });
+on(document, 'keydown', ev => { if (ev.key === 'Escape' && $('panel').classList.contains('show')) panel(false); });
+on($('q'), 'input', () => { S.q = $('q').value; render(); });
+on($('sort'), 'change', () => { S.sort = $('sort').value; S.up = false; render(); });
+on($('direct'), 'change', () => { S.direct = $('direct').checked; render(); });
+on(window, 'hashchange', () => { load(); render(); });
 load();
 render();
+}
+let kept;
+try { kept = JSON.parse(localStorage.getItem(KEPT)); } catch { /* 저장이 막힌 브라우저 */ }
+try {
+  show(kept?.data ? kept : shown);
+  if (kept?.data) note(`${day(kept.at)} 기준`);
+} catch { /* 예전 형식이면 페이지에 든 내용을 그대로 보여준다 */ }
 }
 </script>
 </body>

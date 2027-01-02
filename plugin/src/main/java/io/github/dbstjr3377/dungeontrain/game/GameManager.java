@@ -222,9 +222,10 @@ final class GameManager {
     }
 
     private void nextStage() {
-        duel = null;
         members.forEach(m -> Drops.hold(m.fighter, false));
         toLobby();
+        if (duel != null) duel.close();
+        duel = null;
         if (stage >= rules.stages) {
             finish();
             return;

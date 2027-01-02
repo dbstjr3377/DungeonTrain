@@ -1,0 +1,203 @@
+package io.github.dbstjr3377.dungeontrain.engine;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+import net.kyori.adventure.key.Key;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.World;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.server.PluginDisableEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * 결투에서 진 사람의 몸이 머리, 몸통, 팔다리로 흩어지며 터진다. 몸이 하얗게 부푼 뒤 조각이 제 스킨 그대로 튕겨 나가고,
+ * 가운데에서 2D 도트 폭발(tools/gen_burst.py)이 한 번 퍼진다.
+ */
+public final class Shatter {
+    /** gen_burst.py의 값과 같다. */
+    private static final int SIZE = 112, FRAMES = 14;
+    /** 폭발 그림의 시안 번호(0~3). 사용자가 고르면 나머지를 지운다. */
+    static int style = 0;
+    private static final Key FONT = Key.key("dungeontrain", "body_burst");
+
+    /** 스킨 한 픽셀의 크기(블록). 바닐라가 플레이어를 그리는 크기와 같다. */
+    private static final float SCALE = 0.9375f, PX = SCALE / 16;
+    /** 하얗게 부푸는 시간, 조각이 남아 있는 시간, 마지막에 작아지는 시간(틱). */
+    private static final int SWELL = 3, LIFE = 48, SHRINK = 6;
+    private static final float GRAVITY = 0.055f, DRAG = 0.93f, BOUNCE = 0.5f;
+    private static final int WHITE = 0xFFFFFF;
+
+    private record Part(String bone, float up) {}
+
+    /** 통째로 움직이는 조각. 가운데 위치(픽셀, 발 기준, 오른쪽이 +x)와 그 안의 부위. up은 부위의 관절이 가운데보다 얼마나 위인지. */
+    private record Piece(float x, float y, float radius, List<Part> parts) {}
+
+    private static final List<Piece> PIECES = List.of(
+            new Piece(0, 28, 4, List.of(new Part("head", -4))),
+            new Piece(0, 18, 3, List.of(new Part("chest", -6))),
+            new Piece(6, 18, 2, List.of(new Part("arm_r", 4), new Part("fore_r", 0))),
+            new Piece(-6, 18, 2, List.of(new Part("arm_l", 4), new Part("fore_l", 0))),
+            new Piece(2, 6, 2, List.of(new Part("leg_r", 6), new Part("shin_r", 0))),
+            new Piece(-2, 6, 2, List.of(new Part("leg_l", 6), new Part("shin_l", 0))));
+
+    private static final List<Shatter> ACTIVE = new ArrayList<>();
+
+    private final class Chunk {
+        final Piece piece;
+        final List<ItemDisplay> shown = new ArrayList<>();
+        /** 발 자리에서 떨어진 위치와 속도(블록). */
+        final Vector3f at, speed;
+        final Quaternionf turn;
+        final Vector3f axis;
+        float spin;
+
+        Chunk(Piece piece, float yaw, Vector push) {
+            ThreadLocalRandom r = ThreadLocalRandom.current();
+            this.piece = piece;
+            turn = new Quaternionf().rotateY((float) Math.toRadians(180 - yaw));
+            at = turn.transform(new Vector3f(piece.x * PX, piece.y * PX, 0));
+            // 몸 가운데에서 바깥쪽으로, 때린 반대쪽으로 조금 더
+            Vector3f out = turn.transform(new Vector3f(piece.x * 0.16f, 0, (float) r.nextDouble(-0.5, 0.5)));
+            out.add((float) (push.getX() * 0.55 + r.nextDouble(-0.35, 0.35)), 0, (float) (push.getZ() * 0.55 + r.nextDouble(-0.35, 0.35)));
+            if (out.lengthSquared() < 0.01f) out.set((float) push.getX(), 0, (float) push.getZ());
+            out.normalize((float) r.nextDouble(0.42, 0.68));
+            speed = out.add(0, (float) r.nextDouble(0.28, 0.42) + piece.y * 0.009f, 0);
+            axis = new Vector3f((float) r.nextDouble(-1, 1), (float) r.nextDouble(-0.4, 0.4), (float) r.nextDouble(-1, 1)).add(0.01f, 0, 0).normalize();
+            spin = (float) Math.toRadians(r.nextDouble(32, 58));
+        }
+
+        void spawn() {
+            for (int i = 0; i < piece.parts.size(); i++) {
+                Transformation pose = pose(i, 1);
+                int n = i;
+                shown.add(origin.getWorld().spawn(origin, ItemDisplay.class, d -> {
+                    d.setPersistent(false);
+                    d.setViewRange(2);
+                    d.setInterpolationDuration(1);
+                    d.setItemStack(skin.item(piece.parts.get(n).bone, WHITE));
+                    d.setBrightness(new Display.Brightness(15, 15));
+                    d.setTransformation(pose);
+                }));
+            }
+        }
+
+        private Transformation pose(int part, float size) {
+            Vector3f pos = turn.transform(new Vector3f(0, piece.parts.get(part).up * PX * size, 0)).add(at);
+            return new Transformation(pos, new Quaternionf(turn).rotateY((float) Math.PI), new Vector3f(SCALE * size), new Quaternionf());
+        }
+
+        void show(float size) {
+            for (int i = 0; i < shown.size(); i++) {
+                ItemDisplay d = shown.get(i);
+                d.setInterpolationDelay(0);
+                d.setTransformation(pose(i, size));
+            }
+        }
+
+        void fly() {
+            float r = piece.radius * PX;
+            if (solid(at.x + speed.x, at.y, at.z)) speed.x *= -BOUNCE;
+            if (solid(at.x, at.y, at.z + speed.z)) speed.z *= -BOUNCE;
+            at.add(speed);
+            speed.y -= GRAVITY;
+            if (at.y < r && speed.y < 0) { // 바닥. 결투장은 평평해서 발 높이를 바닥으로 본다
+                at.y = r;
+                speed.y = speed.y < -0.12f ? -speed.y * BOUNCE : 0;
+                speed.x *= 0.7f;
+                speed.z *= 0.7f;
+                spin *= speed.y > 0 ? 0.6f : 0.25f;
+            }
+            speed.x *= DRAG;
+            speed.z *= DRAG;
+            turn.premul(new Quaternionf().rotateAxis(spin, axis));
+        }
+
+        private boolean solid(float x, float y, float z) {
+            return !origin.clone().add(x, Math.max(0.1, y), z).getBlock().isPassable();
+        }
+    }
+
+    private final Location origin;
+    private final BodySkin skin;
+    private final List<Chunk> chunks = new ArrayList<>();
+    private int age;
+
+    private Shatter(Location origin, BodySkin skin) {
+        this.origin = origin;
+        this.skin = skin;
+    }
+
+    public static void start(JavaPlugin plugin) {
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            ACTIVE.removeIf(s -> !s.tick());
+            Flipbook.tick();
+        }, 1, 1);
+        Bukkit.getPluginManager().registerEvents(new Listener() {
+            @EventHandler void onDisable(PluginDisableEvent e) {
+                if (e.getPlugin() != plugin) return;
+                ACTIVE.forEach(Shatter::remove);
+                ACTIVE.clear();
+                Flipbook.clear();
+            }
+        }, plugin);
+    }
+
+    /** p가 서 있는 자리에서 터뜨린다. push는 조각이 더 많이 날아갈 쪽. 몸을 숨기는 것은 부르는 쪽이 한다. */
+    public static void play(Player p, Vector push) {
+        Location o = p.getLocation();
+        float yaw = p.getBodyYaw();
+        o.setYaw(0);
+        o.setPitch(0);
+        Vector dir = push.clone().setY(0);
+        dir = dir.lengthSquared() < 1e-4 ? new Vector(0, 0, 1) : dir.normalize();
+        Shatter s = new Shatter(o, BodySkin.of(p));
+        for (Piece piece : PIECES) s.chunks.add(s.new Chunk(piece, yaw, dir));
+        s.chunks.forEach(Chunk::spawn);
+        ACTIVE.add(s);
+        o.getWorld().playSound(o, Sound.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.PLAYERS, 1, 0.5f);
+    }
+
+    /** 끝났으면 false. */
+    private boolean tick() {
+        age++;
+        if (age < SWELL) {
+            chunks.forEach(c -> c.show(1 + 0.09f * age));
+            return true;
+        }
+        if (age == SWELL) pop();
+        int left = LIFE - age;
+        if (left <= 0) {
+            remove();
+            return false;
+        }
+        for (Chunk c : chunks) {
+            c.fly();
+            c.show(Math.min(1, (float) left / SHRINK));
+        }
+        return true;
+    }
+
+    private void pop() {
+        for (Chunk c : chunks) for (int i = 0; i < c.shown.size(); i++) c.shown.get(i).setItemStack(skin.item(c.piece.parts.get(i).bone, -1));
+        Location at = origin.clone().add(0, 1, 0);
+        World w = at.getWorld();
+        Flipbook.play(at, FONT, SIZE, style * FRAMES, FRAMES, 0.7f, 0.9f);
+        w.playSound(at, Sound.ENTITY_WIND_CHARGE_WIND_BURST, SoundCategory.PLAYERS, 1.2f, 0.7f);
+        w.playSound(at, Sound.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1, 0.5f);
+        w.playSound(at, Sound.BLOCK_DECORATED_POT_SHATTER, SoundCategory.PLAYERS, 1, 0.6f);
+    }
+
+    private void remove() { chunks.forEach(c -> c.shown.forEach(ItemDisplay::remove)); }
+}

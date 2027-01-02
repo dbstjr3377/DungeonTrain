@@ -440,10 +440,12 @@ public final class Fighter extends Combatant {
     private static final class Stance {
         final ItemInstance weapon;
         final Skill attack, use;
+        final double speed;
         final long start = Combat.now(), readyAt, until;
         Skill queued;
 
-        Stance(ItemInstance weapon, Skill attack, Skill use, long readyAt, long until) {
+        Stance(ItemInstance weapon, double speed, Skill attack, Skill use, long readyAt, long until) {
+            this.speed = speed;
             this.weapon = weapon;
             this.attack = attack;
             this.use = use;
@@ -457,12 +459,22 @@ public final class Fighter extends Combatant {
     /** 자세를 잡은 동안의 이동 속도. 55% 둔화. */
     private static final double STANCE_SPEED = 0.45;
 
-    /** 든 무기로 자세를 잡는다. draw초 동안은 자세를 잡는 중이라 눌러 둔 기술이 그 뒤에 나간다. */
+    /** 자세를 잡고 타격이 나갈 때까지의 최소 시간과 동작 하나의 최소 길이(0.5초). 상대가 보고 반응할 수 있게 한다. */
+    private static final int REACT_TICKS = 10;
+
+    /** 공격 속도만큼 빨라지는 동작의 배율. */
+    private double actRate() { return 1 + Math.max(0, stat(Stat.ATTACK_SPEED)) / 100; }
+
+    /** 든 무기로 자세를 잡는다. draw초 동안은 자세를 잡는 중이라 눌러 둔 기술이 그 뒤에 나간다. draw는 공격 속도만큼 짧아진다. */
     public void takeStance(double draw, double hold, Skill attack, Skill use) {
-        long ready = Combat.now() + Math.round(draw * 20);
-        stance = new Stance(skillWeapon(), attack, use, ready, ready + Math.round(hold * 20));
-        buff(STANCE_BUFF, null, 0, draw + hold, 1);
+        double speed = actRate();
+        long ready = Combat.now() + Math.round(draw * 20 / speed);
+        stance = new Stance(skillWeapon(), speed, attack, use, ready, ready + Math.round(hold * 20));
+        buff(STANCE_BUFF, null, 0, draw / speed + hold, 1);
     }
+
+    /** 자세를 잡는 동작의 배율. 자세가 아니면 1. */
+    public double stanceSpeed() { return inStance() ? stance.speed : 1; }
 
     /** 자세를 잡고 있는지. 기절하거나, 무기를 바꾸거나, 시간이 지나면 풀린다. */
     public boolean inStance() {
@@ -484,6 +496,7 @@ public final class Fighter extends Combatant {
         if (!inStance() || stance.queued == null || Combat.now() < stance.readyAt) return;
         Skill s = stance.queued;
         ItemInstance w = stance.weapon;
+        earliestHit = stance.start + REACT_TICKS;
         endStance();
         lastSkill = s;
         lastSkillWeapon = w;
@@ -497,17 +510,30 @@ public final class Fighter extends Combatant {
 
     /**
      * 몸을 쓰는 긴 공격. cancelAt까지는 다른 행동으로 끊을 수 없고, 그 뒤 end까지의 후딜레이는 다른 무기의 스킬로만 끊긴다.
-     * clip은 모션 이름. 시각은 모두 틱. 타격이 나가는 hitAt까지만 느려진다.
+     * clip은 모션 이름. 시각은 모두 틱. 타격이 나가는 hitAt까지만 느려진다. speed는 모션을 몇 배로 빨리 보여줄지다.
      */
-    public record Act(ItemInstance weapon, String clip, long start, long hitAt, long cancelAt, long end) {}
+    public record Act(ItemInstance weapon, String clip, double speed, long start, long hitAt, long cancelAt, long end) {
+        /** 지금 보여줄 모션의 장면 번호. */
+        public int frame() { return (int) ((Combat.now() - start) * speed); }
+    }
 
     private Act act;
+    /** 자세에서 나온 기술의 타격이 이 틱보다 먼저 나가지 않는다. */
+    private long earliestHit;
 
-    /** 지금 스킬을 쓰는 무기로 동작을 시작한다. 끝날 때까지 평타도 못 쓴다. */
-    public void act(String clip, int hitAfter, int cancelAfter, int length) {
+    /**
+     * 지금 스킬을 쓰는 무기로 동작을 시작한다. 끝날 때까지 평타도 못 쓴다. 틱 수는 공격 속도만큼 짧아진다.
+     * 자세를 잡은 지 0.5초가 안 됐으면 타격이 그때까지 늦어지도록 느리게 움직인다.
+     * @return 타격이 나갈 때까지의 틱
+     */
+    public int act(String clip, int hitAfter, int cancelAfter, int length) {
         long now = Combat.now();
-        act = new Act(skillWeapon(), clip, now, now + hitAfter, now + cancelAfter, now + length);
+        double speed = Math.min(actRate(), (double) length / REACT_TICKS);
+        int hit = Math.max((int) Math.round(hitAfter / speed), (int) (earliestHit - now));
+        speed = Math.min(speed, (double) hitAfter / hit);
+        act = new Act(skillWeapon(), clip, speed, now, now + hit, now + Math.round(cancelAfter / speed), now + Math.round(length / speed));
         attackReadyAt = Math.max(attackReadyAt, act.end);
+        return hit;
     }
 
     /** 하고 있는 동작. 죽거나 기절하거나 그 무기를 빼면 끝난다. 없으면 null. */

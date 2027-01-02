@@ -5,6 +5,7 @@ import io.github.dbstjr3377.dungeontrain.augments.AugmentsA;
 import io.github.dbstjr3377.dungeontrain.augments.AugmentsB;
 import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.engine.BloodBurst;
+import io.github.dbstjr3377.dungeontrain.engine.Shatter;
 import io.github.dbstjr3377.dungeontrain.engine.BodySkin;
 import io.github.dbstjr3377.dungeontrain.engine.DamageText;
 import io.github.dbstjr3377.dungeontrain.engine.Engine;
@@ -45,7 +46,8 @@ public final class DungeonTrainPlugin extends JavaPlugin {
         DamageText.start(this);
         HitFlash.start(this);
         BodySkin.start(this);
-        BloodBurst.start(this);
+        BloodBurst.start();
+        Shatter.start(this);
         Mobs.start(this);
         Menus.start(this);
         Game.start(this);

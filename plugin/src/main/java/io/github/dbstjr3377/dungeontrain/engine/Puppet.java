@@ -75,7 +75,7 @@ final class Puppet {
         Player p = f.player();
         if (p == null || motionOf(f) == null || weaponOf(f) != f.weapon() || p.getMainHand() == MainHand.LEFT) return null;
         Fighter.Act a = f.act();
-        return a != null ? new Hand(a.clip(), a.start(), (int) (a.end() - a.start())) : new Hand("enter", f.stanceStart(), motionOf(f).length("enter"));
+        return a != null ? new Hand(a.clip(), a.start(), (int) (a.end() - a.start())) : new Hand("enter", f.stanceStart(), Math.max(1, (int) Math.round(motionOf(f).length("enter") / f.stanceSpeed())));
     }
 
     /** 1인칭 동작 하나. 클라이언트는 이름이 같은 쿨다운이 남은 만큼을 보고 장면을 고른다(items/hand). */
@@ -120,9 +120,9 @@ final class Puppet {
         last = at;
         Fighter.Act a = f.act();
         float[] frame;
-        if (a != null) frame = motion.frame(a.clip(), (int) (now - a.start()), false);
+        if (a != null) frame = motion.frame(a.clip(), a.frame(), false);
         else {
-            int t = (int) (now - f.stanceStart()), draw = motion.length("enter");
+            int t = (int) ((now - f.stanceStart()) * f.stanceSpeed()), draw = motion.length("enter");
             if (t < draw) frame = motion.frame("enter", t, false);
             else if (moved < WALKING) frame = motion.frame("stance", 0, false);
             else frame = motion.frame("stance_walk", (int) (step += Math.min(2, moved / 0.0907)), true); // 0.0907: 그 걸음이 한 틱에 가는 거리

@@ -27,6 +27,11 @@ h1{font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
 .find{flex:1 1 280px;max-width:620px;margin-left:auto}
 .find input{width:100%;height:44px;padding:0 14px;font-size:16px;background:#fff;color:#1c1c1c;border:0;border-radius:4px}
 
+.sync{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.sync button{height:44px;padding:0 18px;font-weight:700;background:#ffb52e;color:#1c1c1c;border:0;border-radius:4px}
+.sync button:hover{background:#ffc95f}.sync button:disabled{opacity:.6;cursor:default}
+.sync output{font-size:13px;color:#d5d5d5;max-width:340px}
+
 .page{display:grid;grid-template-columns:296px minmax(0,1fr);align-items:start}
 aside{position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:16px 8px 28px 20px;display:grid;gap:18px;overscroll-behavior:contain}
 aside h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;min-height:28px;margin-bottom:6px}
@@ -126,6 +131,7 @@ body.lock{overflow:hidden}}
 <div class="top">
   <h1>DungeonTrain 아이템 도감</h1>
   <div class="find"><input id="q" type="search" placeholder="이름, 설명, 스킬로 찾기" aria-label="검색" autocomplete="off"></div>
+  <div class="sync"><button id="sync" type="button">새로고침</button><output id="synced" aria-live="polite"></output></div>
 </div>
 <div class="page">
   <aside id="panel" aria-label="필터">
@@ -152,7 +158,50 @@ body.lock{overflow:hidden}}
 <script>
 {
 const $ = id => document.getElementById(id);
-const DATA = JSON.parse($('data').textContent), SHAPES = JSON.parse($('shapes').textContent);
+const SHAPES = JSON.parse($('shapes').textContent);
+/* ---- 새로고침: 버튼을 누르면 서버에 올려 둔 최신 내용(plugin/tools/catalog_docs.py)을 받아 바꾼다. 받은 것은 이 브라우저에 남는다 ---- */
+const KEPT = 'dungeontrain-catalog';
+let shown = {data: JSON.parse($('data').textContent)}, stop;
+const day = at => new Date(at).toLocaleString('ko', {month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+const note = t => { $('synced').textContent = t; };
+
+function show(next) {
+  const before = shown;
+  try { shown = next; boot(next.data); } catch (e) { shown = before; boot(before.data); throw e; }
+}
+function changes(a, b) {
+  const old = new Map(a.entries.map(e => [e.id, JSON.stringify(e)]));
+  const names = b.entries.filter(e => old.get(e.id) !== JSON.stringify(e)).map(e => e.name);
+  const gone = a.entries.filter(e => !b.entries.some(x => x.id === e.id)).length;
+  const head = names.slice(0, 4).join(', ') + (names.length > 4 ? ` 외 ${names.length - 4}개` : '');
+  return [names.length && `바뀜: ${head}`, gone && `${gone}개 없어짐`].filter(Boolean).join(', ') || '바뀐 것 없음';
+}
+const wait = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('늦음')), ms))]);
+async function latest() {
+  const db = window.claude?.use && await wait(claude.use('db'), 15000);
+  if (!db) throw new Error('claude.ai에 로그인한 화면에서만 됩니다');
+  const meta = (await wait(db.doc('catalog/meta').get(), 15000)).data();
+  const parts = await Promise.all(Array.from({length: meta.parts}, (_, i) => wait(db.doc('catalog/p' + i).get(), 15000).then(x => x.data())));
+  if (parts.some(x => x.stamp !== meta.stamp)) throw new Error('지금 새로 올리는 중입니다');
+  return {at: meta.at, data: JSON.parse(parts.map(x => x.text).join(''))};
+}
+$('sync').addEventListener('click', async () => {
+  $('sync').disabled = true;
+  note('불러오는 중');
+  try {
+    const next = await latest(), what = changes(shown.data, next.data);
+    show(next);
+    try { localStorage.setItem(KEPT, JSON.stringify(next)); } catch { /* 저장이 막힌 브라우저에서는 다음에 다시 누르면 된다 */ }
+    note(`${day(next.at)} 기준. ${what}`);
+  } catch (e) {
+    note(`불러오지 못했습니다. ${e.message === '늦음' ? '잠시 뒤 다시 눌러 주세요' : e.message}`);
+  }
+  $('sync').disabled = false;
+});
+function boot(DATA) {
+stop?.abort();
+stop = new AbortController();
+const on = (to, type, run) => to.addEventListener(type, run, {signal: stop.signal});
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const fmt = n => n.toLocaleString('ko', {maximumFractionDigits: 1});
 
@@ -307,7 +356,7 @@ box('tag').innerHTML = TAGS.map(([id, label]) => chip('tag', id, label)).join(''
 box('grade').innerHTML = GRADES.map(g => chip('grade', g.id, g.label, 'grade ' + g.id)).join('');
 box('type').innerHTML = TYPES.map(([id, label]) => chip('type', id, label)).join('');
 $('kinds').innerHTML = KINDS.map(([id, label]) => `<button type="button" data-kind="${id}">${label} <i></i></button>`).join('');
-$('lv').innerHTML += Array.from({length: DATA.maxLevel + 1}, (_, i) => `<button type="button" data-lv="${i}">+${i}</button>`).join('');
+$('lv').innerHTML = '<span>강화</span>' + Array.from({length: DATA.maxLevel + 1}, (_, i) => `<button type="button" data-lv="${i}">+${i}</button>`).join('');
 
 function render() {
   if (S.kind && S.kind !== 'accessory') S.type.clear();
@@ -368,7 +417,7 @@ function render() {
 }
 
 const flip = (set, v) => set.delete(v) || set.add(v);
-document.addEventListener('click', ev => {
+on(document, 'click', ev => {
   const b = ev.target.closest('button');
   if (!b) return;
   const d = b.dataset;
@@ -391,13 +440,20 @@ function panel(show) {
   document.body.classList.toggle('lock', show);
   $(show ? 'close' : 'open').focus({preventScroll: true});
 }
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('panel').classList.contains('show')) panel(false); });
-$('q').addEventListener('input', () => { S.q = $('q').value; render(); });
-$('sort').addEventListener('change', () => { S.sort = $('sort').value; S.up = false; render(); });
-$('direct').addEventListener('change', () => { S.direct = $('direct').checked; render(); });
-addEventListener('hashchange', () => { load(); render(); });
+on(document, 'keydown', ev => { if (ev.key === 'Escape' && $('panel').classList.contains('show')) panel(false); });
+on($('q'), 'input', () => { S.q = $('q').value; render(); });
+on($('sort'), 'change', () => { S.sort = $('sort').value; S.up = false; render(); });
+on($('direct'), 'change', () => { S.direct = $('direct').checked; render(); });
+on(window, 'hashchange', () => { load(); render(); });
 load();
 render();
+}
+let kept;
+try { kept = JSON.parse(localStorage.getItem(KEPT)); } catch { /* 저장이 막힌 브라우저 */ }
+try {
+  show(kept?.data ? kept : shown);
+  if (kept?.data) note(`${day(kept.at)} 기준`);
+} catch { /* 예전 형식이면 페이지에 든 내용을 그대로 보여준다 */ }
 }
 </script>
 </body>

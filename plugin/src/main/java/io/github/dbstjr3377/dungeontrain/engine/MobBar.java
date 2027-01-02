@@ -5,7 +5,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.ShadowColor;
 
-/** 몬스터 머리 위 체력바(테두리까지 36x6). 빨강은 체력, 주황은 방금 잃은 체력, 검정은 빈 칸. */
+/** 몬스터와 플레이어 머리 위 체력바(테두리까지 36x6). 빨강은 체력, 주황은 방금 잃은 체력, 검정은 빈 칸. */
 public final class MobBar {
     private static final Key FONT = Key.key("dungeontrain", "mob_bar"), SPACE = Key.key("dungeontrain", "hud_space");
     private static final int WIDTH = 34;

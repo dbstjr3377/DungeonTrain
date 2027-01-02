@@ -4,11 +4,14 @@ import io.github.dbstjr3377.dungeontrain.arena.Arena;
 import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
 import io.github.dbstjr3377.dungeontrain.engine.DuelBar;
+import io.github.dbstjr3377.dungeontrain.engine.Shatter;
 import io.github.dbstjr3377.dungeontrain.engine.Versus;
 import io.github.dbstjr3377.dungeontrain.ui.Drops;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -40,6 +43,8 @@ final class DuelPhase {
     private final Rules rules;
     private final int stage;
     private final List<Match> matches = new ArrayList<>();
+    /** 시간이 다 되어 진 사람의 남은 체력 비율. 다음으로 넘어갈 때 그대로 돌려준다. */
+    private final Map<Member, Double> left = new HashMap<>();
 
     DuelPhase(GameManager game, int stage) {
         this.game = game;
@@ -169,8 +174,12 @@ final class DuelPhase {
         if (winner != null) winner.wins++;
         for (Team t : m.teams) {
             for (Member x : t.members) {
-                x.endBattle(rules.respawnHealth); // 체력은 남은 그대로 두고, 쓰러진 사람만 일으킨다
-                game.ghost(x, false);
+                if (winner != null && t != winner && x.active()) { // 시간이 다 되어 져도 터진다
+                    left.put(x, x.fighter.hpRatio());
+                    x.fighter.dead = true;
+                    burst(x);
+                }
+                if (!x.fighter.dead) x.endBattle(rules.respawnHealth); // 체력은 남은 그대로 둔다
             }
             Component title = winner == null ? Text.of("무승부", Text.INFO)
                     : t == winner ? Text.of("승리!", Text.GOOD) : Text.of("패배", Text.BAD);
@@ -180,6 +189,23 @@ final class DuelPhase {
         String names = m.teams[0].name() + " 대 " + m.teams[1].name() + ": ";
         Bukkit.broadcast(Text.of("[결투] " + names, Text.INFO)
                 .append(Text.of(winner == null ? "무승부" : winner.name() + " 승리", Text.MAIN)));
+    }
+
+    /** 결투가 모두 끝나 다음으로 넘어간다. 쓰러진 사람은 여기서 일으킨다. 그 전에 일으키면 터진 몸이 다시 서 있게 된다. */
+    void close() {
+        for (Match m : matches) for (Team t : m.teams) for (Member x : t.members) {
+            x.endBattle(left.getOrDefault(x, rules.respawnHealth));
+            game.ghost(x, false);
+        }
+    }
+
+    /** 몸이 팔다리로 흩어지며 터지고, 다른 사람에게 보이지 않게 된다. */
+    private void burst(Member m) {
+        Location at = m.player().getLocation(), from = null;
+        Match x = match(m.team);
+        for (Team t : x.teams) if (t != m.team) for (Member o : t.online()) if (from == null || !o.fighter.dead) from = o.player().getLocation();
+        Shatter.play(m.player(), from == null ? at.getDirection().multiply(-1) : at.toVector().subtract(from.toVector()));
+        game.ghost(m, true);
     }
 
     private void keepInside(Match m) {
@@ -192,7 +218,7 @@ final class DuelPhase {
         m.deaths++;
         Player p = m.player();
         if (p == null) return;
-        game.ghost(m, true);
+        burst(m);
         Text.title(p, Text.of("쓰러졌습니다", Text.BAD), Text.of("결투가 끝날 때까지 기다립니다", Text.INFO), 2);
     }
 

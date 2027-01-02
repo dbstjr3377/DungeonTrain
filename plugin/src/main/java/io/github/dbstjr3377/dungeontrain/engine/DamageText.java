@@ -27,6 +27,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 /**
  * 피해 숫자 표시. 때린 사람과 맞은 사람에게 각자 자기 것만 보인다.
  * 맞을 때 튀어나오는 숫자(Popup)와, 지속 피해를 모아 다리 쪽에 유지하는 합계(DotTotal)가 있다.
+ * 합계는 지속 피해가 끝나면 맞은 숫자처럼 튀어 오르며 사라진다. 내가 받는 지속 피해는 나에게 보여주지 않는다.
  */
 public final class DamageText implements Combat.Listener, Listener {
     /** 표시 엔티티 상한. 넘으면 오래된 숫자부터 지운다. */
@@ -34,11 +35,10 @@ public final class DamageText implements Combat.Listener, Listener {
     /** 이만큼 차면 지속 피해와 추가 효과의 작은 숫자는 띄우지 않는다. */
     private static final int MAX_MINOR = 140;
     private static final double MAX_DISTANCE_SQ = 48 * 48;
-    /** 추가 피해가 이만큼(틱) 없으면 합계가 사라진다. */
+    /** 추가 피해가 이만큼(틱) 없으면 합계가 날아간다. */
     private static final int TOTAL_IDLE = 30;
     /** 대상이 죽은 뒤 합계가 남는 시간(틱). */
     private static final int TOTAL_AFTER_DEATH = 14;
-    private static final int TOTAL_FADE = 8;
     /** 같은 대상이 이 시간(0.1초) 안에 또 맞으면 새 숫자를 띄우지 않고 떠 있는 숫자에 더한다. */
     private static final int MERGE = 2;
     /** 한 숫자로 합치는 피해 유형 수. 넘으면 속성 피해를 따로 띄운다. */
@@ -100,7 +100,8 @@ public final class DamageText implements Combat.Listener, Listener {
 
     @Override
     public void onDamage(DamageInfo d) {
-        for (Player viewer : viewers(d)) show(viewer, d);
+        for (Player viewer : viewers(d))
+            if (d.kind != DamageInfo.Kind.DOT || d.target.entity() != viewer) show(viewer, d);
     }
 
     @Override
@@ -301,7 +302,7 @@ public final class DamageText implements Combat.Listener, Listener {
 
     private void addTotal(Player viewer, DamageInfo d, boolean pack) {
         for (DotTotal t : totals) {
-            if (t.label.viewer == viewer && t.target == d.target && !t.closing()) {
+            if (t.label.viewer == viewer && t.target == d.target) {
                 t.add(d);
                 return;
             }
@@ -312,7 +313,6 @@ public final class DamageText implements Combat.Listener, Listener {
     private final class DotTotal {
         final Combatant target;
         final DamageTextLabel label;
-        final boolean self;
         final boolean pack;
         double total;
         /** 숫자가 올라가기 시작한 값과 지금 보이는 값. */
@@ -322,25 +322,21 @@ public final class DamageText implements Combat.Listener, Listener {
         /** 마지막으로 커지기 시작한 틱과 그때의 배율. */
         long popAt;
         double popFrom = 0.4;
-        /** 대상이 죽거나 사라진 틱과, 사라지기 시작한 틱. */
+        /** 대상이 죽거나 사라진 틱. */
         long goneAt = Long.MAX_VALUE;
-        long endAt = Long.MAX_VALUE;
 
         DotTotal(Player viewer, DamageInfo d, boolean pack) {
             this.target = d.target;
             this.pack = pack;
-            this.self = d.target.entity() == viewer;
             total = from = d.amount;
             shown = Math.max(1, (int) Math.round(total));
             color = DamageTextStyle.element(d.element);
             popAt = Combat.now();
-            label = new DamageTextLabel(plugin, viewer, anchor(viewer),
+            label = new DamageTextLabel(plugin, viewer, anchor(),
                     DamageTextStyle.plain(shown, color, pack), pack, !pack);
             label.display.setTeleportDuration(3);
             label.animate(0, 0, height() * popFrom, 255, 0);
         }
-
-        boolean closing() { return Combat.now() >= endAt; }
 
         void add(DamageInfo d) {
             long now = Combat.now();
@@ -369,24 +365,23 @@ public final class DamageText implements Combat.Listener, Listener {
             return s * label.distanceScale();
         }
 
-        private Location anchor(Player viewer) {
-            if (self) return inFront(viewer, 2.6, 0.45);
+        private Location anchor() {
             LivingEntity e = target.entity();
             return e.getLocation().add(0, Math.min(0.4, e.getHeight() * 0.25), 0);
         }
 
+        /** 끝났으면 false. 날아간 글자는 popups가 이어서 맡는다. */
         boolean tick(long now) {
-            if (!label.alive()) return false;
-            if (now >= endAt) {
-                label.fade(0, 0, height(), 1 - (now - endAt + 2) / (double) TOTAL_FADE, 2);
-                return now < endAt + TOTAL_FADE;
+            if (!label.alive()) {
+                label.remove();
+                return false;
             }
 
             LivingEntity e = target.entity();
             boolean gone = target.dead || e == null || !e.isValid() || e.getWorld() != label.display.getWorld();
             if (!gone) {
                 goneAt = Long.MAX_VALUE;
-                follow(anchor(label.viewer));
+                follow(anchor());
             } else if (goneAt > now) {
                 goneAt = now;
             }
@@ -398,11 +393,22 @@ public final class DamageText implements Combat.Listener, Listener {
                 label.display.text(DamageTextStyle.plain(shown, color, pack));
             }
             if (age >= TOTAL_IDLE || now - goneAt >= TOTAL_AFTER_DEATH) {
-                endAt = now + 1;
-            } else if (age > 0 && age <= 8) {
+                fly();
+                return false;
+            }
+            if (age > 0 && age <= 8) {
                 label.animate(0, 0, height() * pop(age + 1), 255, 1);
             }
             return true;
+        }
+
+        /** 떠 있던 합계가 그 자리에서 맞은 숫자처럼 튀어 오른다. */
+        private void fly() {
+            int side = randomSide();
+            double size = height() / label.distanceScale();
+            TextColor c = pack ? DamageTextStyle.moving(color, side, label.viewer.getWorld().getGameTime()) : color;
+            label.display.text(DamageTextStyle.plain(Math.max(1, (int) Math.round(total)), c, pack));
+            popups.add(new Popup(label, pack, 1, size, 1.3, 0, 0, side));
         }
 
         private void follow(Location to) {
@@ -421,11 +427,7 @@ public final class DamageText implements Combat.Listener, Listener {
             p.label.remove();
             return true;
         });
-        totals.removeIf(t -> {
-            if (t.tick(now)) return false;
-            t.label.remove();
-            return true;
-        });
+        totals.removeIf(t -> !t.tick(now));
     }
 
     private static double easeOut(double t) { return 1 - (1 - t) * (1 - t); }

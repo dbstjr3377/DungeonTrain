@@ -282,25 +282,9 @@ def main():
     fonts[f][-1].update(height=DANGER_SIZE, ascent=DANGER_SIZE // 2)
     glyphs["danger"] = (glyphs["danger"][0], DANGER_SIZE)
 
-    # ---- 이름표 위 체력바. 겹치지 않는 세로 조각을 왼쪽부터 이어 붙인다 ----
-    f = "head_bar"
-    dark, red, line = (24, 22, 26, 255), (206, 42, 36, 255), (0, 0, 0, 255)
-    add(f, "head_cap", Image.new("RGBA", (1, 6), line), 71)
-    for name, color in (("full", red), ("empty", dark)):
-        for w in (1, 2, 4, 8, 16, 32):
-            im = Image.new("RGBA", (w, 6), line)
-            ImageDraw.Draw(im).rectangle((0, 1, w - 1, 4), fill=color)
-            if name == "full":
-                ImageDraw.Draw(im).rectangle((0, 4, w - 1, 4), fill=SHADE)
-            add(f, f"head_{name}_{w}", im, 71)
-        tick = Image.new("RGBA", (1, 6), line)
-        ImageDraw.Draw(tick).rectangle((0, 3, 0, 4), fill=color)
-        if name == "full":
-            tick.putpixel((0, 4), SHADE)
-        add(f, f"head_{name}_tick", tick, 71)
-
-    # ---- 몬스터 머리 위 체력바. 테두리까지 36x6(1:6)인 직사각형. 빨강은 체력, 주황은 방금 잃은 체력, 검정은 빈 칸 ----
+    # ---- 몬스터와 플레이어 머리 위 체력바. 테두리까지 36x6(1:6)인 직사각형. 빨강은 체력, 주황은 방금 잃은 체력, 검정은 빈 칸 ----
     f = "mob_bar"
+    red, line = (206, 42, 36, 255), (0, 0, 0, 255)
     add(f, "mob_cap", Image.new("RGBA", (1, 6), line), 71)
     for name, color, low in (("hp", red, SHADE), ("lost", (240, 138, 40, 255), (186, 84, 36, 255)), ("empty", (20, 17, 22, 255), (20, 17, 22, 255))):
         for w in (1, 2, 4, 8, 16, 32):

@@ -140,7 +140,7 @@ public final class Weapons {
         Registry.add(new WeaponDef("uchigatana", "타도", Rarity.UNCOMMON, 28, 0.55, Shape.ARC, 3.4, 100)
                 .tag(Tag.KATANA, Tag.BLEED).knockback(0.2).stance()
                 .effect("맞히면 출혈 1중첩(4초)", WeaponEffects.inflict(Status.BLEED, 4, 1))
-                .skill(new Skill("거합", 6, "2초 동안 납도 자세. 좌클릭하면 앞 4.2블록을 넓게 횡베기 295% 피해, 다시 우클릭하면 앞 5블록 직선에 종베기 450% 피해", Weapons::iaiStance)));
+                .skill(new Skill("거합", 6, "2초 동안 납도 자세. 좌클릭하면 앞 4.2블록을 넓게 횡베기 295% 피해, 다시 우클릭하면 앞 5블록 직선에 종베기 450% 피해. 출혈 2중첩(4초). 공격 속도만큼 동작이 빨라진다(타격까지 최소 0.5초)", Weapons::iaiStance)));
 
         Registry.add(new WeaponDef("frost_katana", "서리 카타나", Rarity.UNCOMMON, 34, 0.6, Shape.ARC, 3.4, 100)
                 .tag(Tag.KATANA, Tag.CHILL).knockback(0.2)
@@ -217,21 +217,21 @@ public final class Weapons {
     }
 
     private static void iaiAcross(Fighter self) {
-        self.act("across", 4, 13, 26);
+        int hit = self.act("across", 4, 13, 26);
         Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 2);
-        later(self, 4, () -> {
+        later(self, hit, () -> {
             Location o = self.location();
             for (double r = 3.2; r <= 4.2; r += 0.5) Fx.arc(o, r, 170, r > 4 ? STEEL : BLOOD_COLOR);
             Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.8);
             Fx.sound(o, Sound.ITEM_TRIDENT_HIT, 0.6, 1.6);
-            hit(self, Combat.sector(self, 4.2, 170), 2.95);
+            hit(self, Combat.sector(self, 4.2, 170), 2.95, t -> iaiBleed(self, t));
         });
     }
 
     private static void iaiDown(Fighter self) {
-        self.act("down", 7, 17, 32);
+        int hit = self.act("down", 7, 17, 32);
         Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 1.6);
-        later(self, 7, () -> {
+        later(self, hit, () -> {
             Location o = self.location();
             Vector f = Combat.flat(o);
             Location last = null;
@@ -244,9 +244,12 @@ public final class Weapons {
             self.entity().swingMainHand();
             Fx.sound(o, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1, 0.7);
             Fx.sound(o, Sound.ITEM_TRIDENT_HIT, 0.7, 1.2);
-            hit(self, Combat.line(self, 5.2, 1.8), 4.5);
+            hit(self, Combat.line(self, 5.2, 1.8), 4.5, t -> iaiBleed(self, t));
         });
     }
+
+    /** 거합은 출혈 2중첩. 하나는 맞힐 때마다 걸리는 타도의 기본 효과가 건다. */
+    private static void iaiBleed(Fighter self, Combatant t) { t.inflict(self, Status.BLEED, 4, 1); }
 
     // ---- 희귀: 사거리 3.8~4.5(채찍은 6.5), 초당 약 85 ----
 
