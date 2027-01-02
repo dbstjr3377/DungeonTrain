@@ -8,6 +8,7 @@ import io.papermc.paper.datacomponent.item.CustomModelData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -52,13 +53,20 @@ public final class Danger {
     private final List<TextDisplay> marks = new ArrayList<>();
     private final BooleanSupplier going;
     private final int ticks;
+    /** 움직이며 쓰는 공격이면 지금의 자리와 방향. 가만히 있는 공격이면 null. */
+    private final Supplier<Location> follow;
+    private final Fighter self;
+    private final List<Player> viewers = new ArrayList<>();
+    private final Vector3f size;
     private int age;
 
-    private Danger(Fighter self, String model, Location center, int ticks, BooleanSupplier going) {
+    private Danger(Fighter self, String model, Vector3f size, Location center, int ticks, BooleanSupplier going, Supplier<Location> follow) {
+        this.self = self;
         this.ticks = ticks;
         this.going = going;
-        Quaternionf turn = new Quaternionf().rotateY((float) Math.toRadians(-center.getYaw()));
-        area = spawnArea(center, model, turn);
+        this.follow = follow;
+        this.size = size;
+        area = spawnArea(center, model, pose(center));
         for (Player p : center.getWorld().getPlayers()) {
             Combatant c = Combat.of(p);
             if (c != null && !Combat.isEnemy(self, c)) continue;
@@ -66,8 +74,25 @@ public final class Danger {
             TextDisplay mark = spawnMark(markFor(p.getLocation(), center, self.location()));
             p.showEntity(plugin, mark);
             marks.add(mark);
+            viewers.add(p);
         }
         ACTIVE.add(this);
+    }
+
+    private Transformation pose(Location center) {
+        Quaternionf turn = new Quaternionf().rotateY((float) Math.toRadians(-center.getYaw()));
+        return new Transformation(new Vector3f(0, size.y / 2 + 0.02f, 0), turn, size, new Quaternionf());
+    }
+
+    /** 공격하는 사람을 따라 상자와 느낌표를 옮긴다. */
+    private void move() {
+        Location center = follow.get();
+        area.teleport(unturned(center));
+        area.setInterpolationDelay(0);
+        area.setTransformation(pose(center));
+        for (int i = 0; i < marks.size(); i++)
+            if (viewers.get(i).isValid() && viewers.get(i).getWorld() == center.getWorld())
+                marks.get(i).teleport(unturned(markFor(viewers.get(i).getLocation(), center, self.location())));
     }
 
     /** 느낌표 자리는 한가운데다. 거기 선 사람은 느낌표 속에 들어가 못 보므로 공격하는 쪽으로 MARK_AWAY만큼 떼어 놓는다. */
@@ -79,11 +104,11 @@ public final class Danger {
         return viewer.add(to.normalize().multiply(MARK_AWAY));
     }
 
-    private static ItemDisplay spawnArea(Location center, String model, Quaternionf turn) {
+    private static ItemDisplay spawnArea(Location center, String model, Transformation pose) {
         return center.getWorld().spawn(unturned(center), ItemDisplay.class, e -> {
             common(e);
             e.setItemStack(item(model, LEVELS - 1));
-            e.setTransformation(new Transformation(new Vector3f(0, SCALE / 2 + 0.02f, 0), turn, new Vector3f(SCALE), new Quaternionf()));
+            e.setTransformation(pose);
         });
     }
 
@@ -109,6 +134,8 @@ public final class Danger {
         e.setPersistent(false);
         e.setVisibleByDefault(false);
         e.setViewRange(2);
+        e.setTeleportDuration(1); // 따라 움직일 때 끊기지 않게
+        e.setInterpolationDuration(1);
         e.setBrightness(new Display.Brightness(15, 15));
     }
 
@@ -128,6 +155,7 @@ public final class Danger {
     private boolean tick() {
         age++;
         if (age < ticks && going.getAsBoolean() && area.isValid()) {
+            if (follow != null) move();
             double t = (double) age / ticks;
             int level = (int) Math.round((1 - t * t) * (LEVELS - 1)); // 처음에는 또렷하고 갈수록 빨리 사라진다
             show(area, level);
@@ -146,12 +174,25 @@ public final class Danger {
 
     /** center를 가운데로 반지름 4블록의 원을 ticks 동안 보여준다. going이 false가 되면 바로 지운다. */
     public static void circle(Fighter self, Location center, int ticks, BooleanSupplier going) {
-        if (plugin != null) new Danger(self, "danger_disc", center, ticks, going);
+        if (plugin != null) new Danger(self, "danger_disc", new Vector3f(SCALE), center, ticks, going, null);
     }
 
     /** from에서 from이 보는 쪽으로 뻗은 길이 5.5, 폭 2.5블록의 상자를 보여준다. */
     public static void box(Fighter self, Location from, int ticks, BooleanSupplier going) {
-        if (plugin != null) new Danger(self, "danger_box", from.clone().add(Combat.flat(from).multiply(2.75)), ticks, going);
+        if (plugin != null) new Danger(self, "danger_box", new Vector3f(SCALE), from.clone().add(Combat.flat(from).multiply(2.75)), ticks, going, null);
+    }
+
+    /**
+     * 타도의 종베기. 길이 5.2, 폭 1.8블록의 상자가 벨 때까지 칼을 든 사람을 따라다닌다.
+     * 베기 직전에 내딛어서 타격 순간에는 몸이 lunge블록 앞에 있으므로 그만큼 앞에 보여준다.
+     */
+    public static void cut(Fighter self, int ticks, double lunge, BooleanSupplier going) {
+        if (plugin == null) return;
+        Supplier<Location> at = () -> {
+            Location o = self.location();
+            return o.add(Combat.flat(o).multiply(2.6 + lunge));
+        };
+        new Danger(self, "danger_cut", new Vector3f(SCALE * 1.8f / 1.75f, SCALE, SCALE * 5.2f / 5.25f), at.get(), ticks, going, at);
     }
 
     public static void start(JavaPlugin plugin) {

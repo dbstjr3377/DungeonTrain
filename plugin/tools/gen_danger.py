@@ -18,6 +18,7 @@ LEVELS = 12
 S = 64
 RED, DEEP = (232, 58, 52), (178, 36, 50)
 R, LENGTH, WIDTH, HEIGHT = 16, 22, 10, 4  # 원의 반지름 4블록, 상자 5.5 x 2.5블록, 높이 1블록. WeaponsArt의 범위와 맞춘다
+CUT_LENGTH, CUT_WIDTH = 21, 7  # 타도 종베기. 5.2 x 1.8블록에 가장 가까운 칸 수이고 나머지는 engine/Danger가 늘인다
 EDGE, BAND, FILL = (RED, .92), (RED, .62), (DEEP, .36)
 SIDE = ((DEEP, .22), (DEEP, .34), (RED, .5), (RED, .8))  # 옆면은 위로 갈수록 옅다
 INK = {"l": (255, 112, 92), "r": (240, 48, 46), "d": (184, 30, 46)}
@@ -36,10 +37,11 @@ def sheet():
             d = R - math.hypot(x + .5 - R, y + .5 - R)
             if d > 0:
                 put(im, x, y, EDGE if d < 1.1 else BAND if d < 2.1 else FILL)
-    for y in range(LENGTH):  # 상자 바닥
-        for x in range(WIDTH):
-            d = min(x, y, WIDTH - 1 - x, LENGTH - 1 - y)
-            put(im, 2 * R + x, y, EDGE if d == 0 else BAND if d == 1 else FILL)
+    for at, length, width in ((2 * R, LENGTH, WIDTH), (2 * R + WIDTH + 1, CUT_LENGTH, CUT_WIDTH)):  # 상자 바닥
+        for y in range(length):
+            for x in range(width):
+                d = min(x, y, width - 1 - x, length - 1 - y)
+                put(im, at + x, y, EDGE if d == 0 else BAND if d == 1 else FILL)
     for x in range(LENGTH + 1):  # 옆면
         for y in range(HEIGHT):
             put(im, x, 2 * R + y, EDGE if x in (0, LENGTH) else SIDE[y])
@@ -63,10 +65,10 @@ def wall(a, b, axis, f, angle=0):
     return e
 
 
-def box():
-    x0, x1, z0, z1 = 8 - WIDTH / 2, 8 + WIDTH / 2, 8 - LENGTH / 2, 8 + LENGTH / 2
-    long, short = face(0, 2 * R, LENGTH, HEIGHT), face(0, 2 * R, WIDTH, HEIGHT)
-    return [flat((x0, z0), (x1, z1), .1, face(2 * R, 0, WIDTH, LENGTH)),
+def box(at, length, width):
+    x0, x1, z0, z1 = 8 - width / 2, 8 + width / 2, 8 - length / 2, 8 + length / 2
+    long, short = face(0, 2 * R, length, HEIGHT), face(0, 2 * R, width, HEIGHT)
+    return [flat((x0, z0), (x1, z1), .1, face(at, 0, width, length)),
             wall((x0, 0, z0), (x1, HEIGHT, z0), "z", short), wall((x0, 0, z1), (x1, HEIGHT, z1), "z", short),
             wall((x0, 0, z0), (x0, HEIGHT, z1), "x", long), wall((x1, 0, z0), (x1, HEIGHT, z1), "x", long)]
 
@@ -88,7 +90,7 @@ def main():
         im = base.astype(float)
         im[..., 3] *= (k + 1) / LEVELS
         Image.fromarray(im.round().astype(np.uint8)).save(DT / f"textures/item/danger_{k}.png", optimize=True)
-    for name, el in (("danger_box", box()), ("danger_disc", disc())):
+    for name, el in (("danger_box", box(2 * R, LENGTH, WIDTH)), ("danger_cut", box(2 * R + WIDTH + 1, CUT_LENGTH, CUT_WIDTH)), ("danger_disc", disc())):
         (DT / f"models/item/danger/{name}.json").parent.mkdir(exist_ok=True)
         for k in range(LEVELS):
             m = {"textures": {"0": f"dungeontrain:item/danger_{k}", "particle": f"dungeontrain:item/danger_{k}"}}

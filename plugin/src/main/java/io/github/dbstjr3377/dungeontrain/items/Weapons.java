@@ -16,6 +16,7 @@ import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.pull;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.reachable;
 import static io.github.dbstjr3377.dungeontrain.items.WeaponKit.repeat;
 
+import io.github.dbstjr3377.dungeontrain.engine.Danger;
 import io.github.dbstjr3377.dungeontrain.core.Combat;
 import io.github.dbstjr3377.dungeontrain.core.Combatant;
 import io.github.dbstjr3377.dungeontrain.core.Fighter;
@@ -227,6 +228,8 @@ public final class Weapons {
 
     private static void iaiDown(Fighter self) {
         int hit = self.act("down", 7, 17, 32);
+        Fighter.Act down = self.act();
+        Danger.cut(self, hit, 0.6, () -> self.act() == down);
         Fx.sound(self.location(), Sound.ITEM_TRIDENT_RETURN, 0.7, 1.6);
         later(self, hit - 2, () -> lunge(self, 1));
         later(self, hit, () -> {
