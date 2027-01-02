@@ -46,6 +46,8 @@ public final class Shatter {
     /** 블록 한 칸에서 나오는 파편 수. */
     private static final int DEBRIS = 16;
     private static final float GRAVITY = 0.055f, DRAG = 0.93f, BOUNCE = 0.5f;
+    /** 조각이 튀는 속도의 배율(옆, 위). 날아가는 거리와 높이가 처음 값의 0.6배가 되게 맞춘 값. */
+    private static final float SPREAD = 0.625f, LIFT = 0.765f;
     /** 서 있는 몸의 키. 폭발은 그 가운데에서 퍼진다. */
     private static final double HEIGHT = 32 * PX;
 
@@ -82,8 +84,8 @@ public final class Shatter {
             Vector3f out = turn.transform(new Vector3f(piece.x * 0.16f, 0, (float) r.nextDouble(-0.5, 0.5)));
             out.add((float) (push.getX() * 0.55 + r.nextDouble(-0.35, 0.35)), 0, (float) (push.getZ() * 0.55 + r.nextDouble(-0.35, 0.35)));
             if (out.lengthSquared() < 0.01f) out.set((float) push.getX(), 0, (float) push.getZ());
-            out.normalize((float) r.nextDouble(0.42, 0.68));
-            speed = out.add(0, (float) r.nextDouble(0.28, 0.42) + piece.y * 0.009f, 0);
+            out.normalize((float) r.nextDouble(0.42, 0.68) * SPREAD);
+            speed = out.add(0, ((float) r.nextDouble(0.28, 0.42) + piece.y * 0.009f) * LIFT, 0);
             axis = new Vector3f((float) r.nextDouble(-1, 1), (float) r.nextDouble(-0.4, 0.4), (float) r.nextDouble(-1, 1)).add(0.01f, 0, 0).normalize();
             spin = (float) Math.toRadians(r.nextDouble(32, 58));
         }
