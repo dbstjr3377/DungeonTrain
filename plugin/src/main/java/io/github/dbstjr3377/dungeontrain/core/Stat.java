@@ -6,7 +6,7 @@ public enum Stat {
     CRIT_CHANCE("치명타 확률", 0, true),
     CRIT_DAMAGE("치명타 피해량", 200, true),
     MEGA_CRIT_CHANCE("메가 크리티컬 확률", 0, true), // 치명타가 났을 때 메가 크리티컬로 바뀔 확률
-    MEGA_CRIT_DAMAGE("메가 크리티컬 피해량", 0, true), // 메가 크리티컬일 때 치명타 피해량에 더해진다
+    MEGA_CRIT_DAMAGE("메가 크리티컬 피해량", 0, true), // 메가 크리티컬일 때 치명타 기본 200% 대신 들어간다. 그 위에 더한 추가 치명타 피해량은 그대로 더해진다
     ATTACK_SPEED("공격 속도", 0, true),
     HASTE("스킬 가속", 0, false),
     DEFENSE("방어력", 0, false),
