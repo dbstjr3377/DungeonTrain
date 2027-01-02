@@ -412,7 +412,7 @@ final class HudOverlay {
     }
 
     private static void drawSkill(Painter t, Fighter f, State st, long now, long time, ItemInstance w, Skill s, int x, boolean showKey, boolean behind) {
-        long left = f.skillCooldownLeft(w, s);
+        long left = s.key() == Skill.Key.RMB && w == f.weapon() && f.canRecast() ? 0 : f.skillCooldownLeft(w, s); // 한 번 더 누를 수 있으면 켜진다
         long[] seen = st.skills.computeIfAbsent(w.uid + "/" + s.key(), k -> new long[] {left, -100});
         if (left == 0 && seen[0] > 0 || seen[0] - left > FLASH_CUT) seen[1] = now; // 준비됐거나 크게 줄었다
         seen[0] = left;

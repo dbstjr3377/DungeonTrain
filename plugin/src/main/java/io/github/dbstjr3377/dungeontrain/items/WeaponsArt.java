@@ -336,7 +336,7 @@ public final class WeaponsArt {
                     }
                 })
                 .convert(Status.BURN, 40)
-                .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해, 이어서 앞 5블록을 후려쳐 260% 피해. 내리꽂은 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해", WeaponsArt::magmaGuillotine))
+                .skill(rmb("용암 길로틴", 12, "앞으로 뛰어올라 내리꽂아 4블록에 170% 피해. 그 자리 4블록에 3초 동안 용암 장판, 0.5초마다 20% 화염 피해. 내리꽂고 0.5초 뒤부터 1초 안에 다시 우클릭하면 앞 5블록을 후려쳐 260% 피해", WeaponsArt::magmaGuillotine))
                 .skill(new Skill("용꼬리 치기", 11, "앞 5.5블록을 넓게 휩쓸어 220% 피해, 화상 2중첩(4초), 밀어낸다", self -> {
                     Location o = self.location();
                     for (double r = 4.5; r <= 5.5; r += 0.5) Fx.arc(o, r, 160, BURN_COLOR);
@@ -545,7 +545,7 @@ public final class WeaponsArt {
     }
 
     /**
-     * 용암 길로틴. 짧게 웅크렸다가 뛰어올라 칼을 내리꽂고, 칼을 뽑아 들어 한 번 후려친다.
+     * 용암 길로틴. 짧게 웅크렸다가 뛰어올라 칼을 내리꽂는다. 0.5초 굳은 뒤에는 어떤 행동으로든 끊을 수 있고, 그때부터 1초 안에 한 번 더 누르면 후려친다.
      * 내리꽂은 자리에는 용암 장판이 남는다. 틱 수는 motions/dragonscale_blade.json(tools/gen_motion.py)과 맞춘다.
      */
     private static void magmaGuillotine(Fighter self) {
@@ -575,7 +575,8 @@ public final class WeaponsArt {
 
     private static void guillotineLand(Fighter self) {
         Location o = self.location(), c = ahead(o, 1.5);
-        Fighter.Act smash = self.actFixed("smash", 9, 16, 22);
+        self.recover("land", 10, 20);
+        self.allowRecast(new Skill("용암 길로틴 후려치기", 12, "", WeaponsArt::guillotineSmash), 10, 20);
         hit(self, Combat.circle(self, c, 4), 1.7, t -> t.knockback(c, 0.3));
         Lava.pool(c, 4, 60);
         Lava.spout(ahead(o, 3), 1.6, 0);
@@ -592,6 +593,10 @@ public final class WeaponsArt {
             if (i % 2 == 0) Fx.sound(c, Sound.BLOCK_LAVA_AMBIENT, 0.8, 0.9);
             hit(self, Combat.circle(self, c, 4), 0.2, Status.BURN, t -> {});
         });
+    }
+
+    private static void guillotineSmash(Fighter self) {
+        Fighter.Act smash = self.actFixed("smash", 9, 16, 22);
         loop(self, 1, 1, i -> {
             if (self.act() != smash) return false;
             if (i == 5) Fx.sound(self.location(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.5);

@@ -220,7 +220,7 @@ public final class Engine implements Listener, Combat.Listener {
             if (s.wantCast && castHeld(f)) s.castThisPress = true;
             s.wantCast = false;
         }
-        if (s.queued && t >= f.attackReadyAt - EARLY_TICKS) {
+        if (s.queued && t >= f.attackReadyAt - EARLY_TICKS && f.lockedTicks() == 0) {
             s.queued = false;
             tryAttack(f);
         }
@@ -259,9 +259,9 @@ public final class Engine implements Listener, Combat.Listener {
             f.attackReadyAt = Math.max(f.attackReadyAt, now + f.attackCooldownTicks((WeaponDef) item.def));
             return;
         }
-        if (f.act() != null) return;
+        if (f.act() != null && !f.act().free()) return;
         long early = f.attackReadyAt - now;
-        if (early > EARLY_TICKS) {
+        if (early > EARLY_TICKS || f.lockedTicks() > 0) { // 굳어 있는 후딜레이는 조금도 일찍 끊지 않는다
             State s = STATES.get(f.uuid);
             if (s != null && early <= QUEUE_TICKS && early < s.cooldown - EARLY_TICKS) s.queued = true;
             return;
@@ -273,6 +273,7 @@ public final class Engine implements Listener, Combat.Listener {
             return;
         }
         f.attackReadyAt = Math.max(now, f.attackReadyAt) + f.attackCooldownTicks(w);
+        f.cutRecovery();
 
         Swing swing = new Swing(w, ++f.attackCount);
         f.fire(e -> e.onSwing(f, swing));
@@ -467,6 +468,7 @@ public final class Engine implements Listener, Combat.Listener {
 
     private void switchWeapon(Fighter f, int slot) {
         f.activeWeapon = slot;
+        f.cutRecovery();
         f.attackCount = 0;
         f.refresh();
         long cd = cooldown(f);

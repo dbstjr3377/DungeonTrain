@@ -346,6 +346,7 @@ public final class Fighter extends Combatant {
 
     /** 전투가 끝날 때 임시 버프, 쿨타임, 상태이상, 보호막을 지운다. */
     public void clearTemporary() {
+        recast = null;
         stance = null;
         buffs.clear();
         cooldowns.clear();
@@ -400,7 +401,7 @@ public final class Fighter extends Combatant {
     /** 든 무기에서 이 키의 스킬을 쓴다. 없거나 쿨타임이면 false. */
     public boolean castSkill(Skill.Key key) {
         ItemInstance w = weapon();
-        if (key == Skill.Key.RMB && strike(true)) return true;
+        if (key == Skill.Key.RMB && (strike(true) || castAgain())) return true;
         return w != null && cast(w, w, ((WeaponDef) w.def).skill(key));
     }
 
@@ -418,8 +419,8 @@ public final class Fighter extends Combatant {
         if (dead || s == null || has(Status.STUN) || skillCooldownLeft(owner, s) > 0) return false;
         if (inStance() && stance.queued != null) return false;
         Act a = act();
-        if (a != null) { // 베는 중에는 아무 스킬도 못 쓰고, 후딜레이는 다른 무기의 스킬로만 끊는다
-            if (Combat.now() < a.cancelAt || owner == a.weapon) return false;
+        if (a != null) { // 베는 중에는 아무 스킬도 못 쓰고, 후딜레이는 다른 무기의 스킬로만 끊는다(recover는 예외)
+            if (Combat.now() < a.cancelAt || owner == a.weapon && !a.free) return false;
             act = null;
             attackReadyAt = Math.min(attackReadyAt, Combat.now() + attackCooldownTicks((WeaponDef) w.def));
         }
@@ -512,7 +513,7 @@ public final class Fighter extends Combatant {
      * 몸을 쓰는 긴 공격. cancelAt까지는 다른 행동으로 끊을 수 없고, 그 뒤 end까지의 후딜레이는 다른 무기의 스킬로만 끊긴다.
      * clip은 모션 이름. 시각은 모두 틱. 타격이 나가는 hitAt까지만 느려진다. speed는 모션을 몇 배로 빨리 보여줄지다.
      */
-    public record Act(ItemInstance weapon, String clip, double speed, long start, long hitAt, long cancelAt, long end) {
+    public record Act(ItemInstance weapon, String clip, double speed, long start, long hitAt, long cancelAt, long end, boolean free) {
         /** 지금 보여줄 모션의 장면 번호. */
         public int frame() { return (int) ((Combat.now() - start) * speed); }
     }
@@ -531,20 +532,58 @@ public final class Fighter extends Combatant {
         double speed = Math.min(actRate(), (double) length / REACT_TICKS);
         int hit = Math.max((int) Math.round(hitAfter / speed), (int) (earliestHit - now));
         speed = Math.min(speed, (double) hitAfter / hit);
-        begin(clip, speed, hit, cancelAfter, length);
+        begin(clip, speed, hit, cancelAfter, length, false);
         return hit;
     }
 
     /** act와 같지만 공격 속도와 상관없이 늘 같은 빠르기다. 뛰어오르는 시간처럼 줄일 수 없는 것과 맞물린 동작에 쓴다. */
     public Act actFixed(String clip, int hitAfter, int cancelAfter, int length) {
-        begin(clip, 1, hitAfter, cancelAfter, length);
+        begin(clip, 1, hitAfter, cancelAfter, length, false);
         return act;
     }
 
-    private void begin(String clip, double speed, int hit, int cancelAfter, int length) {
+    /** locked틱 동안 굳어 있는 후딜레이. 그 뒤에는 평타와 같은 무기의 스킬까지 어떤 행동으로도 끊긴다. */
+    public void recover(String clip, int locked, int length) {
+        act = null;
+        attackReadyAt = Combat.now();
+        begin(clip, 1, locked, locked, length, true);
+    }
+
+    /** 끊을 수 있게 된 후딜레이를 끊는다. */
+    public void cutRecovery() { if (act != null && act.free && Combat.now() >= act.cancelAt) act = null; }
+
+    /** 기본 스킬을 한 번 더 눌러 쓰는 뒷부분. from부터 until까지 그 무기를 들고 있으면 쿨타임과 상관없이 나간다. */
+    private record Recast(ItemInstance weapon, Skill skill, long from, long until) {}
+
+    private Recast recast;
+
+    /** after틱 뒤부터 window틱 동안 기본 스킬 키를 다시 누르면 next가 나가게 한다. */
+    public void allowRecast(Skill next, int after, int window) {
+        long from = Combat.now() + after;
+        recast = new Recast(skillWeapon(), next, from, from + window);
+    }
+
+    /** 지금 기본 스킬 키를 누르면 이어지는 기술이 나가는지. */
+    public boolean canRecast() {
         long now = Combat.now();
-        act = new Act(skillWeapon(), clip, speed, now, now + hit, now + Math.round(cancelAfter / speed), now + Math.round(length / speed));
-        attackReadyAt = Math.max(attackReadyAt, act.end);
+        return recast != null && !dead && now >= recast.from && now < recast.until && weapon() == recast.weapon;
+    }
+
+    private boolean castAgain() {
+        if (!canRecast() || has(Status.STUN) || lockedTicks() > 0) return false;
+        Recast r = recast;
+        recast = null;
+        act = null;
+        lastSkill = r.skill;
+        lastSkillWeapon = r.weapon;
+        withWeapon(r.weapon, () -> Trace.with(r.weapon.def.id + ":" + r.skill.name(), () -> r.skill.cast().accept(this)));
+        return true;
+    }
+
+    private void begin(String clip, double speed, int hit, int cancelAfter, int length, boolean free) {
+        long now = Combat.now();
+        act = new Act(skillWeapon(), clip, speed, now, now + hit, now + Math.round(cancelAfter / speed), now + Math.round(length / speed), free);
+        attackReadyAt = Math.max(attackReadyAt, free ? act.cancelAt : act.end);
     }
 
     /** 하고 있는 동작. 죽거나 기절하거나 그 무기를 빼면 끝난다. 없으면 null. */
